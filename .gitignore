@@ -1,0 +1,24 @@
+# Lake build artifacts and dependencies
+/.lake/
+.lake/
+
+# Compiled Lean object files, c-files, and oleans (fallback)
+*.olean
+*.ilean
+*.c
+*.o
+
+# Editor configuration and workspace state
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS-specific clutter
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Environment and local overrides
+.env

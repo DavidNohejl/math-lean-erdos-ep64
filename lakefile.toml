@@ -1,0 +1,15 @@
+name = "math-lean-erdos-ep64"
+version = "0.1.0"
+defaultTargets = ["DavidNohejl.Erdos.EP64"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+
+[[require]]
+name = "erdos-basic"
+git = "https://github.com/me/math-lean-erdos-basic.git"
+rev = "main"
+
+[[lean_lib]]
+name = "DavidNohejl"

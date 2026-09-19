@@ -9,9 +9,18 @@ on:
 
 jobs:
   build:
+    name: Build & Verify Lean Code
     runs-on: ubuntu-latest
-
     steps:
-      - uses: actions/checkout@v4
-      # uses lean standard action with all default input values
-      - uses: leanprover/lean-action@v1
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Configure Git to authenticate with your private repo using the PAT
+      - name: Configure Git Credentials for Private Dependencies
+        env:
+          PAT: ${{ secrets.DEPENDENCY_PAT }}
+        run: |
+          git config --global url."https://x-access-token:${PAT}@github.com/".insteadOf "https://github.com/"
+
+      - name: Setup Lean and Build
+        uses: leanprover/lean-action@v1

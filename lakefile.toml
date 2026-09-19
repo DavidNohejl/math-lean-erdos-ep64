@@ -12,4 +12,4 @@ git = "https://github.com/davidnohejl/math-lean-erdos-basic.git"
 rev = "main"
 
 [[lean_lib]]
-name = "DavidNohejl"
+name = "DavidNohejl_EP64"

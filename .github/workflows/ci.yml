@@ -14,12 +14,10 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
       - name: Configure Git Credentials for Private Dependencies
         env:
-          PAT: ${{ secrets.DEPENDENCY_PAT }}
+          GH_TOKEN: ${{ secrets.DEPENDENCY_PAT }}
         run: |
-          AUTH_HEADER=$(printf 'x-access-token:%s' "$PAT" | base64 -w 0)
-          git config --global http.https://github.
+          git config --global url."https://x-access-token:${GH_TOKEN}@github.com/".insteadOf "https://github.com/"
       - name: Setup Lean and Build
         uses: leanprover/lean-action@v1

@@ -1,6 +1,9 @@
-name = "math-lean-erdos-ep64"
+name = "erdos-ep64"
 version = "0.1.0"
-defaultTargets = ["DavidNohejl.Erdos.EP64"]
+
+[leanOptions]
+pp.unicode.fun = true
+autoImplicit = false
 
 [[require]]
 name = "mathlib"
@@ -12,4 +15,5 @@ git = "https://github.com/davidnohejl/math-lean-erdos-basic.git"
 rev = "main"
 
 [[lean_lib]]
-name = "DavidNohejl_EP64"
+name = "ErdosEP64Lib"
+roots = ["DavidNohejl.Erdos.EP64"]

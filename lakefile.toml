@@ -8,7 +8,7 @@ scope = "leanprover-community"
 
 [[require]]
 name = "erdos-basic"
-git = "https://github.com/me/math-lean-erdos-basic.git"
+git = "https://github.com/davidnohejl/math-lean-erdos-basic.git"
 rev = "main"
 
 [[lean_lib]]

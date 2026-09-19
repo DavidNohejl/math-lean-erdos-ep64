@@ -19,8 +19,7 @@ jobs:
         env:
           PAT: ${{ secrets.DEPENDENCY_PAT }}
         run: |
-          # Use basic extraheader with base64-encoded token
-          AUTH_HEADER=$(echo -n "x-access-token:${PAT}" | base64 -w 0)
-          git config --global http.https://github.com/.extraheader "AUTHORIZATION: basic ${AUTH_HEADER}"
+          AUTH_HEADER=$(printf 'x-access-token:%s' "$PAT" | base64 -w 0)
+          git config --global http.https://github.
       - name: Setup Lean and Build
         uses: leanprover/lean-action@v1

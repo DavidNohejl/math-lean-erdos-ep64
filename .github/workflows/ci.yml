@@ -15,12 +15,12 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # Configure Git to authenticate with your private repo using the PAT
       - name: Configure Git Credentials for Private Dependencies
         env:
           PAT: ${{ secrets.DEPENDENCY_PAT }}
         run: |
-          git config --global url."https://x-access-token:${PAT}@github.com/".insteadOf "https://github.com/"
-
+          # Use basic extraheader with base64-encoded token
+          AUTH_HEADER=$(echo -n "x-access-token:${PAT}" | base64 -w 0)
+          git config --global http.https://github.com/.extraheader "AUTHORIZATION: basic ${AUTH_HEADER}"
       - name: Setup Lean and Build
         uses: leanprover/lean-action@v1

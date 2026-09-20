@@ -8,6 +8,7 @@ import Mathlib.Data.Nat.Basic
 
 import DavidNohejl.Erdos.Basic
 import DavidNohejl.Erdos.EP64.Basic
+import DavidNohejl.Erdos.EP64.Gadget
 
 namespace DavidNohejl.Erdos.EP64
 

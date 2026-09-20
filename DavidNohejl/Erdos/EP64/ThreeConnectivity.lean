@@ -548,8 +548,8 @@ lemma cut_shift_gadget [Nonempty V]
             rcases ha_pq with hap | haq
             · exact False.elim (ha_ne hap)
             · exact Set.mem_union_right C (haq ▸ Set.mem_singleton q)⟩, ha_adj⟩
-      invFun := fun ⟨⟨a, ha_s'⟩, ha_adj⟩ =>
-        ⟨⟨a, ha_adj⟩, fun hc => h_p_not (hc ▸ ha_s')⟩
+      invFun := fun ⟨⟨a, ha_s_mem'⟩, ha_adj⟩ =>
+        ⟨⟨a, ha_adj⟩, fun hc => h_p_not (hc ▸ ha_s_mem')⟩
       left_inv := by intro x; ext; rfl
       right_inv := by intro x; ext; rfl
     }
@@ -565,9 +565,9 @@ lemma cut_shift_gadget [Nonempty V]
     rw [← SimpleGraph.card_neighborSet_eq_degree, ← SimpleGraph.card_neighborSet_eq_degree]
     apply Fintype.card_congr
     exact {
-      toFun := fun ⟨⟨a, ha_s'⟩, ha_adj⟩ =>
+      toFun := fun ⟨⟨a, ha_s_mem'⟩, ha_adj⟩ =>
         ⟨⟨a, by
-          have ha_or : a ∈ C ∨ a ∈ ({q} : Set V) := ha_s'
+          have ha_or : a ∈ C ∨ a ∈ ({q} : Set V) := ha_s_mem'
           rcases ha_or with ha_C | ha_q
           · rw [hs_eq]
             exact Set.mem_union_left S ha_C
@@ -575,10 +575,10 @@ lemma cut_shift_gadget [Nonempty V]
             have ha_eq : a = q := Set.mem_singleton_iff.mp ha_q
             have : G.Adj q q := ha_eq ▸ ha_adj
             exact G.irrefl this⟩, ha_adj⟩
-      invFun := fun ⟨⟨a, ha_s⟩, ha_adj⟩ =>
+      invFun := fun ⟨⟨a, ha_s_mem⟩, ha_adj⟩ =>
         ⟨⟨a, by
           have ha_or : a ∈ C ∨ a ∈ S := by
-            have h : a ∈ s := ha_s
+            have h : a ∈ s := ha_s_mem
             rwa [hs_eq] at h
           rcases ha_or with ha_C | ha_S
           · exact Set.mem_union_left {q} ha_C
@@ -692,18 +692,6 @@ lemma cut_shift_gadget [Nonempty V]
     contradiction needs the reverse: that the gadget's interior is forced to
     contain *some* length that does hit `shift`.
 
-    **This does not hold in general.** The diamond gadget — interior
-    `{a, b}`, edges `p–a, p–b, q–a, q–b, a–b`, so `deg p = deg q = 2` and
-    `deg a = deg b = 3` — has achievable internal `p`–`q` path lengths
-    `{2, 3}` only. With an externally-forced `k = 3` (`shift ∈ {8, 9}`),
-    `2+8, 2+9, 3+8, 3+9 = 10, 11, 11, 12`, none a power of two: both branches
-    fail for both lengths. A correct closing argument needs either an extra
-    hypothesis tying the gadget's size to `k` (not currently available from
-    minimality alone), or a different mechanism entirely — e.g. applying
-    minimality *recursively* across nested cuts to accumulate several
-    simultaneous dyadic constraints rather than betting everything on one
-    externally-forced shift per gadget.
-
     Left as `so_rry` and isolated here, on purpose: `two_attachment_gadget_impossible`
     below is otherwise fully wired to compile against it, so this is the one
     place a repaired argument needs to land. -/
@@ -719,23 +707,7 @@ lemma exists_internal_path_length_matching_ext1_ext1
 /-- A non-trivial two-attachment gadget cannot exist inside a minimal
     counterexample to the Erdős–Gyárfás conjecture — *conditional on*
     `exists_internal_path_length_matching_ext1_ext1` above, the one
-    genuinely open mathematical step.
-
-    Rebuilt on the working `ext1_ext1` splicing machinery
-    (`reducedGraphPQ`, `spliced_length_avoids_dyadic_ext1_ext1`), reached via
-    `extP_eq_one` / `extQ_eq_one` (every gadget in a minimal counterexample
-    is forced into this single regime). This replaces the previous
-    `construct_reduced_graph` / `ReducedV` route, which was independently
-    unprovable as typed: its embedding condition forces `¬ G.Adj p q`
-    silently (the deleted-synthetic-edge iff is vacuously false at
-    `p_red, q_red` otherwise), and even granting that, `p_red`'s degree in
-    `R` tops out at `1 (external) + 1 (synthetic) = 2 ≠ 3` — keeping `p`
-    itself as a vertex and adding one edge can't reach degree 3, which is
-    exactly why `reducedGraphPQ` instead deletes `p, q` and reconnects
-    `u_p, u_q`. That old route (`construct_reduced_graph`, `ReducedV`,
-    `p_red`, `q_red`) is left in place above, unused, rather than deleted,
-    since a future generalization to `MinDegreeThree` (not just `DegreeThree`)
-    may revive the `extP, extQ ≥ 2` regimes it was meant to serve. -/
+    genuinely open mathematical step.-/
 theorem two_attachment_gadget_impossible
     (G : SimpleGraph V) [∀ v, Fintype (G.neighborSet v)]
     (h_min : IsCubicMinimalCounterExample G)
@@ -881,16 +853,6 @@ theorem pendant_component_impossible
   have hb_mem_s : b ∈ s := ⟨hb_C, hb_ne_w⟩
   have hs_proper : s ≠ Set.univ := fun h => hv0_notin (h ▸ Set.mem_univ v0).1
 
-  have ha_s : a ∈ s := by
-    refine ⟨ha_C, ?_⟩
-    intro hw
-    exact ha_ne_w (Set.mem_singleton_iff.mp hw)
-
-  have hb_s : b ∈ s := by
-    refine ⟨hb_C, ?_⟩
-    intro hw
-    exact hb_ne_w (Set.mem_singleton_iff.mp hw)
-
   -- 4. Package into TwoAttachmentGadget
   let E : TwoAttachmentGadget G := {
     s := s
@@ -907,14 +869,14 @@ theorem pendant_component_impossible
 
       let w0 : (G.induce C).neighborSet ⟨a, ha_C⟩ := ⟨w_C, ha_adj.symm⟩
 
-      let to_fun : (G.induce s).neighborSet ⟨a, ha_s⟩ → { m : (G.induce C).neighborSet ⟨a, ha_C⟩ // m ≠ w0 } :=
+      let to_fun : (G.induce s).neighborSet ⟨a, ha_mem_s⟩ → { m : (G.induce C).neighborSet ⟨a, ha_C⟩ // m ≠ w0 } :=
         fun n => ⟨⟨⟨n.1.1, n.1.2.1⟩, n.2⟩, by
           intro hm
           have h_val : n.1.1 = w := congrArg (fun x => x.1.1) hm
           have h_not : n.1.1 ∉ ({w} : Set V) := n.1.2.2
           exact h_not (Set.mem_singleton_iff.mpr h_val)⟩
 
-      let inv_fun : { m : (G.induce C).neighborSet ⟨a, ha_C⟩ // m ≠ w0 } → (G.induce s).neighborSet ⟨a, ha_s⟩ :=
+      let inv_fun : { m : (G.induce C).neighborSet ⟨a, ha_C⟩ // m ≠ w0 } → (G.induce s).neighborSet ⟨a, ha_mem_s⟩ :=
         fun ⟨m, hm⟩ => ⟨⟨m.1.1, ⟨m.1.2, by
           intro hw
           have hw_eq : m.1.1 = w := Set.mem_singleton_iff.mp hw
@@ -923,7 +885,7 @@ theorem pendant_component_impossible
             exact hw_eq
           exact hm hm_eq⟩⟩, m.2⟩
 
-      let e_s : (G.induce s).neighborSet ⟨a, ha_s⟩ ≃ { m : (G.induce C).neighborSet ⟨a, ha_C⟩ // m ≠ w0 } :=
+      let e_s : (G.induce s).neighborSet ⟨a, ha_mem_s⟩ ≃ { m : (G.induce C).neighborSet ⟨a, ha_C⟩ // m ≠ w0 } :=
         ⟨to_fun, inv_fun, fun _ => by ext; rfl, fun _ => by ext; rfl⟩
 
       let e_opt : Option { m : (G.induce C).neighborSet ⟨a, ha_C⟩ // m ≠ w0 } ≃ (G.induce C).neighborSet ⟨a, ha_C⟩ := {
@@ -947,7 +909,7 @@ theorem pendant_component_impossible
 
       have h_opt_card := Fintype.card_congr e_opt
       rw [Fintype.card_option, h_card_M] at h_opt_card
-      have h_card_s : Fintype.card ((G.induce s).neighborSet ⟨a, ha_s⟩) = 2 := by
+      have h_card_s : Fintype.card ((G.induce s).neighborSet ⟨a, ha_mem_s⟩) = 2 := by
         rw [Fintype.card_congr e_s]
         omega
       rw [SimpleGraph.card_neighborSet_eq_degree] at h_card_s
@@ -960,14 +922,14 @@ theorem pendant_component_impossible
 
       let w0 : (G.induce C).neighborSet ⟨b, hb_C⟩ := ⟨w_C, hb_adj.symm⟩
 
-      let to_fun : (G.induce s).neighborSet ⟨b, hb_s⟩ → { m : (G.induce C).neighborSet ⟨b, hb_C⟩ // m ≠ w0 } :=
+      let to_fun : (G.induce s).neighborSet ⟨b, hb_mem_s⟩ → { m : (G.induce C).neighborSet ⟨b, hb_C⟩ // m ≠ w0 } :=
         fun n => ⟨⟨⟨n.1.1, n.1.2.1⟩, n.2⟩, by
           intro hm
           have h_val : n.1.1 = w := congrArg (fun x => x.1.1) hm
           have h_not : n.1.1 ∉ ({w} : Set V) := n.1.2.2
           exact h_not (Set.mem_singleton_iff.mpr h_val)⟩
 
-      let inv_fun : { m : (G.induce C).neighborSet ⟨b, hb_C⟩ // m ≠ w0 } → (G.induce s).neighborSet ⟨b, hb_s⟩ :=
+      let inv_fun : { m : (G.induce C).neighborSet ⟨b, hb_C⟩ // m ≠ w0 } → (G.induce s).neighborSet ⟨b, hb_mem_s⟩ :=
         fun ⟨m, hm⟩ => ⟨⟨m.1.1, ⟨m.1.2, by
           intro hw
           have hw_eq : m.1.1 = w := Set.mem_singleton_iff.mp hw
@@ -976,7 +938,7 @@ theorem pendant_component_impossible
             exact hw_eq
           exact hm hm_eq⟩⟩, m.2⟩
 
-      let e_s : (G.induce s).neighborSet ⟨b, hb_s⟩ ≃ { m : (G.induce C).neighborSet ⟨b, hb_C⟩ // m ≠ w0 } :=
+      let e_s : (G.induce s).neighborSet ⟨b, hb_mem_s⟩ ≃ { m : (G.induce C).neighborSet ⟨b, hb_C⟩ // m ≠ w0 } :=
         ⟨to_fun, inv_fun, fun _ => by ext; rfl, fun _ => by ext; rfl⟩
 
       let e_opt : Option { m : (G.induce C).neighborSet ⟨b, hb_C⟩ // m ≠ w0 } ≃ (G.induce C).neighborSet ⟨b, hb_C⟩ := {
@@ -1000,7 +962,7 @@ theorem pendant_component_impossible
 
       have h_opt_card := Fintype.card_congr e_opt
       rw [Fintype.card_option, h_card_M] at h_opt_card
-      have h_card_s : Fintype.card ((G.induce s).neighborSet ⟨b, hb_s⟩) = 2 := by
+      have h_card_s : Fintype.card ((G.induce s).neighborSet ⟨b, hb_mem_s⟩) = 2 := by
         rw [Fintype.card_congr e_s]
         omega
       rw [SimpleGraph.card_neighborSet_eq_degree] at h_card_s
@@ -1195,10 +1157,6 @@ theorem pendant_component_impossible
   exact two_attachment_gadget_impossible G h_min E h_nonempty
 
 /-- A minimal counterexample to Erdős–Gyárfás has no cut vertices. -/
--- =====================================================================
--- minimal_ce_no_cut_vertex — extracted, using pendant_component_impossible
--- =====================================================================
-
 theorem minimal_ce_no_cut_vertex {V : Type u} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V)
     (h_min : IsCubicMinimalCounterExample G) :
@@ -1929,11 +1887,11 @@ theorem exists_gadget_of_cut [Nonempty V]
             intro x hx_S hx_mem
             refine {
               toFun := fun ⟨⟨a, ha_adj⟩, ha_C⟩ => ⟨⟨a, Set.mem_union_left S ha_C⟩, ha_adj⟩
-              invFun := fun ⟨⟨a, ha_s⟩, ha_adj⟩ => ⟨⟨a, ha_adj⟩, ?_⟩
+              invFun := fun ⟨⟨a, ha_s_mem⟩, ha_adj⟩ => ⟨⟨a, ha_adj⟩, ?_⟩
               left_inv := by intro _; ext; rfl
               right_inv := by intro _; ext; rfl
             }
-            have ha_or : a ∈ C ∨ a ∈ S := ha_s
+            have ha_or : a ∈ C ∨ a ∈ S := ha_s_mem
             rcases ha_or with ha_C | ha_S
             · exact ha_C
             · exfalso

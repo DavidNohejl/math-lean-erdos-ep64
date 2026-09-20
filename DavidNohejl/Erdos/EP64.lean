@@ -1,7 +1,25 @@
-import DavidNohejl.Erdos.Basic
+import Mathlib.Data.Finset.Basic
+import Mathlib.Data.Finset.Sort
+import Mathlib.Combinatorics.SimpleGraph.Basic
+import Mathlib.Combinatorics.SimpleGraph.Finite
+import Mathlib.Combinatorics.SimpleGraph.Connectivity.Subgraph
+import Mathlib.Data.Set.Basic
+import Mathlib.Data.Nat.Basic
 
+import DavidNohejl.Erdos.Basic
+import DavidNohejl.Erdos.EP64.Basic
 
 namespace DavidNohejl.Erdos.EP64
+
+open DavidNohejl.Erdos.Basic
+open DavidNohejl.Erdos.EP64.Basic
+
+-- 1. Declare V first so it is known in the scope
+variable {V : Type*}
+
+-- 2. Declare graph G and its finiteness/decidability
+variable [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
+
 
 theorem erdos_gyarfas_full_conjecture
     (G : SimpleGraph V) (H : G.Subgraph) (p q : V)

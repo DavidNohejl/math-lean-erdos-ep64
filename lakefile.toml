@@ -1,13 +1,10 @@
 name = "erdos-ep64"
 version = "0.1.0"
+defaultTargets = ["ErdosEP64Lib"]
 
 [leanOptions]
 pp.unicode.fun = true
 autoImplicit = false
-
-[[require]]
-name = "mathlib"
-scope = "leanprover-community"
 
 [[require]]
 name = "erdos-basic"
@@ -17,3 +14,7 @@ rev = "main"
 [[lean_lib]]
 name = "ErdosEP64Lib"
 roots = ["DavidNohejl.Erdos.EP64"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"

@@ -1,6 +1,7 @@
 import DavidNohejl.Erdos.Basic
 import DavidNohejl.Erdos.EP64.Basic
 import DavidNohejl.Erdos.EP64.Gadget
+import DavidNohejl.Erdos.EP64.Walks
 import Mathlib.Tactic
 import Mathlib.Combinatorics.SimpleGraph.Finite
 
@@ -92,7 +93,7 @@ lemma minimal_counterexample_connected [Nonempty V]
     or `2^k + 1` (if u_p ≠ u_q) avoiding the interior of the gadget. -/
 theorem TwoAttachmentGadget.exists_external_path_of_forced_cycle_ext1_ext1
     (E : TwoAttachmentGadget G)
-    (h_min : IsMinimalCounterExample G)
+    (h_min : IsCubicMinimalCounterExample G)
     (h_extP : E.extP G = 1)
     (h_extQ : E.extQ G = 1)
     (_h_nonempty_interior : (E.s \ {E.p, E.q}).Nonempty) :
@@ -173,17 +174,17 @@ theorem TwoAttachmentGadget.exists_external_path_of_forced_cycle_ext1_ext1
 
     · -- Branch 2: Double-suppressed graph reduction
       have h_no_chord : ¬ G.Adj u_p u_q := h_chord
-      let G' := TwoAttachmentGadget.reducedGraphPQ G E u_p u_q hu_p_notin hu_q_notin h_ne
+      let G' :=  E.reducedGraphPQ u_p u_q hu_p_notin hu_q_notin h_ne
 
       have h_min_deg : ∀ v : E.RemainderPQ, 3 ≤ G'.degree v :=
-        E.reducedGraphPQ_min_deg h_min u_p u_q hu_p_adj hu_p_notin hu_p_uniq
+        TwoAttachmentGadget.reducedGraphPQ_min_deg G E h_min.1 hu_p_adj hu_p_notin hu_p_uniq
           hu_q_adj hu_q_notin hu_q_uniq h_ne h_no_chord
 
       have h_card_lt : Fintype.card E.RemainderPQ < Fintype.card V :=
-        E.remainderPQ_card_lt
+        TwoAttachmentGadget.remainderPQ_card_lt G E
 
       have h_not_avoids : ¬ AvoidsDyadic (cycle_lengths G') :=
-        h_min.2.right E.RemainderPQ G' h_card_lt h_min_deg
+        h_min.left.right.right E.RemainderPQ G' h_card_lt h_min_deg
 
       rw [AvoidsDyadic] at h_not_avoids
       push Not at h_not_avoids
@@ -238,7 +239,7 @@ theorem TwoAttachmentGadget.exists_external_path_of_forced_cycle_ext1_ext1
 
         obtain ⟨u, C_G, hCG_cycle, hCG_len⟩ := h_cycle_in_G
         have h_dyadic : 2 ^ k ∈ cycle_lengths G := ⟨u, C_G, hCG_cycle, hCG_len⟩
-        exact h_min.2.left (2 ^ k) h_dyadic ⟨k, rfl⟩
+        exact h_min.left.right.left (2 ^ k) h_dyadic ⟨k, rfl⟩
 
       have h_nodeUp_mem_supp : node_up ∈ C.support :=
         SimpleGraph.Walk.fst_mem_support_of_mem_edges C h_contains_edge
@@ -318,7 +319,7 @@ theorem TwoAttachmentGadget.exists_external_path_of_forced_cycle_ext1_ext1
         exact y.property
 
       obtain ⟨w_full, hw_full_path, hw_full_supp, hw_full_len⟩ :=
-        E.path_sandwich_ends hu_p_adj hu_q_adj w_mid hw_mid_path hw_mid_supp
+        E.path_sandwich_ends G hu_p_adj hu_q_adj w_mid hw_mid_path hw_mid_supp
 
       refine ⟨2 ^ k + 1, ⟨k, hk_ge1, Or.inr rfl⟩, w_full, hw_full_path, hw_full_supp, ?_⟩
       · rw [hw_full_len, hw_mid_len]
@@ -340,7 +341,7 @@ theorem TwoAttachmentGadget.spliced_length_avoids_dyadic_ext1_ext1
         ¬ IsPowerOfTwo (ℓ + shift) := by
   obtain ⟨shift, ⟨k, hk, hshift⟩, w_ext, hw_ext_path, hw_ext_supp, hw_ext_len⟩ :=
     E.exists_external_path_of_forced_cycle_ext1_ext1
-      h_min h_extP h_extQ h_nonempty_interior
+      G h_min h_extP h_extQ h_nonempty_interior
 
   refine ⟨shift, ⟨k, hshift⟩, ?_⟩
   intro ℓ h_ell
@@ -375,17 +376,33 @@ theorem TwoAttachmentGadget.spliced_length_avoids_dyadic_ext1_ext1
         omega
     omega
 
-  have hC_cycle : C.IsCycle :=
-    SimpleGraph.Walk.IsCycle.of_internally_disjoint_paths
-      E.h_ne
-      hw_int_path
-      hw_ext_path
-      (fun x hx_int hx_ext => h_disjoint x hx_ext hx_int)
-      h_cycle_len
+  have h_disj' : ∀ x, x ∈ w_int.support → x ∈ w_ext.support → x = E.p ∨ x = E.q :=
+    fun x hx_int hx_ext => h_disjoint x hx_ext hx_int
 
-  have h_avoid := h_min.2.1
-  have h_len_mem : C.length ∈ cycle_lengths G := ⟨E.p, C, hC_cycle, rfl⟩
-  have h_no_dyadic : ¬ IsPowerOfTwo C.length := h_avoid C.length h_len_mem
+  have hC_cycle : C.IsCycle := by
+    refine SimpleGraph.Walk.IsPath.isCycle_append hw_int_path hw_ext_path.reverse ?_ ?_
+    · intro x hx_int hx_ext_rev
+      have hx_int_supp : x ∈ w_int.support := List.mem_of_mem_tail hx_int
+      rw [SimpleGraph.Walk.support_reverse] at hx_ext_rev
+      have hx_ext_in_rev : x ∈ w_ext.support.reverse := List.mem_of_mem_tail hx_ext_rev
+      have hx_ext_supp : x ∈ w_ext.support := by rwa [List.mem_reverse] at hx_ext_in_rev
+      rcases h_disjoint x hx_ext_supp hx_int_supp with rfl | rfl
+      · -- Case x = E.p: p cannot be in the tail of w_int
+        have h_nodup := hw_int_path.support_nodup
+        rw [w_int.support_eq_cons] at h_nodup
+        exact (List.nodup_cons.mp h_nodup).1 hx_int
+      · -- Case x = E.q: q cannot be in the tail of w_ext.reverse
+        have h_rev_path : w_ext.reverse.IsPath := hw_ext_path.reverse
+        have h_nodup := h_rev_path.support_nodup
+        rw [w_ext.reverse.support_eq_cons] at h_nodup
+        rw [← SimpleGraph.Walk.support_reverse] at hx_ext_rev
+        exact (List.nodup_cons.mp h_nodup).1 hx_ext_rev
+    · -- Case refine_2: Prove 1 < w_int.length ∨ 1 < w_ext.reverse.length
+      rw [SimpleGraph.Walk.length_reverse]
+      omega
+
+  have h_avoid_cycle := h_min.1.2.1  -- or h_min.1.h_no_dyadic
+  have h_no_dyadic : ¬ IsPowerOfTwo C.length := h_avoid_cycle C.length ⟨E.p, C, hC_cycle, rfl⟩
   rwa [hC_len] at h_no_dyadic
 
 
@@ -1425,6 +1442,10 @@ theorem exists_gadget_of_cut [Nonempty V]
 
 
   have h_no_cut_vertex := minimal_ce_no_cut_vertex G h_min
+  have h_conn : G.Connected := minimal_counterexample_connected G h_min
+  have h_cubic : ∀ v : V, G.degree v = 3 := by
+    intro v
+    convert h_min.right v
 
   -- STEP 1: Rule out cut sizes |S| = 0 and |S| = 1
   have hS_card_eq : Fintype.card ↥S = 2 := by
@@ -1455,7 +1476,7 @@ theorem exists_gadget_of_cut [Nonempty V]
         · rintro rfl
           exact hv_S
       rw [hS_eq] at h_disc
-      exact h_no_cut_vertex v h_disc
+      exact h_disc (h_no_cut_vertex v)
 
   -- STEP 2: Extract distinct ports p, q ∈ S
   obtain ⟨p_sub, q_sub, hpq_sub_ne⟩ : ∃ p q : ↥S, p ≠ q := by
@@ -1630,8 +1651,7 @@ theorem exists_gadget_of_cut [Nonempty V]
       exact h_walk_in_D ⟨u2_witness, hu2_ne_y⟩ ⟨v, hv_ne⟩ p_walk hu2_witness_D
     have hx_ne_y : (x : V) ≠ y := hxy
     have hx_not_D : x ∉ D := fun hx_D => hx_D.1 hx_S
-    apply h_no_cut_vertex y
-    intro h_preconn
+    have h_preconn : (G.induce ({y}ᶜ : Set V)).Preconnected := h_no_cut_vertex y
     have h_reach := h_preconn ⟨u2_witness, hu2_ne_y⟩ ⟨x, hx_ne_y⟩
     have hx_in_D : x ∈ D := h_reach_in_D ⟨x, hx_ne_y⟩ h_reach
     exact hx_not_D hx_in_D
@@ -1666,8 +1686,7 @@ theorem exists_gadget_of_cut [Nonempty V]
         exact ih hv_C
     have hx_ne_y : x ≠ y := hxy
     have hx_not_C : x ∉ C := fun hx_C => hx_C.1 hx_S
-    apply h_no_cut_vertex y
-    intro h_preconn
+    have h_preconn : (G.induce ({y}ᶜ : Set V)).Preconnected := h_no_cut_vertex y
     have h_reach := h_preconn ⟨u1, hu1_ne_y⟩ ⟨x, hx_ne_y⟩
     obtain ⟨p_walk⟩ := h_reach
     have hx_in_C : x ∈ C := h_walk ⟨u1, hu1_ne_y⟩ ⟨x, hx_ne_y⟩ p_walk hu1_in_C
@@ -1765,11 +1784,11 @@ theorem exists_gadget_of_cut [Nonempty V]
       hq_mem := hq_mem
       h_ne := hpq_ne
       h_proper := h_proper
-      h_deg_p := h_deg_p_eq
-      h_deg_q := h_deg_q_eq
+      h_deg_p := by convert h_deg_p_eq
+      h_deg_q := by convert h_deg_q_eq
       h_deg_rest := by
         intro v hv_ne_p hv_ne_q
-        exact h_deg_rest_all v hv_ne_p hv_ne_q
+        convert h_deg_rest_all v hv_ne_p hv_ne_q
       h_sealed := h_sealed
     }
     refine ⟨gadget, ?_⟩
@@ -1836,20 +1855,20 @@ theorem exists_gadget_of_cut [Nonempty V]
           exact Set.mem_union_right C hw_S
 
       let gadget : TwoAttachmentGadget G := {
-        s := s
-        p := p
-        q := q
-        hp_mem := hp_mem
-        hq_mem := hq_mem
-        h_ne := hpq_ne
-        h_proper := h_proper
-        h_deg_p := h_deg_p_eq
-        h_deg_q := h_deg_q_eq
-        h_deg_rest := by
-          intro v hv_ne_p hv_ne_q
-          exact h_deg_rest_all v hv_ne_p hv_ne_q
-        h_sealed := h_sealed
-      }
+      s := s
+      p := p
+      q := q
+      hp_mem := hp_mem
+      hq_mem := hq_mem
+      h_ne := hpq_ne
+      h_proper := h_proper
+      h_deg_p := by convert h_deg_p_eq
+      h_deg_q := by convert h_deg_q_eq
+      h_deg_rest := by
+        intro v hv_ne_p hv_ne_q
+        convert h_deg_rest_all v hv_ne_p hv_ne_q
+      h_sealed := h_sealed
+     }
       refine ⟨gadget, ?_⟩
       have hu1_s : u1 ∈ s := Set.mem_union_left S hu1_in_C
       have hu1_not_pq : u1 ∉ ({p, q} : Set V) := by
@@ -1976,9 +1995,11 @@ theorem exists_gadget_of_cut [Nonempty V]
             hq_mem := hq_Ccomp
             h_ne := hpq_ne
             h_proper := h_proper_comp
-            h_deg_p := h_deg_p_Ccomp
-            h_deg_q := h_deg_q_Ccomp
-            h_deg_rest := h_deg_rest_Ccomp
+            h_deg_p := by convert h_deg_p_Ccomp
+            h_deg_q := by convert h_deg_q_Ccomp
+            h_deg_rest := by
+              intro v hv_ne_p hv_ne_q
+              convert h_deg_rest_Ccomp v hv_ne_p hv_ne_q
             h_sealed := h_sealed_Ccomp
           }
           refine ⟨gadget_comp, ?_⟩
@@ -1988,7 +2009,7 @@ theorem exists_gadget_of_cut [Nonempty V]
           exact ⟨u2, ⟨hu2_notin_C, hu2_not_pq⟩⟩
 
         · -- Deg p = 1, Deg q = 2: cut-shift on p
-          exact cut_shift_gadget h_min S p q hp_S hq_S hpq_ne hS_eq hadj_pq
+          exact cut_shift_gadget G h_min S p q hp_S hq_S hpq_ne hS_eq hadj_pq
             C hC_sub h_sealed_C s rfl hp_mem hq_mem hp1 hq2
 
       · -- Deg p = 2, so Deg q must be 1: cut-shift on q with reversed ports
@@ -1997,7 +2018,7 @@ theorem exists_gadget_of_cut [Nonempty V]
           · exact hq1
           · exact False.elim (h_both_two hp2 hq2)
         have hS_rev : S = {q, p} := by rw [hS_eq]; exact Set.pair_comm p q
-        exact cut_shift_gadget h_min S q p hq_S hp_S hpq_ne.symm hS_rev
+        exact cut_shift_gadget G h_min S q p hq_S hp_S hpq_ne.symm hS_rev
           (fun hadj => hadj_pq hadj.symm)
           C hC_sub h_sealed_C s rfl hq_mem hp_mem hq1 hp2
 

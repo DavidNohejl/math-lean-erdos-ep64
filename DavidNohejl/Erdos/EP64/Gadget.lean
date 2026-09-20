@@ -601,6 +601,11 @@ lemma TwoAttachmentGadget.reducedGraphPQ_min_deg
     rw [h_mid_deg]
     exact h_min.1 (v : V)
 
+theorem TwoAttachmentGadget.remainderPQ_card_lt (E : TwoAttachmentGadget G) :
+    Fintype.card E.RemainderPQ < Fintype.card V := by
+  classical
+  have hp_not : E.p ∉ E.RemainderPQ := fun hp => hp E.hp_mem
+  exact Fintype.card_subtype_lt hp_not
 
 /-- Sandwiching a path between `u_p` and `u_q` avoiding `s` with the edges `(p, u_p)`
     and `(u_q, q)` yields an external path between `p` and `q` of length `w.length + 2`. -/

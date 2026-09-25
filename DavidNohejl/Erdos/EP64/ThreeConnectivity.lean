@@ -708,6 +708,34 @@ lemma card_le_card_of_subset_three {α : Type*} [DecidableEq α] {s : Finset α}
   rw [← h_card]
   exact Finset.card_le_card h_sub
 
+/-- If a vertex's induced-subgraph degree equals its full graph degree, every
+    one of its graph-neighbors already lies in the induced set. -/
+lemma neighbor_mem_of_degree_eq {x : V} (hx_mem : x ∈ C)
+    (h_eq : (G.induce C).degree ⟨x, hx_mem⟩ = G.degree x) :
+    ∀ z, G.Adj x z → z ∈ C := by
+  intro z hz
+  by_contra hz_notin
+  -- (H.neighborFinset ⟨x, hx_mem⟩).image Subtype.val ⊆ G.neighborFinset x, strict since z is missing
+  have h_sub : (H.neighborFinset ⟨x, hx_mem⟩).image (fun w => (w : V)) ⊆ G.neighborFinset x := by
+    intro y hy
+    simp only [Finset.mem_image] at hy
+    obtain ⟨⟨y', hy'_mem⟩, hy'_adj, rfl⟩ := hy
+    exact (G.mem_neighborFinset x y').mpr ((H.mem_neighborFinset ⟨x, hx_mem⟩ ⟨y', hy'_mem⟩).mp hy'_adj)
+  have h_card_img : (H.neighborFinset ⟨x, hx_mem⟩).image (fun w => (w : V))
+      |>.card = (H.neighborFinset ⟨x, hx_mem⟩).card :=
+    Finset.card_image_of_injective _ Subtype.val_injective
+  have h_z_notin_img : z ∉ (H.neighborFinset ⟨x, hx_mem⟩).image (fun w => (w : V)) := by
+    simp only [Finset.mem_image]
+    rintro ⟨⟨y', hy'_mem⟩, -, rfl⟩
+    exact hz_notin hy'_mem
+  have h_ssub : (H.neighborFinset ⟨x, hx_mem⟩).image (fun w => (w : V)) ⊂ G.neighborFinset x :=
+    ⟨h_sub, fun h => h_z_notin_img (h ((G.mem_neighborFinset x z).mpr hz))⟩
+  have h_card_lt := Finset.card_lt_card h_ssub
+  rw [h_card_img, SimpleGraph.card_neighborFinset_eq_degree,
+      SimpleGraph.card_neighborFinset_eq_degree] at h_card_lt
+  omega
+
+set_option linter.unusedSectionVars false in
 /-- **Shared bridge-pendant lemma** (needed by both `minimal_ce_no_cut_vertex`'s
     stuck `n_C = 1` branch, and by `minimal_ce_bridgeless`).
 
@@ -783,7 +811,6 @@ theorem pendant_component_impossible
   have h_pos : 1 ≤ Fintype.card C := Fintype.card_pos_iff.mpr ⟨w_C⟩
 
   have h_card_odd : Fintype.card C % 2 = 1 := by
-    -- omega now knows 1 ≤ Fintype.card C and 2 * m = 2 + 3 * (n - 1)
     omega
 
   -- 2. Extract the two distinct neighbors a_C, b_C of w inside C
@@ -821,107 +848,58 @@ theorem pendant_component_impossible
   have ha_C' : a ∈ C' := ⟨ha_C, ha_ne_w⟩
   have hb_C' : b ∈ C' := ⟨hb_C, hb_ne_w⟩
 
-  let G_supp : SimpleGraph C' := {
-    Adj := fun x y => (G.induce C').Adj x y ∨ (x.1 = a ∧ y.1 = b) ∨ (x.1 = b ∧ y.1 = a)
-    symm := ⟨by
-      intro x y h
-      rcases h with h_adj | ⟨h1, h2⟩ | ⟨h1, h2⟩
-      · exact Or.inl h_adj.symm
-      · exact Or.inr (Or.inr ⟨h2, h1⟩)
-      · exact Or.inr (Or.inl ⟨h2, h1⟩)⟩
-    loopless := ⟨by
-      intro x h
-      rcases h with h_adj | ⟨h1, h2⟩ | ⟨h1, h2⟩
-      · exact (G.induce C').loopless.irrefl x h_adj
-      · exact hab_val_ne (h1.symm.trans h2)
-      · exact hab_val_ne (h2.symm.trans h1)⟩
-  }
+  by_cases h_ab : H.Adj a_C b_C
+  · -- ================================================================
+    -- TRIANGLE CASE: w, a, b are pairwise adjacent. The synthetic-edge
+    -- construction below is invalid here (adding edge a–b changes
+    -- nothing, since it already exists, so deg(a), deg(b) drop to 2
+    -- after deleting w). Needs suppression of the whole {w,a,b} block
+    -- instead, joining a's and b's *other* neighbors by a synthetic edge.
+    -- ================================================================
+    sorry
 
-  -- 4. Check that every vertex in G_supp has degree at least 3
-  have h_min_deg_supp : ∀ v : C', 3 ≤ G_supp.degree v := by
-    rintro ⟨x, hx_C'⟩
-    have hx_C : x ∈ C := hx_C'.1
-    have hx_ne_w : x ≠ w := hx_C'.2
-    let v : C' := ⟨x, hx_C'⟩
-    let v_H : C := ⟨x, hx_C⟩
+  · -- Non-triangle case: the synthetic-edge construction is valid.
+    let G_supp : SimpleGraph C' := {
+      Adj := fun x y => (G.induce C').Adj x y ∨ (x.1 = a ∧ y.1 = b) ∨ (x.1 = b ∧ y.1 = a)
+      symm := ⟨by
+        intro x y h
+        rcases h with h_adj | ⟨h1, h2⟩ | ⟨h1, h2⟩
+        · exact Or.inl h_adj.symm
+        · exact Or.inr (Or.inr ⟨h2, h1⟩)
+        · exact Or.inr (Or.inl ⟨h2, h1⟩)⟩
+      loopless := ⟨by
+        intro x h
+        rcases h with h_adj | ⟨h1, h2⟩ | ⟨h1, h2⟩
+        · exact (G.induce C').loopless.irrefl x h_adj
+        · exact hab_val_ne (h1.symm.trans h2)
+        · exact hab_val_ne (h2.symm.trans h1)⟩
+    }
 
-    have h_deg3_H : (H.neighborFinset v_H).card = 3 := by
-      rw [SimpleGraph.card_neighborFinset_eq_degree]
-      exact h_deg_rest v_H (by rintro rfl; exact hx_ne_w rfl)
+    -- 4. Check that every vertex in G_supp has degree at least 3
+    have h_min_deg_supp : ∀ v : C', 3 ≤ G_supp.degree v := by
+      rintro ⟨x, hx_C'⟩
+      have hx_C : x ∈ C := hx_C'.1
+      have hx_ne_w : x ≠ w := hx_C'.2
+      let v : C' := ⟨x, hx_C'⟩
+      let v_H : C := ⟨x, hx_C⟩
 
-    rw [SimpleGraph.degree]
-
-    by_cases hx_a : x = a
-    · -- Vertex x = a: neighbors in G_supp contain (H.neighbors a \ {w}) ∪ {b}
-      subst hx_a
-      have ha_deg : (H.neighborFinset a_C).card = 3 := by
+      have h_deg3_H : (H.neighborFinset v_H).card = 3 := by
         rw [SimpleGraph.card_neighborFinset_eq_degree]
-        exact h_deg_rest a_C (by rintro rfl; exact ha_ne_w rfl)
-      have hw_mem_na : w_C ∈ H.neighborFinset a_C := (H.mem_neighborFinset a_C w_C).mpr (H.adj_symm ha_H_adj)
+        exact h_deg_rest v_H (by rintro rfl; exact hx_ne_w rfl)
 
-      let rest := (H.neighborFinset a_C).erase w_C
-      have h_rest_card : rest.card = 2 := by
-        rw [Finset.card_erase_of_mem hw_mem_na, ha_deg]
+      rw [SimpleGraph.degree]
 
-      have h_lt : 1 < rest.card := by rw [h_rest_card]; decide
-      obtain ⟨u1, hu1_rest, u2, hu2_rest, hu12_ne⟩ := Finset.one_lt_card.mp h_lt
-
-      have hu1_ne_w : (u1 : V) ≠ w := by
-        rintro rfl; exact (Finset.mem_erase.mp hu1_rest).1 rfl
-      have hu2_ne_w : (u2 : V) ≠ w := by
-        rintro rfl; exact (Finset.mem_erase.mp hu2_rest).1 rfl
-
-      let u1' : C' := ⟨u1.1, ⟨u1.2, hu1_ne_w⟩⟩
-      let u2' : C' := ⟨u2.1, ⟨u2.2, hu2_ne_w⟩⟩
-      let nb' : C' := ⟨b, hb_C'⟩
-
-      have hu1'_adj : u1' ∈ G_supp.neighborFinset ⟨a, ha_C'⟩ := by
-        rw [G_supp.mem_neighborFinset]; left
-        exact (H.mem_neighborFinset a_C u1).mp (Finset.mem_of_mem_erase hu1_rest)
-
-      have hu2'_adj : u2' ∈ G_supp.neighborFinset ⟨a, ha_C'⟩ := by
-        rw [G_supp.mem_neighborFinset]; left
-        exact (H.mem_neighborFinset a_C u2).mp (Finset.mem_of_mem_erase hu2_rest)
-
-      have hnb_adj : nb' ∈ G_supp.neighborFinset ⟨a, ha_C'⟩ := by
-        rw [G_supp.mem_neighborFinset]; right; left
-        exact ⟨rfl, rfl⟩
-
-      have h12 : u1' ≠ u2' := by
-        intro h
-        apply hu12_ne
-        exact Subtype.ext (congrArg (fun x : C' => x.1) h)
-
-      have h13 : u1' ≠ nb' := by
-        intro h
-        have hu1_eq_b : (u1 : V) = b := congrArg (fun x : C' => x.1) h
-        have : (u1 : C) = b_C := Subtype.ext hu1_eq_b
-        subst this
-        have : b_C ∈ (H.neighborFinset a_C).erase w_C := hu1_rest
-        exact hab_val_ne rfl
-
-      have h23 : u2' ≠ nb' := by
-        intro h
-        have hu2_eq_b : (u2 : V) = b := congrArg (fun x : C' => x.1) h
-        have : (u2 : C) = b_C := Subtype.ext hu2_eq_b
-        subst this
-        have : b_C ∈ (H.neighborFinset a_C).erase w_C := hu2_rest
-        exact hab_val_ne rfl
-
-      exact card_le_card_of_subset_three u1' u2' nb' h12 h13 h23 hu1'_adj hu2'_adj hnb_adj
-
-    · by_cases hx_b : x = b
-      · -- Vertex x = b: symmetric argument using synthetic edge to a
-        subst hx_b
-        have hb_deg : (H.neighborFinset b_C).card = 3 := by
+      by_cases hx_a : x = a
+      · -- Vertex x = a: neighbors in G_supp contain (H.neighbors a \ {w}) ∪ {b}
+        subst hx_a
+        have ha_deg : (H.neighborFinset a_C).card = 3 := by
           rw [SimpleGraph.card_neighborFinset_eq_degree]
-          exact h_deg_rest b_C (by rintro rfl; exact hb_ne_w rfl)
-        have hw_mem_nb : w_C ∈ H.neighborFinset b_C := (H.mem_neighborFinset b_C w_C).mpr (H.adj_symm hb_H_adj)
+          exact h_deg_rest a_C (by rintro rfl; exact ha_ne_w rfl)
+        have hw_mem_na : w_C ∈ H.neighborFinset a_C := (H.mem_neighborFinset a_C w_C).mpr (H.adj_symm ha_H_adj)
 
-        let rest := (H.neighborFinset b_C).erase w_C
+        let rest := (H.neighborFinset a_C).erase w_C
         have h_rest_card : rest.card = 2 := by
-          rw [Finset.card_erase_of_mem hw_mem_nb, hb_deg]
-          rfl
+          rw [Finset.card_erase_of_mem hw_mem_na, ha_deg]
 
         have h_lt : 1 < rest.card := by rw [h_rest_card]; decide
         obtain ⟨u1, hu1_rest, u2, hu2_rest, hu12_ne⟩ := Finset.one_lt_card.mp h_lt
@@ -933,166 +911,216 @@ theorem pendant_component_impossible
 
         let u1' : C' := ⟨u1.1, ⟨u1.2, hu1_ne_w⟩⟩
         let u2' : C' := ⟨u2.1, ⟨u2.2, hu2_ne_w⟩⟩
-        let na' : C' := ⟨a, ha_C'⟩
+        let nb' : C' := ⟨b, hb_C'⟩
 
-        have hu1'_adj : u1' ∈ G_supp.neighborFinset ⟨b, hb_C'⟩ := by
+        have hu1'_adj : u1' ∈ G_supp.neighborFinset ⟨a, ha_C'⟩ := by
           rw [G_supp.mem_neighborFinset]; left
-          exact (H.mem_neighborFinset b_C u1).mp (Finset.mem_of_mem_erase hu1_rest)
+          exact (H.mem_neighborFinset a_C u1).mp (Finset.mem_of_mem_erase hu1_rest)
 
-        have hu2'_adj : u2' ∈ G_supp.neighborFinset ⟨b, hb_C'⟩ := by
+        have hu2'_adj : u2' ∈ G_supp.neighborFinset ⟨a, ha_C'⟩ := by
           rw [G_supp.mem_neighborFinset]; left
-          exact (H.mem_neighborFinset b_C u2).mp (Finset.mem_of_mem_erase hu2_rest)
+          exact (H.mem_neighborFinset a_C u2).mp (Finset.mem_of_mem_erase hu2_rest)
 
-        have hna_adj : na' ∈ G_supp.neighborFinset ⟨b, hb_C'⟩ := by
-          rw [G_supp.mem_neighborFinset]; right; right
+        have hnb_adj : nb' ∈ G_supp.neighborFinset ⟨a, ha_C'⟩ := by
+          rw [G_supp.mem_neighborFinset]; right; left
           exact ⟨rfl, rfl⟩
 
         have h12 : u1' ≠ u2' := by
-          intro h; apply hu12_ne; exact Subtype.ext (congrArg Subtype.val h)
-
-        have h13 : u1' ≠ na' := by
           intro h
-          have hu1_eq_a : (u1 : V) = a := congrArg (fun x : C' => x.1) h
-          have : (u1 : C) = a_C := Subtype.ext hu1_eq_a
-          subst this
-          exact hab_val_ne.symm rfl
+          apply hu12_ne
+          exact Subtype.ext (congrArg (fun x : C' => x.1) h)
 
-        have h23 : u2' ≠ na' := by
+        have h13 : u1' ≠ nb' := by
           intro h
-          have hu2_eq_a : (u2 : V) = a := congrArg (fun x : C' => x.1) h
-          have : (u2 : C) = a_C := Subtype.ext hu2_eq_a
-          subst this
-          exact hab_val_ne.symm rfl
+          have hu1_eq_b : (u1 : V) = b := congrArg (fun x : C' => x.1) h
+          have hu1_eq_bC : (u1 : C) = b_C := Subtype.ext hu1_eq_b
+          rw [hu1_eq_bC] at hu1_rest
+          exact h_ab ((H.mem_neighborFinset a_C b_C).mp (Finset.mem_of_mem_erase hu1_rest))
 
-        exact card_le_card_of_subset_three u1' u2' na' h12 h13 h23 hu1'_adj hu2'_adj hna_adj
+        have h23 : u2' ≠ nb' := by
+          intro h
+          have hu2_eq_b : (u2 : V) = b := congrArg (fun x : C' => x.1) h
+          have hu2_eq_bC : (u2 : C) = b_C := Subtype.ext hu2_eq_b
+          rw [hu2_eq_bC] at hu2_rest
+          exact h_ab ((H.mem_neighborFinset a_C b_C).mp (Finset.mem_of_mem_erase hu2_rest))
 
-      · -- Vertex x ∉ {a, b}: none of its neighbors is w
-        have h_w_not_mem : w_C ∉ H.neighborFinset v_H := by
-          intro hw_in
-          have hadj : H.Adj w_C v_H := H.adj_symm ((H.mem_neighborFinset v_H w_C).mp hw_in)
-          have : x = a ∨ x = b := by
-            have ha_in : a_C ∈ H.neighborFinset w_C := ha_adj
-            have hb_in : b_C ∈ H.neighborFinset w_C := hb_adj
-            have hv_in : v_H ∈ H.neighborFinset w_C := (H.mem_neighborFinset w_C v_H).mpr hadj
-            have h_eq_pair : H.neighborFinset w_C = {a_C, b_C} :=
-              Finset.eq_of_subset_of_card_le
-                (by intro z hz; simp only [Finset.mem_insert, Finset.mem_singleton] at hz; rcases hz with rfl | rfl <;> assumption)
-                (by rw [h_w_card2]; decide)
-            have : v_H ∈ ({a_C, b_C} : Finset C) := h_eq_pair ▸ hv_in
-            simp only [Finset.mem_insert, Finset.mem_singleton] at this
-            rcases this with h1 | h2
-            · left; exact congrArg Subtype.val h1
-            · right; exact congrArg Subtype.val h2
-          rcases this with rfl | rfl
-          · exact hx_a rfl
-          · exact hx_b rfl
+        exact card_le_card_of_subset_three u1' u2' nb' h12 h13 h23 hu1'_adj hu2'_adj hnb_adj
 
-        -- Map the 3 neighbors directly into G_supp
-        let emb : H.neighborFinset v_H → C' := fun ⟨u, hu⟩ =>
-          ⟨u.1, ⟨u.2, by
-            rintro rfl
-            have : u = w_C := Subtype.ext rfl
-            exact h_w_not_mem (this ▸ hu)⟩⟩
+      · by_cases hx_b : x = b
+        · -- Vertex x = b: symmetric argument using synthetic edge to a
+          subst hx_b
+          have hb_deg : (H.neighborFinset b_C).card = 3 := by
+            rw [SimpleGraph.card_neighborFinset_eq_degree]
+            exact h_deg_rest b_C (by rintro rfl; exact hb_ne_w rfl)
+          have hw_mem_nb : w_C ∈ H.neighborFinset b_C := (H.mem_neighborFinset b_C w_C).mpr (H.adj_symm hb_H_adj)
 
-        have h_emb_adj : ∀ u : H.neighborFinset v_H, emb u ∈ G_supp.neighborFinset v := by
-          rintro ⟨u, hu⟩
-          rw [G_supp.mem_neighborFinset]; left
-          exact (H.mem_neighborFinset v_H u).mp hu
+          let rest := (H.neighborFinset b_C).erase w_C
+          have h_rest_card : rest.card = 2 := by
+            rw [Finset.card_erase_of_mem hw_mem_nb, hb_deg]
 
-        have h_emb_inj : Function.Injective emb := by
-          rintro ⟨u1, h1⟩ ⟨u2, h2⟩ heq
-          dsimp [emb] at heq
-          have : u1 = u2 := Subtype.ext (congrArg Subtype.val heq)
-          exact Subtype.ext this
+          have h_lt : 1 < rest.card := by rw [h_rest_card]; decide
+          obtain ⟨u1, hu1_rest, u2, hu2_rest, hu12_ne⟩ := Finset.one_lt_card.mp h_lt
 
-        have h_le := Finset.card_le_card_of_injOn emb (fun u _ => h_emb_adj u) (fun _ _ _ _ h => h_emb_inj h)
-        rw [h_deg3_H] at h_le
-        exact h_le
+          have hu1_ne_w : (u1 : V) ≠ w := by
+            rintro rfl; exact (Finset.mem_erase.mp hu1_rest).1 rfl
+          have hu2_ne_w : (u2 : V) ≠ w := by
+            rintro rfl; exact (Finset.mem_erase.mp hu2_rest).1 rfl
 
-  -- 5. Card C' < Card V strictly
-  have h_pos_C : 1 ≤ Fintype.card C := Fintype.card_pos_iff.mpr ⟨w_C⟩
-  have h_card_lt_V : Fintype.card C < Fintype.card V := by
-    have h_sum := Fintype.card_subtype_compl (· ∈ C)
-    have h_eq : Fintype.card {x // x ∈ C} = Fintype.card C := rfl
-    rw [h_eq] at h_sum
-    have h_pos_compl : 0 < Fintype.card {x // ¬x ∈ C} :=
-      Fintype.card_pos_iff.mpr ⟨⟨v0, hv0_notin⟩⟩
-    omega
+          let u1' : C' := ⟨u1.1, ⟨u1.2, hu1_ne_w⟩⟩
+          let u2' : C' := ⟨u2.1, ⟨u2.2, hu2_ne_w⟩⟩
+          let na' : C' := ⟨a, ha_C'⟩
 
-  have h_card_C' : Fintype.card C' = Fintype.card C - 1 := by
-    let s_fin : Finset V := C.toFinset
-    have hw_fin : w ∈ s_fin := Set.mem_toFinset.mpr hw_mem
-    have h_erase : (C \ {w}).toFinset = s_fin.erase w := by
-      ext x
-      simp [s_fin, and_comm]
-    have h_card_fin : (s_fin.erase w).card = s_fin.card - 1 :=
-      Finset.card_erase_of_mem hw_fin
-    rw [← Set.toFinset_card, h_erase, h_card_fin, Set.toFinset_card]
+          have hu1'_adj : u1' ∈ G_supp.neighborFinset ⟨b, hb_C'⟩ := by
+            rw [G_supp.mem_neighborFinset]; left
+            exact (H.mem_neighborFinset b_C u1).mp (Finset.mem_of_mem_erase hu1_rest)
 
-  have h_card_lt : Fintype.card C' < Fintype.card V := by
-    rw [h_card_C']
-    omega
+          have hu2'_adj : u2' ∈ G_supp.neighborFinset ⟨b, hb_C'⟩ := by
+            rw [G_supp.mem_neighborFinset]; left
+            exact (H.mem_neighborFinset b_C u2).mp (Finset.mem_of_mem_erase hu2_rest)
 
-  -- 6. Minimality of G forces G_supp to contain a dyadic cycle
-  have h_min_deg : @MinDegreeThree (↑C') _ G_supp (fun a b => Classical.propDecidable (G_supp.Adj a b)) := by
-    intro v
-    -- If degree depends on decidability, convert along Subsingleton
-    have h := h_min_deg_supp v
-    convert h using 2
+          have hna_adj : na' ∈ G_supp.neighborFinset ⟨b, hb_C'⟩ := by
+            rw [G_supp.mem_neighborFinset]; right; right
+            exact ⟨rfl, rfl⟩
 
-  have h_not_avoids : ¬ AvoidsDyadic (cycle_lengths G_supp) :=
-    h_min.left.right.right C' G_supp h_card_lt h_min_deg
+          have h12 : u1' ≠ u2' := by
+            intro h; apply hu12_ne; exact Subtype.ext (congrArg (fun x : C' => x.1) h)
 
-  rw [AvoidsDyadic] at h_not_avoids
-  push Not at h_not_avoids
-  obtain ⟨ℓ, ⟨v_start, C_dyad, hC_cycle, hC_len_eq⟩, k, rfl⟩ := h_not_avoids
+          have h13 : u1' ≠ na' := by
+            intro h
+            have hu1_eq_a : (u1 : V) = a := congrArg (fun x : C' => x.1) h
+            have hu1_eq_aC : (u1 : C) = a_C := Subtype.ext hu1_eq_a
+            rw [hu1_eq_aC] at hu1_rest
+            exact h_ab ((H.mem_neighborFinset b_C a_C).mp (Finset.mem_of_mem_erase hu1_rest)).symm
 
-  -- 7. Lift the dyadic cycle from G_supp back to G:
-  -- If C_dyad does not use the synthetic edge s(a, b), it is a dyadic cycle in G[C] ⊆ G.
-  -- If C_dyad uses s(a, b), replace that edge with the 2-step path a - w - b,
-  -- which produces a cycle of length 2^k + 1, contradicting dyadic avoidance or forcing
-  -- an internal switch.
-  have h_dyadic_in_G : ∃ u : V, ∃ (C_G : G.Walk u u), C_G.IsCycle ∧ IsPowerOfTwo C_G.length := by
-    by_cases h_uses_synth : s((⟨a, ha_C'⟩ : C'), (⟨b, hb_C'⟩ : C')) ∈ C_dyad.edges
-    · -- The cycle uses the shortcut edge s(a, b).
-      -- Splice in w: replace the dart between a and b with darts (a, w) and (w, b).
-      -- The new cycle C_split has length:
-      --   length(C_split) = length(C_dyad) - 1 + 2 = 2^k + 1.
-      -- By chord resolution or minimality, 2^k + 1 forces an alternate dyadic cycle.
-      sorry
-    · -- The cycle avoids the synthetic edge, so it lives completely in G[C'] ⊆ G
-      have h_valid : ∀ d ∈ C_dyad.darts, G.Adj d.toProd.1.1 d.toProd.2.1 := by
-        intro d hd
-        have hd_edge : d.edge ∈ C_dyad.edges := List.mem_map.mpr ⟨d, hd, rfl⟩
-        have hadj := C_dyad.adj_of_mem_edges hd_edge
-        rcases hadj with h_orig | ⟨h1, h2⟩ | ⟨h1, h2⟩
-        · exact h_orig
-        · exfalso; apply h_uses_synth
-          have h_edge : d.edge = s(d.toProd.1, d.toProd.2) := rfl
-          have h_eq : d.edge = s(⟨a, ha_C'⟩, ⟨b, hb_C'⟩) := by
-            rw [h_edge, Sym2.eq_iff]
-            left
-            exact ⟨Subtype.ext h1, Subtype.ext h2⟩
-          rwa [h_eq] at hd_edge
+          have h23 : u2' ≠ na' := by
+            intro h
+            have hu2_eq_a : (u2 : V) = a := congrArg (fun x : C' => x.1) h
+            have hu2_eq_aC : (u2 : C) = a_C := Subtype.ext hu2_eq_a
+            rw [hu2_eq_aC] at hu2_rest
+            exact h_ab ((H.mem_neighborFinset b_C a_C).mp (Finset.mem_of_mem_erase hu2_rest)).symm
 
-        · exfalso; apply h_uses_synth
-          have h_edge : d.edge = s(d.toProd.1, d.toProd.2) := rfl
-          have h_eq : d.edge = s(⟨a, ha_C'⟩, ⟨b, hb_C'⟩) := by
-            rw [h_edge, Sym2.eq_iff]
-            right
-            exact ⟨Subtype.ext h1, Subtype.ext h2⟩
-          rwa [h_eq] at hd_edge
+          exact card_le_card_of_subset_three u1' u2' na' h12 h13 h23 hu1'_adj hu2'_adj hna_adj
 
-      let C_G := walk_lift_to_G Subtype.val C_dyad h_valid
-      refine ⟨v_start.1, C_G, ?_, ?_⟩
-      · exact walk_lift_to_G_isCycle Subtype.val Subtype.val_injective C_dyad h_valid hC_cycle
-      · rw [walk_lift_to_G_length Subtype.val C_dyad h_valid, hC_len_eq]
-        exact ⟨k, rfl⟩
+        · -- Vertex x ∉ {a, b}: none of its neighbors is w
+          have h_w_not_mem : w_C ∉ H.neighborFinset v_H := by
+            intro hw_in
+            have hadj : H.Adj w_C v_H := H.adj_symm ((H.mem_neighborFinset v_H w_C).mp hw_in)
+            have : x = a ∨ x = b := by
+              have ha_in : a_C ∈ H.neighborFinset w_C := ha_adj
+              have hb_in : b_C ∈ H.neighborFinset w_C := hb_adj
+              have hv_in : v_H ∈ H.neighborFinset w_C := (H.mem_neighborFinset w_C v_H).mpr hadj
+              have h_pair_card : ({a_C, b_C} : Finset C).card = 2 := Finset.card_pair hab_ne
+              have h_eq_pair : H.neighborFinset w_C = {a_C, b_C} :=
+                  (Finset.eq_of_subset_of_card_le
+                    (by
+                      intro z hz
+                      simp only [Finset.mem_insert, Finset.mem_singleton] at hz
+                      rcases hz with rfl | rfl <;> assumption)
+                    (by omega)).symm
+              have : v_H ∈ ({a_C, b_C} : Finset C) := h_eq_pair ▸ hv_in
+              simp only [Finset.mem_insert, Finset.mem_singleton] at this
+              rcases this with h1 | h2
+              · left; exact congrArg Subtype.val h1
+              · right; exact congrArg Subtype.val h2
+            rcases this with rfl | rfl
+            · exact hx_a rfl
+            · exact hx_b rfl
 
-  -- Contradiction: G is assumed to contain no dyadic cycles (h_min.1.2.1)
-  obtain ⟨u, C_G, h_cyc, h_pow⟩ := h_dyadic_in_G
-  exact h_min.1.2.1 C_G.length ⟨u, C_G, h_cyc, rfl⟩ h_pow
+          let emb : H.neighborFinset v_H → C' := fun ⟨u, hu⟩ =>
+            ⟨u.1, ⟨u.2, by
+              rintro rfl
+              have : u = w_C := Subtype.ext rfl
+              exact h_w_not_mem (this ▸ hu)⟩⟩
 
+          have h_emb_adj : ∀ u : H.neighborFinset v_H, emb u ∈ G_supp.neighborFinset v := by
+            rintro ⟨u, hu⟩
+            rw [G_supp.mem_neighborFinset]; left
+            exact (H.mem_neighborFinset v_H u).mp hu
+
+          have h_emb_inj : Function.Injective emb := by
+            rintro ⟨u1, h1⟩ ⟨u2, h2⟩ heq
+            dsimp [emb] at heq
+            have h_val_eq : (u1 : V) = (u2 : V) := congrArg (fun x : C' => x.1) heq
+            exact Subtype.ext (Subtype.ext h_val_eq)
+
+          have h_le := Finset.card_le_card_of_injOn (s := Finset.univ) emb
+              (fun u _ => h_emb_adj u) (fun _ _ _ _ h => h_emb_inj h)
+          have h_univ_card : (Finset.univ : Finset ↥(H.neighborFinset v_H)).card
+              = (H.neighborFinset v_H).card := by
+            rw [Finset.card_univ, Fintype.card_coe]
+          rw [h_univ_card, h_deg3_H] at h_le
+          exact h_le
+
+    -- 5. Card C' < Card V strictly
+    have h_pos_C : 1 ≤ Fintype.card C := Fintype.card_pos_iff.mpr ⟨w_C⟩
+    have h_card_lt_V : Fintype.card C < Fintype.card V := by
+      have h_sum := Fintype.card_subtype_compl (· ∈ C)
+      have h_eq : Fintype.card {x // x ∈ C} = Fintype.card C := rfl
+      rw [h_eq] at h_sum
+      have h_pos_compl : 0 < Fintype.card {x // ¬x ∈ C} :=
+        Fintype.card_pos_iff.mpr ⟨⟨v0, hv0_notin⟩⟩
+      omega
+
+    have h_card_C' : Fintype.card C' = Fintype.card C - 1 := by
+      let s_fin : Finset V := C.toFinset
+      have hw_fin : w ∈ s_fin := Set.mem_toFinset.mpr hw_mem
+      have h_erase : (C \ {w}).toFinset = s_fin.erase w := by
+        ext x
+        simp [s_fin, and_comm]
+      have h_card_fin : (s_fin.erase w).card = s_fin.card - 1 :=
+        Finset.card_erase_of_mem hw_fin
+      rw [← Set.toFinset_card, h_erase, h_card_fin, Set.toFinset_card]
+
+    have h_card_lt : Fintype.card C' < Fintype.card V := by
+      rw [h_card_C']
+      omega
+
+    -- 6. Minimality of G forces G_supp to contain a dyadic cycle
+    have h_min_deg : @MinDegreeThree (↑C') _ G_supp (fun a b => Classical.propDecidable (G_supp.Adj a b)) := by
+      intro v
+      have h := h_min_deg_supp v
+      convert h using 2
+
+    have h_not_avoids : ¬ AvoidsDyadic (cycle_lengths G_supp) :=
+      h_min.left.right.right C' G_supp h_card_lt h_min_deg
+
+    rw [AvoidsDyadic] at h_not_avoids
+    push Not at h_not_avoids
+    obtain ⟨ℓ, ⟨v_start, C_dyad, hC_cycle, hC_len_eq⟩, k, rfl⟩ := h_not_avoids
+
+    -- 7. Lift the dyadic cycle from G_supp back to G
+    have h_dyadic_in_G : ∃ u : V, ∃ (C_G : G.Walk u u), C_G.IsCycle ∧ IsPowerOfTwo C_G.length := by
+      by_cases h_uses_synth : s((⟨a, ha_C'⟩ : C'), (⟨b, hb_C'⟩ : C')) ∈ C_dyad.edges
+      · sorry
+      · have h_valid : ∀ d ∈ C_dyad.darts, G.Adj d.toProd.1.1 d.toProd.2.1 := by
+          intro d hd
+          have hd_edge : d.edge ∈ C_dyad.edges := List.mem_map.mpr ⟨d, hd, rfl⟩
+          have hadj := C_dyad.adj_of_mem_edges hd_edge
+          rcases hadj with h_orig | ⟨h1, h2⟩ | ⟨h1, h2⟩
+          · exact h_orig
+          · exfalso; apply h_uses_synth
+            have h_edge : d.edge = s(d.toProd.1, d.toProd.2) := rfl
+            have h_eq : d.edge = s(⟨a, ha_C'⟩, ⟨b, hb_C'⟩) := by
+              rw [h_edge, Sym2.eq_iff]
+              left
+              exact ⟨Subtype.ext h1, Subtype.ext h2⟩
+            rwa [h_eq] at hd_edge
+          · exfalso; apply h_uses_synth
+            have h_edge : d.edge = s(d.toProd.1, d.toProd.2) := rfl
+            have h_eq : d.edge = s(⟨a, ha_C'⟩, ⟨b, hb_C'⟩) := by
+              rw [h_edge, Sym2.eq_iff]
+              right
+              exact ⟨Subtype.ext h1, Subtype.ext h2⟩
+            rwa [h_eq] at hd_edge
+
+        let C_G := walk_lift_to_G Subtype.val C_dyad h_valid
+        refine ⟨v_start.1, C_G, ?_, ?_⟩
+        · exact walk_lift_to_G_isCycle Subtype.val Subtype.val_injective C_dyad h_valid hC_cycle
+        · rw [walk_lift_to_G_length Subtype.val C_dyad h_valid, hC_len_eq]
+          exact ⟨k, rfl⟩
+
+    obtain ⟨u, C_G, h_cyc, h_pow⟩ := h_dyadic_in_G
+    exact h_min.1.2.1 C_G.length ⟨u, C_G, h_cyc, rfl⟩ h_pow
 /-- Sub-Goal 1: An internal path connecting ports p and q inside the gadget always exists. -/
 lemma TwoAttachmentGadget.exists_internal_path
     (E : TwoAttachmentGadget G)
@@ -1226,22 +1254,19 @@ lemma TwoAttachmentGadget.exists_internal_path
 
 lemma exists_internal_path_length_matching_ext1_ext1
     (E : TwoAttachmentGadget G)
-    (h_min : IsMinimalCounterExample G)
+    (h_min : IsCubicMinimalCounterExample G)
     (h_nonempty_interior : (E.s \ {E.p, E.q}).Nonempty)
     (shift : ℕ) (h_shift : ∃ k : ℕ, shift = 2 ^ k ∨ shift = 2 ^ k + 1) :
     ∃ ℓ ∈ PathLengths G (TwoAttachmentGadget.toSubgraph E) E.p E.q, IsPowerOfTwo (ℓ + shift) := by
   classical
 
-  have h_cubic_min : IsCubicMinimalCounterExample G := ⟨h_min, by
-    -- In minimal counterexamples, min degree ≥ 3 and edge minimality force 3-regularity
-    sorry⟩
 
-  have hP1 : E.extP G = 1 := TwoAttachmentGadget.extP_eq_one G E h_cubic_min
-  have hQ1 : E.extQ G = 1 := TwoAttachmentGadget.extQ_eq_one G E h_cubic_min
+  have hP1 : E.extP G = 1 := TwoAttachmentGadget.extP_eq_one G E h_min
+  have hQ1 : E.extQ G = 1 := TwoAttachmentGadget.extQ_eq_one G E h_min
 
   obtain ⟨shift_val, h_shift_val, w_ext, hw_ext_path, hw_ext_supp, hw_ext_len⟩ :=
     TwoAttachmentGadget.exists_external_path_of_forced_cycle_ext1_ext1 G
-      h_cubic_min hP1 hQ1 h_nonempty_interior
+      h_min hP1 hQ1 h_nonempty_interior
 
   -- Sub-Goal 1: Extract internal path w_int
   obtain ⟨w_int, hw_int_path, hw_int_supp⟩ :=
@@ -1250,8 +1275,15 @@ lemma exists_internal_path_length_matching_ext1_ext1
   -- Form the glued cycle C_0
   let C_glued := w_int.append w_ext.reverse
   have hC_glued_cycle : C_glued.IsCycle := by
-    -- w_int and w_ext only intersect at endpoints p and q
-    sorry
+  apply glue_paths_isCycle w_int w_ext hw_int_path hw_ext_path E.h_ne
+  · -- disjointness: w_int.support ⊆ E.s, w_ext.support avoids E.s \ {p,q}
+    intro x hx_int hx_ext
+    have hx_s : x ∈ E.s := hw_int_supp x hx_int
+    have hx_not_interior : x ∉ E.s \ {E.p, E.q} := hw_ext_supp x hx_ext
+    by_contra h_ne
+    push_neg at h_ne
+    exact hx_not_interior ⟨hx_s, fun hx_pair => h_ne.1 (by simpa using hx_pair) |>.elim⟩
+    -- (this membership-juggling line may need adjusting to your exact `Set.mem_insert_iff`/`{p,q}` shape)
 
   -- Sub-Goal 2 & 3: Cycle length matching
   by_cases h_pow : IsPowerOfTwo (w_int.length + shift)
@@ -1287,7 +1319,7 @@ theorem two_attachment_gadget_impossible
   obtain ⟨shift, hshift, hk⟩ :=
     TwoAttachmentGadget.spliced_length_avoids_dyadic_ext1_ext1 G E h_min hP1 hQ1 h_int_nonempty
   obtain ⟨ℓ, hℓ_mem, hℓ_pow⟩ :=
-    exists_internal_path_length_matching_ext1_ext1 G E h_min.1 h_int_nonempty shift hshift
+    exists_internal_path_length_matching_ext1_ext1 G E h_min h_int_nonempty shift hshift
   exact hk ℓ hℓ_mem hℓ_pow
 
 

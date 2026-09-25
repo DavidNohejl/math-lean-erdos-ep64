@@ -959,9 +959,57 @@ theorem pendant_component_impossible
 
   -- 7. Any cycle in G_double must stay strictly within one copy of C (cannot cross the bridge)
   have h_bridge_not_mem : s((⟨w_C, (0 : Fin 2)⟩ : D_verts), (⟨w_C, (1 : Fin 2)⟩ : D_verts)) ∉ C_dyad.edges := by
-    -- The edge between (w, 0) and (w, 1) is a bridge separating D_verts into two components.
-    -- A simple cycle cannot cross a bridge.
-    sorry
+    intro h_mem
+    let e_b := s((⟨w_C, (0 : Fin 2)⟩ : D_verts), (⟨w_C, (1 : Fin 2)⟩ : D_verts))
+    have h_nodup := hC_cycle.edges_nodup
+    have h_count_one : C_dyad.edges.count e_b = 1 :=
+      List.count_eq_one_of_mem h_nodup h_mem
+
+    -- Parity of fiber crossings along any walk
+    have h_parity : ∀ {u v : D_verts} (p : G_double.Walk u v),
+        (u.2.1 + v.2.1 + p.edges.count e_b) % 2 = 0 := by
+      intro u v p
+      induction p with
+      | nil => simp [← two_mul]
+      | @cons x y z hadj tail ih =>
+        rw [SimpleGraph.Walk.edges_cons, List.count_cons]
+        by_cases h_cross : x.2 = y.2
+        · have he_ne : s(x, y) ≠ e_b := by
+            intro heq
+            rw [Sym2.eq_iff] at heq
+            rcases heq with ⟨hx, hy⟩ | ⟨hx, hy⟩
+            · have h0 : x.2 = (0 : Fin 2) := congrArg Prod.snd hx
+              have h1 : y.2 = (1 : Fin 2) := congrArg Prod.snd hy
+              rw [h0, h1] at h_cross
+              exact Fin.zero_ne_one h_cross
+            · have h1 : x.2 = (1 : Fin 2) := congrArg Prod.snd hx
+              have h0 : y.2 = (0 : Fin 2) := congrArg Prod.snd hy
+              rw [h1, h0] at h_cross
+              exact Fin.zero_ne_one.symm h_cross
+          rw [ite_eq_right (fun h => he_ne (by simpa using h))]
+          rw [h_cross]
+          exact ih
+        · have he_eq : s(x, y) = e_b := by
+            rcases hadj with ⟨heq, -⟩ | ⟨-, hu, hv⟩
+            · contradiction
+            · have hu1_eq : x = (w_C, x.2) := Prod.ext hu rfl
+              have hi1_eq : y = (w_C, y.2) := Prod.ext hv rfl
+              rw [hu1_eq, hi1_eq, Sym2.eq_iff]
+              generalize hi : x.2 = i
+              generalize hj : y.2 = j
+              fin_cases i <;> fin_cases j
+              · exfalso; exact h_cross (hi.trans hj.symm)
+              · left; exact ⟨by congr, by congr⟩
+              · right; exact ⟨by congr, by congr⟩
+              · exfalso; exact h_cross (hi.trans hj.symm)
+          rw [ite_eq_left (by simpa using he_eq)]
+          have hx := x.2.isLt
+          have hy := y.2.isLt
+          have hne : x.2.val ≠ y.2.val := fun h => h_cross (Fin.ext h)
+          omega
+
+    have h_closed := h_parity C_dyad
+    omega
 
   -- 8. Lift the dyadic cycle from copy 0 (or 1) back into G
   have h_valid : ∀ d ∈ C_dyad.darts, G.Adj d.toProd.1.1.1 d.toProd.2.1.1 := by
@@ -1137,6 +1185,7 @@ lemma TwoAttachmentGadget.exists_internal_path
       convert h using 1
       congr 1
       exact Subsingleton.elim _ _
+
 
 lemma exists_internal_path_length_matching_ext1_ext1
     (E : TwoAttachmentGadget G)

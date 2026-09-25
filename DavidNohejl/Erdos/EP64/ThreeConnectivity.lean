@@ -710,30 +710,32 @@ lemma card_le_card_of_subset_three {α : Type*} [DecidableEq α] {s : Finset α}
 
 /-- If a vertex's induced-subgraph degree equals its full graph degree, every
     one of its graph-neighbors already lies in the induced set. -/
-lemma neighbor_mem_of_degree_eq {x : V} (hx_mem : x ∈ C)
+lemma neighbor_mem_of_degree_eq {C : Set V} {x : V} (hx_mem : x ∈ C)
     (h_eq : (G.induce C).degree ⟨x, hx_mem⟩ = G.degree x) :
     ∀ z, G.Adj x z → z ∈ C := by
+  let H := G.induce C
   intro z hz
   by_contra hz_notin
-  -- (H.neighborFinset ⟨x, hx_mem⟩).image Subtype.val ⊆ G.neighborFinset x, strict since z is missing
-  have h_sub : (H.neighborFinset ⟨x, hx_mem⟩).image (fun w => (w : V)) ⊆ G.neighborFinset x := by
+  let f : C ↪ V := ⟨Subtype.val, Subtype.val_injective⟩
+  let mapped := (H.neighborFinset ⟨x, hx_mem⟩).map f
+  have h_sub : mapped ⊆ G.neighborFinset x := by
     intro y hy
-    simp only [Finset.mem_image] at hy
+    simp only [mapped, f, Finset.mem_map] at hy
     obtain ⟨⟨y', hy'_mem⟩, hy'_adj, rfl⟩ := hy
     exact (G.mem_neighborFinset x y').mpr ((H.mem_neighborFinset ⟨x, hx_mem⟩ ⟨y', hy'_mem⟩).mp hy'_adj)
-  have h_card_img : (H.neighborFinset ⟨x, hx_mem⟩).image (fun w => (w : V))
-      |>.card = (H.neighborFinset ⟨x, hx_mem⟩).card :=
-    Finset.card_image_of_injective _ Subtype.val_injective
-  have h_z_notin_img : z ∉ (H.neighborFinset ⟨x, hx_mem⟩).image (fun w => (w : V)) := by
-    simp only [Finset.mem_image]
+  have h_card_img : mapped.card = (H.neighborFinset ⟨x, hx_mem⟩).card :=
+    Finset.card_map f
+  have h_z_notin_img : z ∉ mapped := by
+    simp only [mapped, f, Finset.mem_map]
     rintro ⟨⟨y', hy'_mem⟩, -, rfl⟩
     exact hz_notin hy'_mem
-  have h_ssub : (H.neighborFinset ⟨x, hx_mem⟩).image (fun w => (w : V)) ⊂ G.neighborFinset x :=
+  have h_ssub : mapped ⊂ G.neighborFinset x :=
     ⟨h_sub, fun h => h_z_notin_img (h ((G.mem_neighborFinset x z).mpr hz))⟩
   have h_card_lt := Finset.card_lt_card h_ssub
   rw [h_card_img, SimpleGraph.card_neighborFinset_eq_degree,
       SimpleGraph.card_neighborFinset_eq_degree] at h_card_lt
-  omega
+  rw [h_eq] at h_card_lt
+  exact (lt_irrefl _) h_card_lt
 
 set_option linter.unusedSectionVars false in
 /-- **Shared bridge-pendant lemma** (needed by both `minimal_ce_no_cut_vertex`'s
@@ -1265,25 +1267,56 @@ lemma exists_internal_path_length_matching_ext1_ext1
   have hQ1 : E.extQ G = 1 := TwoAttachmentGadget.extQ_eq_one G E h_min
 
   obtain ⟨shift_val, h_shift_val, w_ext, hw_ext_path, hw_ext_supp, hw_ext_len⟩ :=
-    TwoAttachmentGadget.exists_external_path_of_forced_cycle_ext1_ext1 G
+    TwoAttachmentGadget.exists_external_path_of_forced_cycle_ext1_ext1 G E
       h_min hP1 hQ1 h_nonempty_interior
 
   -- Sub-Goal 1: Extract internal path w_int
   obtain ⟨w_int, hw_int_path, hw_int_supp⟩ :=
-    TwoAttachmentGadget.exists_internal_path G E h_cubic_min
+    TwoAttachmentGadget.exists_internal_path G E h_min
 
   -- Form the glued cycle C_0
   let C_glued := w_int.append w_ext.reverse
   have hC_glued_cycle : C_glued.IsCycle := by
-  apply glue_paths_isCycle w_int w_ext hw_int_path hw_ext_path E.h_ne
-  · -- disjointness: w_int.support ⊆ E.s, w_ext.support avoids E.s \ {p,q}
-    intro x hx_int hx_ext
-    have hx_s : x ∈ E.s := hw_int_supp x hx_int
-    have hx_not_interior : x ∉ E.s \ {E.p, E.q} := hw_ext_supp x hx_ext
-    by_contra h_ne
-    push_neg at h_ne
-    exact hx_not_interior ⟨hx_s, fun hx_pair => h_ne.1 (by simpa using hx_pair) |>.elim⟩
-    -- (this membership-juggling line may need adjusting to your exact `Set.mem_insert_iff`/`{p,q}` shape)
+    refine SimpleGraph.Walk.IsPath.isCycle_append hw_int_path hw_ext_path.reverse ?_ ?_
+    · intro x hx_int hx_ext_rev
+      have hx_int_supp : x ∈ w_int.support := List.mem_of_mem_tail hx_int
+      rw [SimpleGraph.Walk.support_reverse] at hx_ext_rev
+      have hx_ext_in_rev : x ∈ w_ext.support.reverse := List.mem_of_mem_tail hx_ext_rev
+      have hx_ext_supp : x ∈ w_ext.support := by rwa [List.mem_reverse] at hx_ext_in_rev
+
+      have hx_s : x ∈ E.s := hw_int_supp x hx_int_supp
+      have hx_not_int : x ∉ E.s \ {E.p, E.q} := hw_ext_supp x hx_ext_supp
+      have hx_pq : x = E.p ∨ x = E.q := by
+        by_contra h_not_pq
+        exact hx_not_int ⟨hx_s, h_not_pq⟩
+
+      rcases hx_pq with rfl | rfl
+      · -- x = E.p cannot be in w_int.support.tail
+        have h_nodup := hw_int_path.support_nodup
+        rw [w_int.support_eq_cons] at h_nodup
+        exact (List.nodup_cons.mp h_nodup).1 hx_int
+      · -- x = E.q cannot be in (w_ext.reverse).support.tail
+        have h_rev_path : w_ext.reverse.IsPath := hw_ext_path.reverse
+        have h_nodup := h_rev_path.support_nodup
+        rw [w_ext.reverse.support_eq_cons] at h_nodup
+        rw [← SimpleGraph.Walk.support_reverse] at hx_ext_rev
+        exact (List.nodup_cons.mp h_nodup).1 hx_ext_rev
+    · -- Length condition: 1 < w_int.length ∨ 1 < w_ext.reverse.length
+      rw [SimpleGraph.Walk.length_reverse]
+      have h_int_pos : 1 ≤ w_int.length := by
+        by_contra h_zero
+        have : w_int.length = 0 := by omega
+        have : E.p = E.q := SimpleGraph.Walk.eq_of_length_eq_zero this
+        exact E.h_ne this
+      have h_ext_ge_2 : 2 ≤ w_ext.length := by
+        rw [hw_ext_len]
+        rcases h_shift_val with ⟨k, hk, rfl | rfl⟩
+        · have : 2 ^ 1 ≤ 2 ^ k := Nat.pow_le_pow_right (by omega) hk
+          omega
+        · have : 1 ≤ 2 ^ k := Nat.one_le_two_pow
+          omega
+      right
+      omega
 
   -- Sub-Goal 2 & 3: Cycle length matching
   by_cases h_pow : IsPowerOfTwo (w_int.length + shift)

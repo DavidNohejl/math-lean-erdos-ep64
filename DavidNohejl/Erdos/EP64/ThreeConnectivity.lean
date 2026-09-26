@@ -1374,7 +1374,6 @@ theorem minimal_ce_no_cut_vertex {V : Type u} [Fintype V] [DecidableEq V]
   classical
   intro v0
   by_contra h_preconn
-  -- h_preconn : ¬ (G.induce ({v0}ᶜ : Set V)).Preconnected
   dsimp [SimpleGraph.Preconnected] at h_preconn
   push Not at h_preconn
   obtain ⟨⟨x, hx_ne⟩, ⟨y, hy_ne⟩, h_not_reach⟩ := h_preconn
@@ -1466,10 +1465,6 @@ theorem minimal_ce_no_cut_vertex {V : Type u} [Fintype V] [DecidableEq V]
       convert hw'_deg_le_2
     omega
 
-  -- v0's neighbors split (not necessarily exhaustively) between C_v, D_v.
-  have h_card3 : Fintype.card (G.neighborSet v0) = 3 := by
-    rw [SimpleGraph.card_neighborSet_eq_degree]; exact h_cubic v0
-
   have e_sum :
       Fintype.card {a : G.neighborSet v0 // (a : V) ∈ C_v} +
       Fintype.card {a : G.neighborSet v0 // (a : V) ∈ D_v} ≤
@@ -1509,6 +1504,7 @@ theorem minimal_ce_no_cut_vertex {V : Type u} [Fintype V] [DecidableEq V]
     Fintype.card_pos_iff.mpr ⟨⟨⟨w, hw_v_adj.symm⟩, hw_Cv⟩⟩
   have hn_D_pos : 0 < Fintype.card {a : G.neighborSet v0 // (a : V) ∈ D_v} :=
     Fintype.card_pos_iff.mpr ⟨⟨⟨w', hw'_v_adj.symm⟩, hw'_Dv⟩⟩
+
   have h_disj_cards : Fintype.card C_v + Fintype.card D_v < Fintype.card V := by
     let f : C_v ⊕ D_v → V := fun x => match x with
       | Sum.inl c => c.1
@@ -1533,22 +1529,31 @@ theorem minimal_ce_no_cut_vertex {V : Type u} [Fintype V] [DecidableEq V]
         exact congrArg Sum.inr (Subtype.ext hab)
     have h_not_surj : ¬ Function.Surjective f := by
       intro h_surj
-      obtain ⟨x, hx⟩ := h_surj v0
-      cases x with
+      obtain ⟨z, hz⟩ := h_surj v0
+      cases z with
       | inl c =>
-        dsimp [f] at hx
-        exact hv0_notin_Cv (hx ▸ c.2)
+        dsimp [f] at hz
+        exact hv0_notin_Cv (hz ▸ c.2)
       | inr d =>
-        dsimp [f] at hx
-        exact hv0_notin_Dv (hx ▸ d.2)
+        dsimp [f] at hz
+        exact hv0_notin_Dv (hz ▸ d.2)
     have h_lt := Fintype.card_lt_of_injective_not_surjective f h_inj h_not_surj
     rw [Fintype.card_sum] at h_lt
     exact h_lt
 
   have h_smaller_exists : 2 * Fintype.card C_v < Fintype.card V ∨ 2 * Fintype.card D_v < Fintype.card V := by
-    omega
+    by_cases hC : 2 * Fintype.card C_v < Fintype.card V
+    · exact Or.inl hC
+    · apply Or.inr
+      have h_not : Fintype.card V ≤ 2 * Fintype.card C_v := by omega
+      have h_sum : 2 * (Fintype.card C_v + Fintype.card D_v) < 2 * Fintype.card V := by
+        exact Nat.mul_lt_mul_of_pos_left h_disj_cards (by decide)
+      rw [Nat.mul_add] at h_sum
+      -- Now: 2 * C_v + 2 * D_v < 2 * V and V ≤ 2 * C_v
+      -- Hence: V + 2 * D_v ≤ 2 * C_v + 2 * D_v < 2 * V
+      -- So: 2 * D_v < V
+      omega
 
-  -- Generic helper, instantiated twice below (once per side).
   have build_pendant :
       ∀ (C : Set V) [instC : Fintype C] [instH : ∀ u : C, Fintype ((G.induce C).neighborSet u)],
         C ≠ Set.univ → v0 ∉ C →
@@ -1621,10 +1626,6 @@ theorem minimal_ce_no_cut_vertex {V : Type u} [Fintype V] [DecidableEq V]
         exact Subsingleton.elim _ _)
       h_card_le
 
-  -- Degree into each component from v0
-  let n_C := ((G.neighborFinset v0).filter (fun a => a ∈ C_v)).card
-  let n_D := ((G.neighborFinset v0).filter (fun a => a ∈ D_v)).card
-
   have hn_deg3 : Fintype.card (G.neighborSet v0) = 3 := by
     rw [SimpleGraph.card_neighborSet_eq_degree]
     exact h_min.2 v0
@@ -1639,58 +1640,233 @@ theorem minimal_ce_no_cut_vertex {V : Type u} [Fintype V] [DecidableEq V]
   have hn_C_ge1 : 1 ≤ Fintype.card {a : G.neighborSet v0 // (a : V) ∈ C_v} := hn_C_pos
   have hn_D_ge1 : 1 ≤ Fintype.card {a : G.neighborSet v0 // (a : V) ∈ D_v} := hn_D_pos
 
-  -- At least one component has boundary edge count 1:
-  have h_one_is_1 : Fintype.card {a : G.neighborSet v0 // (a : V) ∈ C_v} = 1 ∨
-                    Fintype.card {a : G.neighborSet v0 // (a : V) ∈ D_v} = 1 := by
+  -- Parity lemma: Euler's handshake sum in G[C]
+  have h_handshake_odd (C : Set V) [instC : Fintype C]
+      (hv0_notin : v0 ∉ C)
+      (h_sealed : ∀ w ∈ C, ∀ z : V, G.Adj w z → z ≠ v0 → z ∈ C)
+      (p_v : V) (hp_in : p_v ∈ C) (hp_adj : G.Adj p_v v0)
+      (hn1 : Fintype.card {a : G.neighborSet v0 // (a : V) ∈ C} = 1) :
+      Fintype.card C % 2 = 1 := by
+    let p_C : C := ⟨p_v, hp_in⟩
+    have h_C_pos : 1 ≤ Fintype.card C := Fintype.card_pos_iff.mpr ⟨p_C⟩
+    let H := G.induce C
+    have h_split : ∑ v : C, H.degree v = H.degree p_C + ∑ v ∈ Finset.univ.erase p_C, H.degree v := by
+      rw [← Finset.add_sum_erase _ _ (Finset.mem_univ p_C)]
+    have h_unique : ∀ a : V, G.Adj v0 a → a ∈ C → a = p_v := by
+      intro a ha_adj ha_C
+      have h_card1 := Fintype.card_eq_one_iff.mp hn1
+      obtain ⟨⟨⟨e0, he0_adj⟩, he0_C⟩, he0_uniq⟩ := h_card1
+      have h1 := he0_uniq ⟨⟨a, ha_adj⟩, ha_C⟩
+      have h2 := he0_uniq ⟨⟨p_v, hp_adj.symm⟩, hp_in⟩
+      exact (congrArg (Subtype.val ∘ Subtype.val) h1).trans
+        (congrArg (Subtype.val ∘ Subtype.val) h2).symm
+    have h_deg_rest : ∀ z : C, (z : V) ≠ p_v → H.degree z = 3 := by
+      intro ⟨z, hz_C⟩ hz_ne
+      have hz_not_v0 : ¬ G.Adj z v0 := fun h => hz_ne (h_unique z h.symm hz_C)
+      have h_all_in : ∀ a : V, G.Adj z a → a ∈ C := fun a ha =>
+        h_sealed z hz_C a ha (fun heq => by subst heq; exact hz_not_v0 ha)
+      have h_deg_eq : H.degree (⟨z, hz_C⟩ : C) = G.degree z := by
+        rw [← SimpleGraph.card_neighborSet_eq_degree, ← SimpleGraph.card_neighborSet_eq_degree]
+        apply Fintype.card_congr
+        exact { toFun := fun a => ⟨a.1.1, a.2⟩
+                invFun := fun a => ⟨⟨a.1, h_all_in a.1 a.2⟩, a.2⟩
+                left_inv := fun _ => Subtype.ext (Subtype.ext rfl)
+                right_inv := fun _ => Subtype.ext rfl }
+      rw [h_deg_eq]; exact h_cubic z
+    have h_deg_p2 : H.degree p_C = 2 := by
+      have e_split :
+          {a : G.neighborSet p_v // (a : V) = v0} ⊕
+          {a : G.neighborSet p_v // (a : V) ≠ v0} ≃ G.neighborSet p_v :=
+        Equiv.sumCompl (fun (a : G.neighborSet p_v) => (a : V) = v0)
+      have h_left : Fintype.card {a : G.neighborSet p_v // (a : V) = v0} = 1 := by
+        apply Fintype.card_eq_one_iff.mpr
+        refine ⟨⟨⟨v0, hp_adj⟩, rfl⟩, ?_⟩
+        rintro ⟨⟨a, ha⟩, rfl⟩; rfl
+      have e_right :
+          {a : G.neighborSet p_v // (a : V) ≠ v0} ≃ H.neighborSet p_C := {
+        toFun := fun ⟨⟨a, ha_adj⟩, ha_ne⟩ =>
+          ⟨⟨a, h_sealed p_v hp_in a ha_adj (fun hc => ha_ne hc)⟩, ha_adj⟩
+        invFun := fun ⟨⟨a, ha_C⟩, ha_adj⟩ =>
+          ⟨⟨a, ha_adj⟩, fun hc => hv0_notin (hc ▸ ha_C)⟩
+        left_inv := by intro _; ext; rfl
+        right_inv := by intro _; ext; rfl
+      }
+      have h_card_G : Fintype.card (G.neighborSet p_v) = 3 := by
+        rw [SimpleGraph.card_neighborSet_eq_degree, h_cubic p_v]
+      have h_sum := Fintype.card_congr e_split
+      rw [Fintype.card_sum, h_left, Fintype.card_congr e_right] at h_sum
+      rw [SimpleGraph.card_neighborSet_eq_degree] at h_sum
+      omega
+    rw [h_deg_p2] at h_split
+    have h_rest_sum : ∑ v ∈ Finset.univ.erase p_C, H.degree v = 3 * (Fintype.card C - 1) := by
+      have h_const : ∀ v ∈ Finset.univ.erase p_C, H.degree v = 3 := by
+        intro v hv
+        have hne : (v : V) ≠ p_v := by
+          intro heq
+          have : v = p_C := Subtype.ext heq
+          exact (Finset.mem_erase.mp hv).1 this
+        exact h_deg_rest v hne
+      rw [Finset.sum_congr rfl h_const, Finset.sum_const, nsmul_eq_mul]
+      rw [Finset.card_erase_of_mem (Finset.mem_univ p_C), Finset.card_univ, mul_comm]
+      congr 1
+    rw [h_rest_sum] at h_split
+    have h_handshake : ∑ v : C, H.degree v = 2 * H.edgeFinset.card :=
+      H.sum_degrees_eq_twice_card_edges
     omega
 
-  -- If both have boundary count 1:
-  by_cases h_both1 : Fintype.card {a : G.neighborSet v0 // (a : V) ∈ C_v} = 1 ∧
-                     Fintype.card {a : G.neighborSet v0 // (a : V) ∈ D_v} = 1
-  · rcases h_smaller_exists with h_small_C | h_small_D
+  have build_gadget_two :
+    ∀ (C : Set V) [instC : Fintype C] [instH : ∀ u : C, Fintype ((G.induce C).neighborSet u)],
+      C ≠ Set.univ → v0 ∉ C →
+      (∀ w ∈ C, ∀ z : V, G.Adj w z → z ≠ v0 → z ∈ C) →
+      Fintype.card {a : G.neighborSet v0 // (a : V) ∈ C} = 2 →
+      False := by
+    intro C instC instH h_proper hv0_notin h_sealed hn2
+    have h_lt : 1 < Fintype.card {a : G.neighborSet v0 // (a : V) ∈ C} := by omega
+    obtain ⟨⟨⟨n1, hn1_adj⟩, hn1_C⟩, ⟨⟨n2, hn2_adj⟩, hn2_C⟩, hn12_ne⟩ :=
+      Fintype.one_lt_card_iff.mp h_lt
+    have hn1_ne_n2 : n1 ≠ n2 := fun h => hn12_ne (by subst h; rfl)
+
+    -- Every v0-neighbor in C has induced-degree exactly 2 (reused for both n1 and n2).
+    have h_deg2 : ∀ (x : V) (hx_C : x ∈ C), G.Adj x v0 →
+        (G.induce C).degree (⟨x, hx_C⟩ : C) = 2 := by
+      intro x hx_C hx_adj
+      have e_split :
+          {a : G.neighborSet x // (a : V) = v0} ⊕
+          {a : G.neighborSet x // (a : V) ≠ v0} ≃ G.neighborSet x :=
+        Equiv.sumCompl (fun (a : G.neighborSet x) => (a : V) = v0)
+      have h_left : Fintype.card {a : G.neighborSet x // (a : V) = v0} = 1 := by
+        apply Fintype.card_eq_one_iff.mpr
+        refine ⟨⟨⟨v0, hx_adj⟩, rfl⟩, ?_⟩
+        rintro ⟨⟨a, ha⟩, rfl⟩; rfl
+      have e_right :
+          {a : G.neighborSet x // (a : V) ≠ v0} ≃ (G.induce C).neighborSet ⟨x, hx_C⟩ := {
+        toFun := fun ⟨⟨a, ha_adj⟩, ha_ne⟩ =>
+          ⟨⟨a, h_sealed x hx_C a ha_adj ha_ne⟩, ha_adj⟩
+        invFun := fun ⟨⟨a, ha_C⟩, ha_adj⟩ =>
+          ⟨⟨a, ha_adj⟩, fun hc => hv0_notin (hc ▸ ha_C)⟩
+        left_inv := by intro _; ext; rfl
+        right_inv := by intro _; ext; rfl
+      }
+      have h_card_G : Fintype.card (G.neighborSet x) = 3 := by
+        rw [SimpleGraph.card_neighborSet_eq_degree, h_cubic x]
+      have h_sum := Fintype.card_congr e_split
+      rw [Fintype.card_sum, h_left, Fintype.card_congr e_right] at h_sum
+      rw [SimpleGraph.card_neighborSet_eq_degree] at h_sum
+      omega
+
+    have h_unique : ∀ a : V, G.Adj v0 a → a ∈ C → a = n1 ∨ a = n2 := by
+      intro a ha_adj ha_C
+      have ha_mem_nbr : a ∈ G.neighborSet v0 := (SimpleGraph.mem_neighborSet G v0 a).mpr ha_adj
+      let elem_a : {a : G.neighborSet v0 // (a : V) ∈ C} := ⟨⟨a, ha_mem_nbr⟩, ha_C⟩
+      let elem_1 : {a : G.neighborSet v0 // (a : V) ∈ C} := ⟨⟨n1, hn1_adj⟩, hn1_C⟩
+      let elem_2 : {a : G.neighborSet v0 // (a : V) ∈ C} := ⟨⟨n2, hn2_adj⟩, hn2_C⟩
+      by_contra! h_ne
+      have h_ne1 : elem_a ≠ elem_1 := fun h => h_ne.1 (congrArg (Subtype.val ∘ Subtype.val) h)
+      have h_ne2 : elem_a ≠ elem_2 := fun h => h_ne.2 (congrArg (Subtype.val ∘ Subtype.val) h)
+      have h_card_3 : ({elem_a, elem_1, elem_2} : Finset {a : G.neighborSet v0 // (a : V) ∈ C}).card = 3 := by
+        rw [Finset.card_insert_of_notMem, Finset.card_pair hn12_ne]
+        · simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
+          exact ⟨h_ne1, h_ne2⟩
+      have h_le := Finset.card_le_univ ({elem_a, elem_1, elem_2} : Finset {a : G.neighborSet v0 // (a : V) ∈ C})
+      rw [h_card_3, hn2] at h_le
+      omega
+
+    have h_deg_rest : ∀ z : C, (z : V) ≠ n1 → (z : V) ≠ n2 → (G.induce C).degree z = 3 := by
+      intro ⟨z, hz_C⟩ hz_n1 hz_n2
+      have hz_not_v0 : ¬ G.Adj z v0 := fun h =>
+        (h_unique z h.symm hz_C).elim hz_n1 hz_n2
+      have h_all_in : ∀ a : V, G.Adj z a → a ∈ C := fun a ha =>
+        h_sealed z hz_C a ha (fun heq => by subst heq; exact hz_not_v0 ha)
+      have h_deg_eq : (G.induce C).degree (⟨z, hz_C⟩ : C) = G.degree z := by
+        rw [← SimpleGraph.card_neighborSet_eq_degree, ← SimpleGraph.card_neighborSet_eq_degree]
+        apply Fintype.card_congr
+        exact { toFun := fun a => ⟨a.1.1, a.2⟩
+                invFun := fun a => ⟨⟨a.1, h_all_in a.1 a.2⟩, a.2⟩
+                left_inv := fun _ => Subtype.ext (Subtype.ext rfl)
+                right_inv := fun _ => Subtype.ext rfl }
+      rw [h_deg_eq]; exact h_cubic z
+
+    have h_sealed_gadget : ∀ v ∈ C, v ≠ n1 → v ≠ n2 → ∀ w, G.Adj v w → w ∈ C := by
+      intro v hv_C hv_n1 hv_n2 w hw_adj
+      apply h_sealed v hv_C w hw_adj
+      intro hw_v0
+      exact (h_unique v (hw_v0 ▸ hw_adj).symm hv_C).elim hv_n1 hv_n2
+
+    -- Nonempty interior: n1 has 2 distinct C-neighbors, so one of them is ≠ n2.
+    have h_interior : (C \ {n1, n2}).Nonempty := by
+      have h_deg : (G.induce C).degree ⟨n1, hn1_C⟩ = 2 := h_deg2 n1 hn1_C hn1_adj.symm
+      have h_card : ((G.induce C).neighborFinset ⟨n1, hn1_C⟩).card = 2 := by
+        rw [SimpleGraph.card_neighborFinset_eq_degree, h_deg]
+      have h_one_lt : 1 < ((G.induce C).neighborFinset ⟨n1, hn1_C⟩).card := by
+        rw [h_card]
+        decide
+      obtain ⟨⟨u, hu_C⟩, ⟨w, hw_C⟩, hu_mem, hw_mem, huw_ne⟩ :=
+        Finset.one_lt_card_iff.mp h_one_lt
+      have hu_adj : (G.induce C).Adj ⟨n1, hn1_C⟩ ⟨u, hu_C⟩ :=
+        (SimpleGraph.mem_neighborFinset _ _ _).mp hu_mem
+      have hw_adj : (G.induce C).Adj ⟨n1, hn1_C⟩ ⟨w, hw_C⟩ :=
+        (SimpleGraph.mem_neighborFinset _ _ _).mp hw_mem
+      have hu_ne_n1 : u ≠ n1 := fun h => (G.induce C).loopless.irrefl ⟨n1, hn1_C⟩ (h ▸ hu_adj)
+      have hw_ne_n1 : w ≠ n1 := fun h => (G.induce C).loopless.irrefl ⟨n1, hn1_C⟩ (h ▸ hw_adj)
+      have huw_val_ne : u ≠ w := fun h => huw_ne (Subtype.ext h)
+      by_cases hu_eq_n2 : u = n2
+      · refine ⟨w, hw_C, ?_⟩
+        simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or]
+        exact ⟨hw_ne_n1, fun h => huw_val_ne (hu_eq_n2.trans h.symm)⟩
+      · refine ⟨u, hu_C, ?_⟩
+        simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or]
+        exact ⟨hu_ne_n1, hu_eq_n2⟩
+    let E : TwoAttachmentGadget G :=
+      { s := C, p := n1, q := n2
+        hp_mem := hn1_C, hq_mem := hn2_C, h_ne := hn1_ne_n2, h_proper := h_proper
+        h_deg_p := by convert (h_deg2 n1 hn1_C hn1_adj.symm)
+        h_deg_q := by convert (h_deg2 n2 hn2_C hn2_adj.symm)
+        h_deg_rest := by
+          intro v hv_n1 hv_n2
+          convert (h_deg_rest v hv_n1 hv_n2)
+        h_sealed := h_sealed_gadget }
+    exact two_attachment_gadget_impossible G h_min E h_interior
+
+  rcases h_smaller_exists with h_small_C | h_small_D
+  · by_cases hn_C1 : Fintype.card {a : G.neighborSet v0 // (a : V) ∈ C_v} = 1
     · have hn_C1' : @Fintype.card {a : G.neighborSet v0 // (a : V) ∈ C_v}
           (@Subtype.fintype _ _ (fun a => Classical.propDecidable _) _) = 1 := by
         rw [← fintype_card_eq inferInstance _]
-        exact h_both1.1
-      exact build_pendant C_v h_proper_Cv hv0_notin_Cv h_sealed_Cv w hw_Cv hw_v_adj hn_C1' h_small_C
-    · have hn_D1' : @Fintype.card {a : G.neighborSet v0 // (a : V) ∈ D_v}
-          (@Subtype.fintype _ _ (fun a => Classical.propDecidable _) _) = 1 := by
-        rw [← fintype_card_eq inferInstance _]
-        exact h_both1.2
-      exact build_pendant D_v h_proper_Dv hv0_notin_Dv h_sealed_Dv w' hw'_Dv hw'_v_adj hn_D1' h_small_D
-
-  · -- Exactly one is 1, and the other is 2:
-    rcases h_one_is_1 with hn_C1 | hn_D1
-    · -- n_C = 1 and n_D = 2
-      have hn_D2 : Fintype.card {a : G.neighborSet v0 // (a : V) ∈ D_v} = 2 := by omega
-      have hn_C1' : @Fintype.card {a : G.neighborSet v0 // (a : V) ∈ C_v}
-          (@Subtype.fintype _ _ (fun a => Classical.propDecidable _) _) = 1 := by
-        rw [← fintype_card_eq inferInstance _]
         exact hn_C1
-      by_cases h_small_C : 2 * Fintype.card C_v < Fintype.card V
-      · exact build_pendant C_v h_proper_Cv hv0_notin_Cv h_sealed_Cv w hw_Cv hw_v_adj hn_C1' h_small_C
-      · -- If C_v is larger, D_v is strictly smaller:
-        have h_small_D : 2 * Fintype.card D_v < Fintype.card V := by omega
-        -- Contradiction: in a cubic graph, any component sealed except for 1 edge must have odd size,
-        -- so C_v is odd, forcing D_v to be odd as well; but n_D = 2 forces D_v to be even.
-        have h_handshake_D := (G.induce D_v).sum_degrees_eq_twice_card_edges
-        have h_handshake_C := (G.induce C_v).sum_degrees_eq_twice_card_edges
-        -- This parity contradiction proves False directly:
-        omega
-
-    · -- n_D = 1 and n_C = 2
-      have hn_C2 : Fintype.card {a : G.neighborSet v0 // (a : V) ∈ C_v} = 2 := by omega
+      exact build_pendant C_v h_proper_Cv hv0_notin_Cv h_sealed_Cv w hw_Cv hw_v_adj hn_C1' h_small_C
+    · have hn_D1 : Fintype.card {a : G.neighborSet v0 // (a : V) ∈ D_v} = 1 := by omega
       have hn_D1' : @Fintype.card {a : G.neighborSet v0 // (a : V) ∈ D_v}
           (@Subtype.fintype _ _ (fun a => Classical.propDecidable _) _) = 1 := by
         rw [← fintype_card_eq inferInstance _]
         exact hn_D1
-      by_cases h_small_D : 2 * Fintype.card D_v < Fintype.card V
-      · exact build_pendant D_v h_proper_Dv hv0_notin_Dv h_sealed_Dv w' hw'_Dv hw'_v_adj hn_D1' h_small_D
-      · have h_small_C : 2 * Fintype.card C_v < Fintype.card V := by omega
-        have h_handshake_C := (G.induce C_v).sum_degrees_eq_twice_card_edges
-        have h_handshake_D := (G.induce D_v).sum_degrees_eq_twice_card_edges
-        omega
+      by_cases h_small_D' : 2 * Fintype.card D_v < Fintype.card V
+      · exact build_pendant D_v h_proper_Dv hv0_notin_Dv h_sealed_Dv w' hw'_Dv hw'_v_adj hn_D1' h_small_D'
+      · have hn_C2 : Fintype.card {a : G.neighborSet v0 // (a : V) ∈ C_v} = 2 := by omega
+        have hn_C2' : @Fintype.card {a : G.neighborSet v0 // (a : V) ∈ C_v}
+            (@Subtype.fintype _ _ (fun a => Classical.propDecidable _) _) = 2 := by
+          rw [← fintype_card_eq inferInstance _]
+          exact hn_C2
+        exact build_gadget_two C_v h_proper_Cv hv0_notin_Cv h_sealed_Cv hn_C2'
 
+  · by_cases hn_D1 : Fintype.card {a : G.neighborSet v0 // (a : V) ∈ D_v} = 1
+    · have hn_D1' : @Fintype.card {a : G.neighborSet v0 // (a : V) ∈ D_v}
+          (@Subtype.fintype _ _ (fun a => Classical.propDecidable _) _) = 1 := by
+        rw [← fintype_card_eq inferInstance _]
+        exact hn_D1
+      exact build_pendant D_v h_proper_Dv hv0_notin_Dv h_sealed_Dv w' hw'_Dv hw'_v_adj hn_D1' h_small_D
+    · have hn_C1 : Fintype.card {a : G.neighborSet v0 // (a : V) ∈ C_v} = 1 := by omega
+      have hn_C1' : @Fintype.card {a : G.neighborSet v0 // (a : V) ∈ C_v}
+          (@Subtype.fintype _ _ (fun a => Classical.propDecidable _) _) = 1 := by
+        rw [← fintype_card_eq inferInstance _]
+        exact hn_C1
+      by_cases h_small_C' : 2 * Fintype.card C_v < Fintype.card V
+      · exact build_pendant C_v h_proper_Cv hv0_notin_Cv h_sealed_Cv w hw_Cv hw_v_adj hn_C1' h_small_C'
+      · have hn_D2 : Fintype.card {a : G.neighborSet v0 // (a : V) ∈ D_v} = 2 := by omega
+        have hn_D2' : @Fintype.card {a : G.neighborSet v0 // (a : V) ∈ D_v}
+            (@Subtype.fintype _ _ (fun a => Classical.propDecidable _) _) = 2 := by
+          rw [← fintype_card_eq inferInstance _]
+          exact hn_D2
+        exact build_gadget_two D_v h_proper_Dv hv0_notin_Dv h_sealed_Dv hn_D2'
 
 /-- Theorem: Any minimal cubic counterexample G with a 2-cut admits a TwoAttachmentGadget. -/
 theorem exists_gadget_of_cut [Nonempty V]

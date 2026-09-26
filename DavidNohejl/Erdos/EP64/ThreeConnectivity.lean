@@ -1262,27 +1262,25 @@ lemma TwoAttachmentGadget.exists_internal_path
       have h_size := E.h_size
       omega
 
+/-- Given the gadget and its forced external path of length `shift` (`2^k` or `2^k + 1`),
+    the cubic topology of `E.s` forces an internal path whose spliced cycle length
+    is a power of two. -/
 lemma exists_internal_path_length_matching_ext1_ext1
     (E : TwoAttachmentGadget G)
     (h_min : IsCubicMinimalCounterExample G)
     (h_nonempty_interior : (E.s \ {E.p, E.q}).Nonempty)
-    (shift : ℕ) (h_shift : ∃ k : ℕ, shift = 2 ^ k ∨ shift = 2 ^ k + 1) :
+    (shift : ℕ) (h_shift : ∃ k : ℕ, 1 ≤ k ∧ (shift = 2 ^ k ∨ shift = 2 ^ k + 1))
+    (w_ext : G.Walk E.p E.q) (hw_ext_path : w_ext.IsPath)
+    (hw_ext_supp : ∀ x ∈ w_ext.support, x ∉ E.s \ {E.p, E.q})
+    (hw_ext_len : w_ext.length = shift) :
     ∃ ℓ ∈ PathLengths G (TwoAttachmentGadget.toSubgraph E) E.p E.q, IsPowerOfTwo (ℓ + shift) := by
   classical
-
-
-  have hP1 : E.extP G = 1 := TwoAttachmentGadget.extP_eq_one G E h_min
-  have hQ1 : E.extQ G = 1 := TwoAttachmentGadget.extQ_eq_one G E h_min
-
-  obtain ⟨shift_val, h_shift_val, w_ext, hw_ext_path, hw_ext_supp, hw_ext_len⟩ :=
-    TwoAttachmentGadget.exists_external_path_of_forced_cycle_ext1_ext1 G E
-      h_min hP1 hQ1 h_nonempty_interior
 
   -- Sub-Goal 1: Extract internal path w_int
   obtain ⟨w_int, hw_int_path, hw_int_supp⟩ :=
     TwoAttachmentGadget.exists_internal_path G E h_min
 
-  -- Form the glued cycle C_0
+  -- Form the glued cycle C_glued from the EXACT same w_ext and w_int
   let C_glued := w_int.append w_ext.reverse
   have hC_glued_cycle : C_glued.IsCycle := by
     refine SimpleGraph.Walk.IsPath.isCycle_append hw_int_path hw_ext_path.reverse ?_ ?_
@@ -1299,18 +1297,15 @@ lemma exists_internal_path_length_matching_ext1_ext1
         exact hx_not_int ⟨hx_s, h_not_pq⟩
 
       rcases hx_pq with rfl | rfl
-      · -- x = E.p cannot be in w_int.support.tail
-        have h_nodup := hw_int_path.support_nodup
+      · have h_nodup := hw_int_path.support_nodup
         rw [w_int.support_eq_cons] at h_nodup
         exact (List.nodup_cons.mp h_nodup).1 hx_int
-      · -- x = E.q cannot be in (w_ext.reverse).support.tail
-        have h_rev_path : w_ext.reverse.IsPath := hw_ext_path.reverse
+      · have h_rev_path : w_ext.reverse.IsPath := hw_ext_path.reverse
         have h_nodup := h_rev_path.support_nodup
         rw [w_ext.reverse.support_eq_cons] at h_nodup
         rw [← SimpleGraph.Walk.support_reverse] at hx_ext_rev
         exact (List.nodup_cons.mp h_nodup).1 hx_ext_rev
-    · -- Length condition: 1 < w_int.length ∨ 1 < w_ext.reverse.length
-      rw [SimpleGraph.Walk.length_reverse]
+    · rw [SimpleGraph.Walk.length_reverse]
       have h_int_pos : 1 ≤ w_int.length := by
         by_contra h_zero
         have : w_int.length = 0 := by omega
@@ -1318,7 +1313,7 @@ lemma exists_internal_path_length_matching_ext1_ext1
         exact E.h_ne this
       have h_ext_ge_2 : 2 ≤ w_ext.length := by
         rw [hw_ext_len]
-        rcases h_shift_val with ⟨k, hk, rfl | rfl⟩
+        obtain ⟨k, hk, rfl | rfl⟩ := h_shift
         · have : 2 ^ 1 ≤ 2 ^ k := Nat.pow_le_pow_right (by omega) hk
           omega
         · have : 1 ≤ 2 ^ k := Nat.one_le_two_pow
@@ -1326,23 +1321,21 @@ lemma exists_internal_path_length_matching_ext1_ext1
       right
       omega
 
-  -- Sub-Goal 2 & 3: Cycle length matching
+  have hC_len : C_glued.length = w_int.length + shift := by
+    dsimp [C_glued]
+    rw [SimpleGraph.Walk.length_append, SimpleGraph.Walk.length_reverse, hw_ext_len]
+
+  -- If w_int itself gives a power of two, we are done
   by_cases h_pow : IsPowerOfTwo (w_int.length + shift)
-  · -- Base path already matches the required shift
-    refine ⟨w_int.length, ?_, h_pow⟩
+  · refine ⟨w_int.length, ?_, h_pow⟩
     exact ⟨w_int, hw_int_path, hw_int_supp, rfl⟩
 
-  · -- If base path does not match, branch on chords in C_glued
-    by_cases h_chord : ∃ (a b : V), a ∈ C_glued.support ∧ b ∈ C_glued.support ∧ a ≠ b ∧
+  · by_cases h_chord : ∃ (a b : V), a ∈ C_glued.support ∧ b ∈ C_glued.support ∧ a ≠ b ∧
         G.Adj a b ∧ s(a, b) ∉ C_glued.edges
-    · -- Sub-Goal 2: A chord exists.
-      -- chord_resolution_with_ep64 extracts a cycle C₂ in G \ {e_ext}
-      -- which violates dyadic avoidance in G if dyadic, or produces a shorter path.
+    · -- Sub-Goal 2: Chords exist
       sorry
 
-    · -- Sub-Goal 3: No chords.
-      -- Cubic degree saturation inside E.s forces an alternate path w_alt
-      -- whose length shifts the cycle into a power of 2.
+    · -- Sub-Goal 3: Chordless
       sorry
 
 /-- A non-trivial two-attachment gadget cannot exist inside a minimal
@@ -1357,11 +1350,61 @@ theorem two_attachment_gadget_impossible
     False := by
   have hP1 : E.extP G = 1 := TwoAttachmentGadget.extP_eq_one G E h_min
   have hQ1 : E.extQ G = 1 := TwoAttachmentGadget.extQ_eq_one G E h_min
-  obtain ⟨shift, hshift, hk⟩ :=
-    TwoAttachmentGadget.spliced_length_avoids_dyadic_ext1_ext1 G E h_min hP1 hQ1 h_int_nonempty
-  obtain ⟨ℓ, hℓ_mem, hℓ_pow⟩ :=
-    exists_internal_path_length_matching_ext1_ext1 G E h_min h_int_nonempty shift hshift
-  exact hk ℓ hℓ_mem hℓ_pow
+
+  -- 1. Extract the unique forced external path
+  obtain ⟨shift, ⟨k, hk, hshift⟩, w_ext, hw_ext_path, hw_ext_supp, hw_ext_len⟩ :=
+    TwoAttachmentGadget.exists_external_path_of_forced_cycle_ext1_ext1
+      G E h_min hP1 hQ1 h_int_nonempty
+
+  -- 2. Match the length using the aligned lemma on w_ext
+  obtain ⟨ℓ, ⟨w_int, hw_int_path, hw_int_supp, rfl⟩, h_pow⟩ :=
+    exists_internal_path_length_matching_ext1_ext1
+      G E h_min h_int_nonempty shift ⟨k, hk, hshift⟩ w_ext hw_ext_path hw_ext_supp hw_ext_len
+
+  -- 3. Form the spliced simple cycle C in G
+  let C := w_int.append w_ext.reverse
+  have hC_cycle : C.IsCycle := by
+    refine SimpleGraph.Walk.IsPath.isCycle_append hw_int_path hw_ext_path.reverse ?_ ?_
+    · intro x hx_int hx_ext_rev
+      have hx_int_supp : x ∈ w_int.support := List.mem_of_mem_tail hx_int
+      rw [SimpleGraph.Walk.support_reverse] at hx_ext_rev
+      have hx_ext_in_rev : x ∈ w_ext.support.reverse := List.mem_of_mem_tail hx_ext_rev
+      have hx_ext_supp : x ∈ w_ext.support := by rwa [List.mem_reverse] at hx_ext_in_rev
+      have hx_s : x ∈ E.s := hw_int_supp x hx_int_supp
+      have hx_notin : x ∉ E.s \ {E.p, E.q} := hw_ext_supp x hx_ext_supp
+      have hx_pq : x = E.p ∨ x = E.q := by
+        by_contra h_not_pq
+        exact hx_notin ⟨hx_s, h_not_pq⟩
+      rcases hx_pq with rfl | rfl
+      · have h_nodup := hw_int_path.support_nodup
+        rw [w_int.support_eq_cons] at h_nodup
+        exact (List.nodup_cons.mp h_nodup).1 hx_int
+      · have h_rev_path : w_ext.reverse.IsPath := hw_ext_path.reverse
+        have h_nodup := h_rev_path.support_nodup
+        rw [w_ext.reverse.support_eq_cons] at h_nodup
+        rw [← SimpleGraph.Walk.support_reverse] at hx_ext_rev
+        exact (List.nodup_cons.mp h_nodup).1 hx_ext_rev
+    · rw [SimpleGraph.Walk.length_reverse]
+      have h_ext_ge_2 : 2 ≤ w_ext.length := by
+        rw [hw_ext_len]
+        rcases hshift with rfl | rfl
+        · have : 2 ^ 1 ≤ 2 ^ k := Nat.pow_le_pow_right (by omega) hk
+          omega
+        · have : 1 ≤ 2 ^ k := Nat.one_le_two_pow
+          omega
+      right
+      omega
+
+  have hC_len : C.length = w_int.length + shift := by
+    dsimp [C]
+    rw [SimpleGraph.Walk.length_append, SimpleGraph.Walk.length_reverse, hw_ext_len]
+
+  -- 4. Contradiction: G contains a dyadic cycle C
+  have h_in_cycle_lengths : C.length ∈ cycle_lengths G :=
+    ⟨E.p, C, hC_cycle, rfl⟩
+  have h_avoids := h_min.1.2.1 C.length h_in_cycle_lengths
+  rw [hC_len] at h_avoids
+  exact h_avoids h_pow
 
 
 

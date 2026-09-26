@@ -1257,11 +1257,10 @@ lemma TwoAttachmentGadget.exists_internal_path
       -- NOTE on the final mathematical step:
       -- We have proved |C_p| ≤ |E.s| - 1.
       -- To get 2 * |C_p| < |V|, we mathematically require 2 * |E.s| ≤ |V|.
-      -- Because `TwoAttachmentGadget` currently lacks a field enforcing that it
-      -- represents the *smaller* side of the cut, this cannot be proved from the
-      -- gadget fields alone. Add `h_size : 2 * Fintype.card s ≤ Fintype.card V`
-      -- to the `TwoAttachmentGadget` structure to replace this sor_ry with `omega`.
-      sorry
+      -- `TwoAttachmentGadget` has  `h_size : 2 * Fintype.card s ≤ Fintype.card V`
+      --- as a field enforcing that it represents the *smaller* side of the cut
+      have h_size := E.h_size
+      omega
 
 lemma exists_internal_path_length_matching_ext1_ext1
     (E : TwoAttachmentGadget G)

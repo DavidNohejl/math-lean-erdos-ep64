@@ -42,6 +42,8 @@ structure TwoAttachmentGadget where
   h_deg_q : (G.induce s).degree (⟨q, hq_mem⟩ : s) = 2
   h_deg_rest : ∀ v : s, (v : V) ≠ p → (v : V) ≠ q → (G.induce s).degree v = 3
   h_sealed : ∀ v ∈ s, v ≠ p → v ≠ q → ∀ w, G.Adj v w → w ∈ s
+  h_size : 2 * Fintype.card s ≤ Fintype.card V
+
 
 /-- The gadget shape as a subgraph: exactly two attachments of internal degree 2,
     everything else inside the subgraph has internal degree 3. -/
@@ -112,6 +114,7 @@ def TwoAttachmentGadget.symm {G : SimpleGraph V}(E : TwoAttachmentGadget G) : Tw
   h_deg_q := E.h_deg_p
   h_deg_rest v hvq hvp := E.h_deg_rest v hvp hvq
   h_sealed v hv hvq hvp := E.h_sealed v hv hvp hvq
+  h_size := E.h_size
 
 @[simp]
 lemma TwoAttachmentGadget.symm_symm {G : SimpleGraph V}(E : TwoAttachmentGadget G) : E.symm.symm = E := by

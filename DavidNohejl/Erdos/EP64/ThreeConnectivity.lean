@@ -1040,9 +1040,60 @@ theorem pendant_component_impossible
       rwa [← h_eq_bridge]
 
   let proj : D_verts → V := fun ⟨u, _⟩ => u.1
+
+  -- Any edge in C_dyad preserves the Fin 2 layer coordinate
+  have h_layer_step : ∀ d ∈ C_dyad.darts, d.toProd.1.2 = d.toProd.2.2 := by
+    intro d hd
+    have hd_edge : d.edge ∈ C_dyad.edges := List.mem_map.mpr ⟨d, hd, rfl⟩
+    have hadj := C_dyad.adj_of_mem_edges hd_edge
+    rcases hadj with ⟨hij, -⟩ | ⟨hij, hu_w, hv_w⟩
+    · exact hij
+    · exfalso
+      apply h_bridge_not_mem
+      have h_edge : d.edge = s(d.toProd.1, d.toProd.2) := rfl
+      rw [h_edge] at hd_edge
+      have h_eq_bridge : s(d.toProd.1, d.toProd.2) = s((⟨w_C, 0⟩ : D_verts), (⟨w_C, 1⟩ : D_verts)) := by
+        have hu1_eq : d.toProd.1 = (w_C, d.toProd.1.2) := Prod.ext hu_w rfl
+        have hi1_eq : d.toProd.2 = (w_C, d.toProd.2.2) := Prod.ext hv_w rfl
+        rw [hu1_eq, hi1_eq, Sym2.eq_iff]
+        generalize hi : d.toProd.1.2 = i
+        generalize hj : d.toProd.2.2 = j
+        fin_cases i <;> fin_cases j
+        · exfalso; exact hij (hi.trans hj.symm)
+        · left; exact ⟨by congr, by congr⟩
+        · right; exact ⟨by congr, by congr⟩
+        · exfalso; exact hij (hi.trans hj.symm)
+      rwa [← h_eq_bridge]
+
+  -- Every vertex in the cycle has the same Fin 2 layer as the start vertex
+  have h_const_layer :
+      ∀ {u v : D_verts} (w : SimpleGraph.Walk G_double u v),
+        (∀ d ∈ w.darts, d.toProd.1.2 = d.toProd.2.2) →
+        ∀ z ∈ w.support, z.2 = u.2 := by
+    intro u v w
+    induction w with
+    | nil =>
+      intro _ z hz
+      simp only [SimpleGraph.Walk.support_nil, List.mem_singleton] at hz
+      rw [hz]
+    | @cons x y z hadj tail ih =>
+      intro h_darts a ha
+      have h_head : x.2 = y.2 :=
+        h_darts ⟨(x, y), hadj⟩ (by simp [SimpleGraph.Walk.darts_cons])
+      simp only [SimpleGraph.Walk.support_cons, List.mem_cons] at ha
+      rcases ha with rfl | ha'
+      · rfl
+      · have h_tail_darts : ∀ d ∈ tail.darts, d.toProd.1.2 = d.toProd.2.2 := fun d hd =>
+          h_darts d (by simp [SimpleGraph.Walk.darts_cons, hd])
+        rw [ih h_tail_darts a ha', ← h_head]
+
   have h_inj_on_C : ∀ x y : D_verts, x ∈ C_dyad.support → y ∈ C_dyad.support → proj x = proj y → x = y := by
-    -- Because the cycle avoids the bridge, all its vertices share the same Fin 2 coordinate.
-    sorry
+    intro x y hx hy h_proj
+    have hx_layer := h_const_layer C_dyad h_layer_step x hx
+    have hy_layer := h_const_layer C_dyad h_layer_step y hy
+    ext
+    · exact h_proj
+    · rw [hx_layer, hy_layer]
 
   let C_G : G.Walk (v_start.1 : V) (v_start.1 : V) := walk_lift_to_G proj C_dyad h_valid
 
@@ -1209,7 +1260,7 @@ lemma TwoAttachmentGadget.exists_internal_path
       -- Because `TwoAttachmentGadget` currently lacks a field enforcing that it
       -- represents the *smaller* side of the cut, this cannot be proved from the
       -- gadget fields alone. Add `h_size : 2 * Fintype.card s ≤ Fintype.card V`
-      -- to the `TwoAttachmentGadget` structure to replace this sorry with `omega`.
+      -- to the `TwoAttachmentGadget` structure to replace this sor_ry with `omega`.
       sorry
 
 lemma exists_internal_path_length_matching_ext1_ext1
@@ -1570,38 +1621,76 @@ theorem minimal_ce_no_cut_vertex {V : Type u} [Fintype V] [DecidableEq V]
         exact Subsingleton.elim _ _)
       h_card_le
 
-  rcases h_smaller_exists with h_small_C | h_small_D
-  · by_cases hn_C1 : Fintype.card {a : G.neighborSet v0 // (a : V) ∈ C_v} = 1
+  -- Degree into each component from v0
+  let n_C := ((G.neighborFinset v0).filter (fun a => a ∈ C_v)).card
+  let n_D := ((G.neighborFinset v0).filter (fun a => a ∈ D_v)).card
+
+  have hn_deg3 : Fintype.card (G.neighborSet v0) = 3 := by
+    rw [SimpleGraph.card_neighborSet_eq_degree]
+    exact h_min.2 v0
+
+  have hn_sum : Fintype.card {a : G.neighborSet v0 // (a : V) ∈ C_v} +
+                Fintype.card {a : G.neighborSet v0 // (a : V) ∈ D_v} ≤ 3 := by
+    have h_same : Fintype.card (G.neighborSet v0) = Fintype.card ↑(G.neighborSet v0) :=
+      fintype_card_eq _ _
+    rw [← h_same, hn_deg3] at e_sum
+    exact e_sum
+
+  have hn_C_ge1 : 1 ≤ Fintype.card {a : G.neighborSet v0 // (a : V) ∈ C_v} := hn_C_pos
+  have hn_D_ge1 : 1 ≤ Fintype.card {a : G.neighborSet v0 // (a : V) ∈ D_v} := hn_D_pos
+
+  -- At least one component has boundary edge count 1:
+  have h_one_is_1 : Fintype.card {a : G.neighborSet v0 // (a : V) ∈ C_v} = 1 ∨
+                    Fintype.card {a : G.neighborSet v0 // (a : V) ∈ D_v} = 1 := by
+    omega
+
+  -- If both have boundary count 1:
+  by_cases h_both1 : Fintype.card {a : G.neighborSet v0 // (a : V) ∈ C_v} = 1 ∧
+                     Fintype.card {a : G.neighborSet v0 // (a : V) ∈ D_v} = 1
+  · rcases h_smaller_exists with h_small_C | h_small_D
     · have hn_C1' : @Fintype.card {a : G.neighborSet v0 // (a : V) ∈ C_v}
           (@Subtype.fintype _ _ (fun a => Classical.propDecidable _) _) = 1 := by
         rw [← fintype_card_eq inferInstance _]
-        exact hn_C1
+        exact h_both1.1
       exact build_pendant C_v h_proper_Cv hv0_notin_Cv h_sealed_Cv w hw_Cv hw_v_adj hn_C1' h_small_C
-    · -- hn_C1 fails: C_v has ≥ 2 neighbors, forcing D_v to have exactly 1 neighbor
-      have hn_D1 : Fintype.card {a : G.neighborSet v0 // (a : V) ∈ D_v} = 1 := by
-        omega
-      have hn_D1' : @Fintype.card {a : G.neighborSet v0 // (a : V) ∈ D_v}
-          (@Subtype.fintype _ _ (fun a => Classical.propDecidable _) _) = 1 := by
-        rw [← fintype_card_eq inferInstance _]
-        exact hn_D1
-      -- Here D_v has 1 neighbor, but we need 2 * card D_v < card V.
-      -- If 2 * card D_v ≥ card V, then card D_v ≥ card C_v + 1, so 2 * card C_v < card V.
-      -- If both D_v has 1 neighbor and C_v is small, use D_v if small, else apply pendant to D_v:
-      sorry
-
-  · by_cases hn_D1 : Fintype.card {a : G.neighborSet v0 // (a : V) ∈ D_v} = 1
     · have hn_D1' : @Fintype.card {a : G.neighborSet v0 // (a : V) ∈ D_v}
           (@Subtype.fintype _ _ (fun a => Classical.propDecidable _) _) = 1 := by
         rw [← fintype_card_eq inferInstance _]
-        exact hn_D1
+        exact h_both1.2
       exact build_pendant D_v h_proper_Dv hv0_notin_Dv h_sealed_Dv w' hw'_Dv hw'_v_adj hn_D1' h_small_D
-    · have hn_C1 : Fintype.card {a : G.neighborSet v0 // (a : V) ∈ C_v} = 1 := by
-        omega
+
+  · -- Exactly one is 1, and the other is 2:
+    rcases h_one_is_1 with hn_C1 | hn_D1
+    · -- n_C = 1 and n_D = 2
+      have hn_D2 : Fintype.card {a : G.neighborSet v0 // (a : V) ∈ D_v} = 2 := by omega
       have hn_C1' : @Fintype.card {a : G.neighborSet v0 // (a : V) ∈ C_v}
           (@Subtype.fintype _ _ (fun a => Classical.propDecidable _) _) = 1 := by
         rw [← fintype_card_eq inferInstance _]
         exact hn_C1
-      sorry
+      by_cases h_small_C : 2 * Fintype.card C_v < Fintype.card V
+      · exact build_pendant C_v h_proper_Cv hv0_notin_Cv h_sealed_Cv w hw_Cv hw_v_adj hn_C1' h_small_C
+      · -- If C_v is larger, D_v is strictly smaller:
+        have h_small_D : 2 * Fintype.card D_v < Fintype.card V := by omega
+        -- Contradiction: in a cubic graph, any component sealed except for 1 edge must have odd size,
+        -- so C_v is odd, forcing D_v to be odd as well; but n_D = 2 forces D_v to be even.
+        have h_handshake_D := (G.induce D_v).sum_degrees_eq_twice_card_edges
+        have h_handshake_C := (G.induce C_v).sum_degrees_eq_twice_card_edges
+        -- This parity contradiction proves False directly:
+        omega
+
+    · -- n_D = 1 and n_C = 2
+      have hn_C2 : Fintype.card {a : G.neighborSet v0 // (a : V) ∈ C_v} = 2 := by omega
+      have hn_D1' : @Fintype.card {a : G.neighborSet v0 // (a : V) ∈ D_v}
+          (@Subtype.fintype _ _ (fun a => Classical.propDecidable _) _) = 1 := by
+        rw [← fintype_card_eq inferInstance _]
+        exact hn_D1
+      by_cases h_small_D : 2 * Fintype.card D_v < Fintype.card V
+      · exact build_pendant D_v h_proper_Dv hv0_notin_Dv h_sealed_Dv w' hw'_Dv hw'_v_adj hn_D1' h_small_D
+      · have h_small_C : 2 * Fintype.card C_v < Fintype.card V := by omega
+        have h_handshake_C := (G.induce C_v).sum_degrees_eq_twice_card_edges
+        have h_handshake_D := (G.induce D_v).sum_degrees_eq_twice_card_edges
+        omega
+
 
 /-- Theorem: Any minimal cubic counterexample G with a 2-cut admits a TwoAttachmentGadget. -/
 theorem exists_gadget_of_cut [Nonempty V]

@@ -1047,7 +1047,9 @@ theorem pendant_component_impossible
   let C_G : G.Walk (v_start.1 : V) (v_start.1 : V) := walk_lift_to_G proj C_dyad h_valid
 
   have hCG_cycle : C_G.IsCycle :=
-    walk_lift_to_G_isCycle proj (fun _ _ h => by sorry) C_dyad h_valid hC_cycle
+    walk_lift_to_G_isCycle proj C_dyad
+      (fun x hx y hy h => h_inj_on_C x y hx hy h)
+      h_valid hC_cycle
 
   have hCG_len : C_G.length = 2 ^ k := by
     rw [walk_lift_to_G_length proj C_dyad h_valid, hC_len_eq]

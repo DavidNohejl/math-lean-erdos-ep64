@@ -101,21 +101,31 @@ lemma walk_lift_to_G_support_tail {V S : Type*} {G : SimpleGraph V} (val : S →
 
 
 lemma walk_lift_to_G_isCycle {V S : Type*} {G : SimpleGraph V} (val : S → V)
-    (hval_inj : Function.Injective val)
     {H : SimpleGraph S} {u : S} (W : H.Walk u u)
+    (hval_inj : ∀ x ∈ W.support, ∀ y ∈ W.support, val x = val y → x = y)
     (h_valid : ∀ d ∈ W.darts, G.Adj (val d.toProd.1) (val d.toProd.2))
     (hW_cycle : W.IsCycle) :
     (walk_lift_to_G val W h_valid).IsCycle := by
-  -- IsCycle has EXACTLY two fields now: IsCircuit and support_nodup
   constructor
-
   · -- 1. IsCircuit
     constructor
-    · -- a. isTrail (This MUST be the first hole)
+    · -- a. isTrail
       rw [SimpleGraph.Walk.isTrail_def, walk_lift_to_G_edges]
-      exact List.Nodup.map (Sym2.map.injective hval_inj) hW_cycle.edges_nodup
+      apply List.Nodup.map_on _ hW_cycle.edges_nodup
+      intro e1 he1 e2 he2 heq
+      induction e1 using Sym2.ind with | _ a b =>
+      induction e2 using Sym2.ind with | _ c d =>
+      have ha : a ∈ W.support := SimpleGraph.Walk.fst_mem_support_of_mem_edges W he1
+      have hb : b ∈ W.support := SimpleGraph.Walk.snd_mem_support_of_mem_edges W he1
+      have hc : c ∈ W.support := SimpleGraph.Walk.fst_mem_support_of_mem_edges W he2
+      have hd : d ∈ W.support := SimpleGraph.Walk.snd_mem_support_of_mem_edges W he2
+      change s(val a, val b) = s(val c, val d) at heq
+      rw [Sym2.eq_iff] at heq ⊢
+      rcases heq with ⟨hac, hbd⟩ | ⟨had, hbc⟩
+      · left; exact ⟨hval_inj a ha c hc hac, hval_inj b hb d hd hbd⟩
+      · right; exact ⟨hval_inj a ha d hd had, hval_inj b hb c hc hbc⟩
 
-    · -- b. ne_nil (This MUST be the second hole)
+    · -- b. ne_nil
       intro h_nil
       have h_zero : (walk_lift_to_G val W h_valid).length = 0 := by rw [h_nil]; rfl
       rw [walk_lift_to_G_length] at h_zero
@@ -127,7 +137,11 @@ lemma walk_lift_to_G_isCycle {V S : Type*} {G : SimpleGraph V} (val : S → V)
 
   · -- 2. support_nodup
     rw [walk_lift_to_G_support_tail]
-    exact List.Nodup.map hval_inj hW_cycle.support_nodup
+    apply List.Nodup.map_on _ hW_cycle.support_nodup
+    intro x hx y hy heq
+    have hx_supp : x ∈ W.support := List.mem_of_mem_tail hx
+    have hy_supp : y ∈ W.support := List.mem_of_mem_tail hy
+    exact hval_inj x hx_supp y hy_supp heq
 
 variable {V : Type*} [Fintype V] [DecidableEq V]
 variable (G : SimpleGraph V) (u v : V)

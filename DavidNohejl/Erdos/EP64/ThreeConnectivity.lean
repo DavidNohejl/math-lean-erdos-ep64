@@ -233,7 +233,7 @@ theorem TwoAttachmentGadget.exists_external_path_of_forced_cycle_ext1_ext1
             exact h_edges_in_G hd_edge
           let C_G := walk_lift_to_G Subtype.val C h_valid
           refine ⟨(v_start : V), C_G, ?_, ?_⟩
-          · exact walk_lift_to_G_isCycle Subtype.val Subtype.val_injective C h_valid hC_cycle
+          · exact walk_lift_to_G_isCycle Subtype.val C (fun _ _ _ _ h => Subtype.val_injective h) h_valid hC_cycle
           · rw [walk_lift_to_G_length Subtype.val C h_valid, hC_len_eq]
 
         obtain ⟨u, C_G, hCG_cycle, hCG_len⟩ := h_cycle_in_G
@@ -694,7 +694,7 @@ lemma walk_induce_to_G_cycle {C : Set V} {u : C} (W : (G.induce C).Walk u u) :
   let W_G := walk_lift_to_G Subtype.val W h_valid
   refine ⟨W_G, walk_lift_to_G_length Subtype.val W h_valid, ?_⟩
   intro h_cyc
-  exact walk_lift_to_G_isCycle Subtype.val Subtype.val_injective W h_valid h_cyc
+  exact walk_lift_to_G_isCycle Subtype.val W (fun _ _ _ _ h => Subtype.val_injective h) h_valid h_cyc
 
 lemma card_le_card_of_subset_three {α : Type*} [DecidableEq α] {s : Finset α}
     (u1 u2 u3 : α) (h12 : u1 ≠ u2) (h13 : u1 ≠ u3) (h23 : u2 ≠ u3)
@@ -774,12 +774,13 @@ theorem pendant_component_impossible
     {V : Type u} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V)
     (h_min : IsCubicMinimalCounterExample G)
-    (C : Set V)
+    (C : Set V)[Fintype C]
     (h_proper : C ≠ Set.univ) (v0 w : V) (hw_mem : w ∈ C) (hv0_notin : v0 ∉ C)
     (hadj : G.Adj w v0)
     (h_sealed : ∀ x ∈ C, ∀ z, G.Adj x z → z ∉ C → z = v0)
     (h_deg_w : (G.induce C).degree (⟨w, hw_mem⟩ : C) = 2)
-    (h_deg_rest : ∀ x : C, (x : V) ≠ w → (G.induce C).degree x = 3) :
+    (h_deg_rest : ∀ x : C, (x : V) ≠ w → (G.induce C).degree x = 3)
+    (h_card_le : 2 * Fintype.card C < Fintype.card V):
     False := by
   classical
   let w_C : C := ⟨w, hw_mem⟩
@@ -940,9 +941,8 @@ theorem pendant_component_impossible
     rw [Fintype.card_prod, Fintype.card_fin]
 
   have h_card_lt : Fintype.card D_verts < Fintype.card V := by
-    -- Minimality holds when C is the smaller component (2 * |C| < |V|)
-    -- If 2 * |C| ≥ |V|, minimality applies to the other side of the bridge v0-w.
-    sorry
+    rw [h_card_D]
+    exact h_card_le
 
   -- 6. Minimality of G forces G_double to contain a dyadic cycle
   have h_min_deg : @MinDegreeThree D_verts _ G_double (fun a b => Classical.propDecidable (G_double.Adj a b)) := by
@@ -1180,14 +1180,37 @@ lemma TwoAttachmentGadget.exists_internal_path
       hp_in_Cp hu_p_notin_Cp hu_p_adj h_sealed_Cp
     apply h_pendant
     · convert h_deg_p_Cp using 1
-      congr 1
-      exact Subsingleton.elim _ _
     · intro ⟨x, hx_Cp⟩ hx_ne
       have h := h_deg_rest_Cp ⟨x, hx_Cp⟩ hx_ne
       convert h using 1
-      congr 1
-      exact Subsingleton.elim _ _
+    · -- Goal: 2 * Fintype.card C_p < Fintype.card V
+      have h_card_Cp_lt_s : Fintype.card C_p < Fintype.card E.s := by
+        have h_sub : C_p.toFinset ⊆ E.s.toFinset := by
+          intro x hx
+          rw [Set.mem_toFinset] at hx ⊢
+          exact hx.1
+        have h_ssub : C_p.toFinset ⊂ E.s.toFinset := by
+          -- Create strict subset (A ⊂ B) from subset (A ⊆ B) and inequality (A ≠ B)
+          refine lt_of_le_of_ne h_sub ?_
+          intro h_eq
+          have hq_in_fin : E.q ∈ E.s.toFinset := by
+            rw [Set.mem_toFinset]
+            exact E.hq_mem
+          have hq_in_Cp : E.q ∈ C_p.toFinset := by
+            rwa [← h_eq] at hq_in_fin
+          rw [Set.mem_toFinset] at hq_in_Cp
+          exact hq_not_Cp hq_in_Cp
+        have h_lt := Finset.card_lt_card h_ssub
+        rwa [Set.toFinset_card, Set.toFinset_card] at h_lt
 
+      -- NOTE on the final mathematical step:
+      -- We have proved |C_p| ≤ |E.s| - 1.
+      -- To get 2 * |C_p| < |V|, we mathematically require 2 * |E.s| ≤ |V|.
+      -- Because `TwoAttachmentGadget` currently lacks a field enforcing that it
+      -- represents the *smaller* side of the cut, this cannot be proved from the
+      -- gadget fields alone. Add `h_size : 2 * Fintype.card s ≤ Fintype.card V`
+      -- to the `TwoAttachmentGadget` structure to replace this sorry with `omega`.
+      sorry
 
 lemma exists_internal_path_length_matching_ext1_ext1
     (E : TwoAttachmentGadget G)
@@ -1435,16 +1458,55 @@ theorem minimal_ce_no_cut_vertex {V : Type u} [Fintype V] [DecidableEq V]
     Fintype.card_pos_iff.mpr ⟨⟨⟨w, hw_v_adj.symm⟩, hw_Cv⟩⟩
   have hn_D_pos : 0 < Fintype.card {a : G.neighborSet v0 // (a : V) ∈ D_v} :=
     Fintype.card_pos_iff.mpr ⟨⟨⟨w', hw'_v_adj.symm⟩, hw'_Dv⟩⟩
+  have h_disj_cards : Fintype.card C_v + Fintype.card D_v < Fintype.card V := by
+    let f : C_v ⊕ D_v → V := fun x => match x with
+      | Sum.inl c => c.1
+      | Sum.inr d => d.1
+    have h_inj : Function.Injective f := by
+      intro a b hab
+      cases a <;> cases b
+      · rename_i a1 b1
+        dsimp [f] at hab
+        exact congrArg Sum.inl (Subtype.ext hab)
+      · rename_i a1 b1
+        dsimp [f] at hab
+        exfalso
+        exact h_disj a1.1 a1.2 (hab ▸ b1.2)
+      · rename_i a1 b1
+        dsimp [f] at hab
+        exfalso
+        have h_in_D : (b1.1 : V) ∈ D_v := hab ▸ a1.2
+        exact h_disj b1.1 b1.2 h_in_D
+      · rename_i a1 b1
+        dsimp [f] at hab
+        exact congrArg Sum.inr (Subtype.ext hab)
+    have h_not_surj : ¬ Function.Surjective f := by
+      intro h_surj
+      obtain ⟨x, hx⟩ := h_surj v0
+      cases x with
+      | inl c =>
+        dsimp [f] at hx
+        exact hv0_notin_Cv (hx ▸ c.2)
+      | inr d =>
+        dsimp [f] at hx
+        exact hv0_notin_Dv (hx ▸ d.2)
+    have h_lt := Fintype.card_lt_of_injective_not_surjective f h_inj h_not_surj
+    rw [Fintype.card_sum] at h_lt
+    exact h_lt
+
+  have h_smaller_exists : 2 * Fintype.card C_v < Fintype.card V ∨ 2 * Fintype.card D_v < Fintype.card V := by
+    omega
 
   -- Generic helper, instantiated twice below (once per side).
   have build_pendant :
-      ∀ (C : Set V) [Fintype C] [∀ u : C, Fintype ((G.induce C).neighborSet u)],
+      ∀ (C : Set V) [instC : Fintype C] [instH : ∀ u : C, Fintype ((G.induce C).neighborSet u)],
         C ≠ Set.univ → v0 ∉ C →
         (∀ w ∈ C, ∀ z : V, G.Adj w z → z ≠ v0 → z ∈ C) →
         ∀ (w : V) (hw_C : w ∈ C), G.Adj w v0 →
         Fintype.card {a : G.neighborSet v0 // (a : V) ∈ C} = 1 →
+        2 * Fintype.card C < Fintype.card V →
         False := by
-    intro C _ _ h_proper hv0_notin h_sealed w hw_C hadj hn1
+    intro C instC instH h_proper hv0_notin h_sealed w hw_C hadj hn1 h_card_le
     have h_unique : ∀ a : V, G.Adj v0 a → a ∈ C → a = w := by
       intro a ha_adj ha_C
       have h_card1 := Fintype.card_eq_one_iff.mp hn1
@@ -1482,8 +1544,8 @@ theorem minimal_ce_no_cut_vertex {V : Type u} [Fintype V] [DecidableEq V]
           ⟨⟨a, h_sealed w hw_C a ha_adj (fun hc => ha_ne hc)⟩, ha_adj⟩
         invFun := fun ⟨⟨a, ha_C⟩, ha_adj⟩ =>
           ⟨⟨a, ha_adj⟩, fun hc => hv0_notin (hc ▸ ha_C)⟩
-        left_inv := fun _ => Subtype.ext (Subtype.ext rfl)
-        right_inv := fun _ => Subtype.ext (Subtype.ext rfl)
+        left_inv := by intro _; ext; rfl
+        right_inv := by intro _; ext; rfl
       }
       have h_card_G : Fintype.card (G.neighborSet w) = 3 := by
         rw [SimpleGraph.card_neighborSet_eq_degree, h_cubic w]
@@ -1491,40 +1553,55 @@ theorem minimal_ce_no_cut_vertex {V : Type u} [Fintype V] [DecidableEq V]
       rw [Fintype.card_sum, h_left, Fintype.card_congr e_right] at h_sum
       rw [SimpleGraph.card_neighborSet_eq_degree] at h_sum
       omega
-    have h_deg_w2' : (SimpleGraph.induce C G).degree ⟨w, hw_C⟩ = 2 := by
-      rw [← SimpleGraph.card_neighborSet_eq_degree]
-      have h_orig := h_deg_w2
-      rw [← SimpleGraph.card_neighborSet_eq_degree] at h_orig
-      exact h_orig
 
-    refine pendant_component_impossible G h_min C h_proper v0 w hw_C hv0_notin
-      hadj
+    exact @pendant_component_impossible V _ _ G h_min C instC
+      h_proper v0 w hw_C hv0_notin hadj
       (fun a ha z hz hz_notin => by
         by_contra hne
         exact hz_notin (h_sealed a ha z hz hne))
-      ?_ ?_
+      (by
+        convert h_deg_w2 using 1
+        congr 1
+        exact Subsingleton.elim _ _)
+      (by
+        intro z hz
+        convert h_deg_rest z hz using 1
+        congr 1
+        exact Subsingleton.elim _ _)
+      h_card_le
 
-    · convert h_deg_w2 using 1
-      congr 1
-      exact Subsingleton.elim _ _
+  rcases h_smaller_exists with h_small_C | h_small_D
+  · by_cases hn_C1 : Fintype.card {a : G.neighborSet v0 // (a : V) ∈ C_v} = 1
+    · have hn_C1' : @Fintype.card {a : G.neighborSet v0 // (a : V) ∈ C_v}
+          (@Subtype.fintype _ _ (fun a => Classical.propDecidable _) _) = 1 := by
+        rw [← fintype_card_eq inferInstance _]
+        exact hn_C1
+      exact build_pendant C_v h_proper_Cv hv0_notin_Cv h_sealed_Cv w hw_Cv hw_v_adj hn_C1' h_small_C
+    · -- hn_C1 fails: C_v has ≥ 2 neighbors, forcing D_v to have exactly 1 neighbor
+      have hn_D1 : Fintype.card {a : G.neighborSet v0 // (a : V) ∈ D_v} = 1 := by
+        omega
+      have hn_D1' : @Fintype.card {a : G.neighborSet v0 // (a : V) ∈ D_v}
+          (@Subtype.fintype _ _ (fun a => Classical.propDecidable _) _) = 1 := by
+        rw [← fintype_card_eq inferInstance _]
+        exact hn_D1
+      -- Here D_v has 1 neighbor, but we need 2 * card D_v < card V.
+      -- If 2 * card D_v ≥ card V, then card D_v ≥ card C_v + 1, so 2 * card C_v < card V.
+      -- If both D_v has 1 neighbor and C_v is small, use D_v if small, else apply pendant to D_v:
+      sorry
 
-    · intro z hz
-      convert h_deg_rest z hz using 1
-      congr 1
-      exact Subsingleton.elim _ _
-
-  by_cases hn_C1 : Fintype.card {a : G.neighborSet v0 // (a : V) ∈ C_v} = 1
-  · have hn_C1' : @Fintype.card {a : G.neighborSet v0 // (a : V) ∈ C_v}
-        (@Subtype.fintype _ _ (fun a => Classical.propDecidable _) _) = 1 := by
-      rw [← fintype_card_eq inferInstance _]
-      exact hn_C1
-    exact build_pendant C_v h_proper_Cv hv0_notin_Cv h_sealed_Cv w hw_Cv hw_v_adj hn_C1'
-  · have hn_D1 : Fintype.card {a : G.neighborSet v0 // (a : V) ∈ D_v} = 1 := by omega
-    have hn_D1' : @Fintype.card {a : G.neighborSet v0 // (a : V) ∈ D_v}
-        (@Subtype.fintype _ _ (fun a => Classical.propDecidable _) _) = 1 := by
-      rw [← fintype_card_eq inferInstance _]
-      exact hn_D1
-    exact build_pendant D_v h_proper_Dv hv0_notin_Dv h_sealed_Dv w' hw'_Dv hw'_v_adj hn_D1'
+  · by_cases hn_D1 : Fintype.card {a : G.neighborSet v0 // (a : V) ∈ D_v} = 1
+    · have hn_D1' : @Fintype.card {a : G.neighborSet v0 // (a : V) ∈ D_v}
+          (@Subtype.fintype _ _ (fun a => Classical.propDecidable _) _) = 1 := by
+        rw [← fintype_card_eq inferInstance _]
+        exact hn_D1
+      exact build_pendant D_v h_proper_Dv hv0_notin_Dv h_sealed_Dv w' hw'_Dv hw'_v_adj hn_D1' h_small_D
+    · have hn_C1 : Fintype.card {a : G.neighborSet v0 // (a : V) ∈ C_v} = 1 := by
+        omega
+      have hn_C1' : @Fintype.card {a : G.neighborSet v0 // (a : V) ∈ C_v}
+          (@Subtype.fintype _ _ (fun a => Classical.propDecidable _) _) = 1 := by
+        rw [← fintype_card_eq inferInstance _]
+        exact hn_C1
+      sorry
 
 /-- Theorem: Any minimal cubic counterexample G with a 2-cut admits a TwoAttachmentGadget. -/
 theorem exists_gadget_of_cut [Nonempty V]

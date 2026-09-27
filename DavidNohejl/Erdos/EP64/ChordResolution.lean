@@ -301,4 +301,369 @@ theorem chord_resolution_with_ep64
       subst ht hzt
       exact h_nodup.1 hz_tail
 
+
+set_option linter.unusedSectionVars false in
+/-- Cutting a path across a chord `a`–`b` (with `a` occurring before `b`) produces a
+    strictly shorter path with the same endpoints, staying inside `s`. -/
+lemma chord_gives_shortcut {V : Type*} [DecidableEq V]
+    (G : SimpleGraph V) {s : Set V} {p q : V}
+    (w : G.Walk p q) (hpath : w.IsPath)
+    (hsupp : ∀ x ∈ w.support, x ∈ s)
+    (a b : V) (ha : a ∈ w.support) (hb : b ∈ w.support)
+    (hlt : w.support.idxOf a < w.support.idxOf b)
+    (hadj : G.Adj a b) (hne_edge : s(a, b) ∉ w.edges) :
+    ∃ w2 : G.Walk p q, w2.IsPath ∧ (∀ x ∈ w2.support, x ∈ s) ∧ w2.length < w.length := by
+  classical
+
+  let w1 : G.Walk p a := w.takeUntil a ha
+  let w3 : G.Walk b q := w.dropUntil b hb
+  let edge : G.Walk a b :=
+    SimpleGraph.Walk.cons hadj SimpleGraph.Walk.nil
+  let w2 : G.Walk p q :=
+    w1.append (edge.append w3)
+
+  have h_take_spec := w.take_spec ha
+  have h_take_spec_b := w.take_spec hb
+
+  -- Shared support-splitting facts, reused by all three goals.
+  have h_w_split : w.support = w1.support ++ (w.dropUntil a ha).support.tail := by
+    have h := congrArg SimpleGraph.Walk.support h_take_spec.symm
+    rw [SimpleGraph.Walk.support_append] at h
+    exact h
+
+  have h_b_split :
+      w.support = (w.takeUntil b hb).support ++ w3.support.tail := by
+    have h := congrArg SimpleGraph.Walk.support h_take_spec_b.symm
+    rw [SimpleGraph.Walk.support_append] at h
+    exact h
+
+  have htake_a_len : w1.length = w.support.idxOf a := by
+    dsimp [w1]
+    rw [SimpleGraph.Walk.length_takeUntil]
+
+  have htake_b_len : (w.takeUntil b hb).length = w.support.idxOf b := by
+    rw [SimpleGraph.Walk.length_takeUntil]
+
+  have htake_a_len' : w1.support.length = w.support.idxOf a + 1 := by
+    rw [SimpleGraph.Walk.length_support, htake_a_len]
+
+  have htake_b_len' : (w.takeUntil b hb).support.length = w.support.idxOf b + 1 := by
+    rw [SimpleGraph.Walk.length_support, htake_b_len]
+
+  have hb_not_w1 : b ∉ w1.support := by
+    intro hb1
+    have hidx_b : w1.support.idxOf b < w1.support.length :=
+      List.idxOf_lt_length_iff.mpr hb1
+    have hidx_ab : w.support.idxOf b = w1.support.idxOf b := by
+      rw [h_w_split]
+      exact List.idxOf_append_of_mem hb1
+    rw [htake_a_len'] at hidx_b
+    omega
+
+  have hXb_split_nodup :
+      ((w.takeUntil b hb).support ++ w3.support.tail).Nodup :=
+    h_b_split ▸ hpath.support_nodup
+
+  have hXb_disj_C : (w.takeUntil b hb).support.Disjoint w3.support.tail := by
+    rw [List.disjoint_iff_ne]
+    exact (List.nodup_append.mp hXb_split_nodup).2.2
+
+  have hb_in_Xb : b ∈ (w.takeUntil b hb).support :=
+    SimpleGraph.Walk.end_mem_support (w.takeUntil b hb)
+
+  have hb_notin_C : b ∉ w3.support.tail := hXb_disj_C hb_in_Xb
+
+  have hC_nodup : w3.support.tail.Nodup :=
+    (List.nodup_append.mp hXb_split_nodup).2.1
+
+  have hA_split_nodup :
+      (w1.support ++ (w.dropUntil a ha).support.tail).Nodup :=
+    h_w_split ▸ hpath.support_nodup
+
+  have hA_nodup : w1.support.Nodup :=
+    (List.nodup_append.mp hA_split_nodup).1
+
+  -- w1.support and w3.support.tail never meet: positions ≤ idxOf a vs positions > idxOf b.
+  have hAC_disjoint : ∀ x, x ∈ w1.support → x ∈ w3.support.tail → False := by
+    intro x hx1 hx3
+    have hx_le : w.support.idxOf x ≤ w.support.idxOf a := by
+      have hx_eq : w.support.idxOf x = w1.support.idxOf x := by
+        rw [h_w_split]; exact List.idxOf_append_of_mem hx1
+      have hlt' : w1.support.idxOf x < w1.support.length :=
+        List.idxOf_lt_length_iff.mpr hx1
+      rw [htake_a_len'] at hlt'
+      omega
+    have hx_notin_Xb : x ∉ (w.takeUntil b hb).support := fun hxXb =>
+      hXb_disj_C hxXb hx3
+    have hx_gt : w.support.idxOf b < w.support.idxOf x := by
+      have hx_eq' : w.support.idxOf x =
+          (w.takeUntil b hb).support.length + w3.support.tail.idxOf x := by
+        rw [h_b_split]; exact List.idxOf_append_of_notMem hx_notin_Xb
+      rw [htake_b_len'] at hx_eq'
+      omega
+    omega
+
+  refine ⟨w2, ?_, ?_, ?_⟩
+
+  · -- w2.IsPath
+    have hedge_support : edge.support = [a, b] := by
+      dsimp [edge]
+    have hw2_support : w2.support = w1.support ++ b :: w3.support.tail := by
+      show (w1.append (edge.append w3)).support =
+          w1.support ++ b :: w3.support.tail
+      rw [SimpleGraph.Walk.support_append, SimpleGraph.Walk.support_append,
+        hedge_support]
+      rfl
+    have hDisjoint' : ∀ x ∈ w1.support, ∀ y ∈ b :: w3.support.tail, x ≠ y := by
+      intro x hx1 y hy rfl
+      simp only [List.mem_cons] at hy
+      rcases hy with rfl | hy3
+      · exact hb_not_w1 hx1
+      · exact hAC_disjoint x hx1 hy3
+
+    have hw2_nodup : w2.support.Nodup := by
+      rw [hw2_support]
+      exact List.nodup_append.mpr
+        ⟨hA_nodup, List.nodup_cons.mpr ⟨hb_notin_C, hC_nodup⟩, hDisjoint'⟩
+    exact SimpleGraph.Walk.IsPath.mk' hw2_nodup
+
+  · -- support ⊆ s
+    intro y hy
+    rw [SimpleGraph.Walk.mem_support_append_iff] at hy
+    rcases hy with hy1 | hy23
+    · have h_mem_append : y ∈ (w1.append (w.dropUntil a ha)).support := by
+        rw [SimpleGraph.Walk.mem_support_append_iff]
+        exact Or.inl hy1
+      have h_eq : (w1.append (w.dropUntil a ha)).support = w.support :=
+        congrArg SimpleGraph.Walk.support h_take_spec
+      exact hsupp y (h_eq ▸ h_mem_append)
+    · rw [SimpleGraph.Walk.mem_support_append_iff] at hy23
+      rcases hy23 with hy_edge | hy3
+      · simp only [edge, SimpleGraph.Walk.support_cons, SimpleGraph.Walk.support_nil,
+          List.mem_cons, List.not_mem_nil, or_false] at hy_edge
+        rcases hy_edge with rfl | rfl
+        · exact hsupp _ ha
+        · exact hsupp _ hb
+      · have h_mem_b : y ∈ ((w.takeUntil b hb).append w3).support := by
+          rw [SimpleGraph.Walk.mem_support_append_iff]
+          exact Or.inr hy3
+        have h_eq_b : ((w.takeUntil b hb).append w3).support = w.support :=
+          congrArg SimpleGraph.Walk.support h_take_spec_b
+        exact hsupp y (h_eq_b ▸ h_mem_b)
+
+  · -- length
+    let dropA := w.dropUntil a ha
+
+    have hb_drop : b ∈ dropA.support := by
+      by_contra hb_not_drop
+      have hb_take : b ∈ (w.takeUntil a ha).support := by
+        have hb_w : b ∈ w.support := hb
+        rw [← h_take_spec, SimpleGraph.Walk.mem_support_append_iff] at hb_w
+        exact hb_w.resolve_right hb_not_drop
+      exact hb_not_w1 hb_take
+
+    let mid : G.Walk a b :=
+      dropA.takeUntil b hb_drop
+    let tailB :=
+      dropA.dropUntil b hb_drop
+
+    have h_dropA_split : dropA = mid.append tailB :=
+      (dropA.take_spec hb_drop).symm
+
+    have h_mid_ne_zero : mid.length ≠ 0 := by
+      intro h0
+      have hab_eq : a = b := mid.eq_of_length_eq_zero h0
+      have h_idx_eq : w.support.idxOf a = w.support.idxOf b := by rw [hab_eq]
+      omega
+
+    have h_mid_ne_one : mid.length ≠ 1 := by
+      intro h1
+      have h_mid_edge : s(a, b) ∈ mid.edges := by
+        cases h_m : mid with
+        | nil =>
+            have : mid.length = 0 := by rw [h_m]; rfl
+            omega
+        | cons hadj_step tail =>
+            cases h_tail : tail with
+            | nil =>
+                have h_edges_eq :
+                    (SimpleGraph.Walk.cons hadj_step
+                      SimpleGraph.Walk.nil).edges = [s(a, b)] := by
+                  simp [SimpleGraph.Walk.edges_cons, SimpleGraph.Walk.edges_nil]
+                rw [h_edges_eq]
+                exact List.mem_singleton_self _
+            | cons hadj2 tail2 =>
+                have : 2 ≤ mid.length := by
+                  rw [h_m, h_tail]
+                  dsimp [SimpleGraph.Walk.length]
+                  omega
+                omega
+      have h_w_edges : mid.edges ⊆ w.edges := by
+        intro e he
+        have hw_eq : w = w1.append (mid.append tailB) := by
+          rw [← h_dropA_split, h_take_spec]
+        rw [hw_eq, SimpleGraph.Walk.edges_append, SimpleGraph.Walk.edges_append,
+          List.mem_append, List.mem_append]
+        exact Or.inr (Or.inl he)
+      exact hne_edge (h_w_edges h_mid_edge)
+
+    have h_mid_ge2 : 2 ≤ mid.length := by omega
+
+    have hw_split_len :
+        w.length = w1.length + mid.length + tailB.length := by
+      have hw_eq : w = w1.append (mid.append tailB) := by
+        rw [← h_dropA_split, h_take_spec]
+      rw [hw_eq, SimpleGraph.Walk.length_append, SimpleGraph.Walk.length_append]
+      omega
+
+    have hmid_idx : mid.length = dropA.support.idxOf b := by
+      dsimp [mid]
+      rw [SimpleGraph.Walk.length_takeUntil]
+
+    have hab : a ≠ b := by
+      intro hab
+      subst b
+      omega
+
+    have hidx_b :
+        w.support.idxOf b =
+          w1.support.length + dropA.support.tail.idxOf b := by
+      rw [h_w_split]
+      exact List.idxOf_append_of_notMem hb_not_w1
+
+    have htail_idx :
+        dropA.support.tail.idxOf b = dropA.support.idxOf b - 1 := by
+      have hne : dropA.support ≠ [] := by simp [dropA]
+      have hhead : dropA.support.head hne ≠ b := by
+        rw [SimpleGraph.Walk.head_support]
+        exact hab
+      exact List.idxOf_tail_of_head_ne hne hhead
+
+    have htake_b_ge :
+        w1.length + 2 ≤ (w.takeUntil b hb).length := by
+      rw [htake_a_len, htake_b_len]
+      rw [hidx_b, htail_idx, hmid_idx.symm]
+      rw [SimpleGraph.Walk.length_support]
+      omega
+
+    dsimp only [w2]
+    rw [SimpleGraph.Walk.length_append]
+    show w1.length + (edge.append w3).length < w.length
+    rw [SimpleGraph.Walk.length_append]
+
+    have hedge_len : edge.length = 1 := by dsimp [edge]
+    rw [hedge_len]
+
+    have hw_len_b :
+        w.length = (w.takeUntil b hb).length + w3.length := by
+      rw [← SimpleGraph.Walk.length_append, h_take_spec_b]
+    rw [hw_len_b]
+    omega
+
+
+-- The main induction, repeatedly applying the helper until no chord remains:
+set_option linter.unusedSectionVars false in
+theorem exists_chordless_path {s : Set V} {p q : V}
+    (w : G.Walk p q) (hpath : w.IsPath)
+    (hsupp : ∀ x ∈ w.support, x ∈ s) :
+    ∃ w' : G.Walk p q, w'.IsPath ∧ (∀ x ∈ w'.support, x ∈ s) ∧
+      w'.length ≤ w.length ∧
+      ∀ a ∈ w'.support, ∀ b ∈ w'.support,
+        a ≠ b → G.Adj a b → s(a, b) ∈ w'.edges := by
+  classical
+
+  suffices H :
+      ∀ n, ∀ (w : G.Walk p q), w.IsPath →
+        (∀ x ∈ w.support, x ∈ s) →
+        w.length < n →
+        ∃ w' : G.Walk p q, w'.IsPath ∧
+          (∀ x ∈ w'.support, x ∈ s) ∧
+          w'.length ≤ w.length ∧
+          ∀ a ∈ w'.support, ∀ b ∈ w'.support,
+            a ≠ b → G.Adj a b → s(a, b) ∈ w'.edges from
+    H (w.length + 1) w hpath hsupp (Nat.lt_succ_self w.length)
+
+  intro n
+  induction' n using Nat.strong_induction_on with n ih
+  intro w hpath hsupp hwlen
+
+  by_cases hchord :
+      ∃ a ∈ w.support, ∃ b ∈ w.support,
+        a ≠ b ∧ G.Adj a b ∧ s(a, b) ∉ w.edges
+
+  · obtain ⟨a, ha, b, hb, hab, hadj, hne_edge⟩ := hchord
+
+    have hidx_ne :
+        w.support.idxOf a ≠ w.support.idxOf b := by
+      intro heq
+
+      have h_get_a :
+          w.support[w.support.idxOf a]'(List.idxOf_lt_length_iff.mpr ha) = a :=
+        List.getElem_idxOf (List.idxOf_lt_length_iff.mpr ha)
+
+      have h_get_b :
+          w.support[w.support.idxOf b]'(List.idxOf_lt_length_iff.mpr hb) = b :=
+        List.getElem_idxOf (List.idxOf_lt_length_iff.mpr hb)
+
+      have h_same :
+          w.support[w.support.idxOf a]'(List.idxOf_lt_length_iff.mpr ha) =
+          w.support[w.support.idxOf b]'(List.idxOf_lt_length_iff.mpr hb) := by
+        congr 1
+
+      exact hab (h_get_a.symm.trans (h_same.trans h_get_b))
+
+    by_cases hlt : w.support.idxOf a < w.support.idxOf b
+
+    · have hcs :=
+        chord_gives_shortcut G w hpath hsupp
+          a b ha hb hlt hadj hne_edge
+      set w2 := hcs.choose with hw2_def
+      have hw2p : w2.IsPath := hcs.choose_spec.1
+      have hw2s : ∀ x ∈ w2.support, x ∈ s := hcs.choose_spec.2.1
+      have hw2lt : w2.length < w.length := hcs.choose_spec.2.2
+
+      have hm : w2.length + 1 < n := by
+        exact lt_of_le_of_lt (Nat.succ_le_of_lt hw2lt) hwlen
+
+      have hrec :
+          ∃ w' : G.Walk p q, w'.IsPath ∧
+            (∀ x ∈ w'.support, x ∈ s) ∧
+            w'.length ≤ w2.length ∧
+            ∀ a ∈ w'.support, ∀ b ∈ w'.support,
+              a ≠ b → G.Adj a b → s(a, b) ∈ w'.edges :=
+        ih (w2.length + 1) hm w2 hw2p hw2s
+          (Nat.lt_succ_self w2.length)
+
+      rcases hrec with ⟨w', hw'p, hw's, hw'len, hw'c⟩
+      exact ⟨w', hw'p, hw's, hw'len.trans hw2lt.le, hw'c⟩
+
+    · have hgt : w.support.idxOf b < w.support.idxOf a := by
+        omega
+
+      have hcs :=
+        chord_gives_shortcut G w hpath hsupp
+          b a hb ha hgt hadj.symm
+          (by rwa [Sym2.eq_swap] at hne_edge)
+      set w2 := hcs.choose with hw2_def
+      have hw2p : w2.IsPath := hcs.choose_spec.1
+      have hw2s : ∀ x ∈ w2.support, x ∈ s := hcs.choose_spec.2.1
+      have hw2lt : w2.length < w.length := hcs.choose_spec.2.2
+
+      have hm : w2.length + 1 < n := by
+        exact lt_of_le_of_lt (Nat.succ_le_of_lt hw2lt) hwlen
+
+      have hrec :
+          ∃ w' : G.Walk p q, w'.IsPath ∧
+            (∀ x ∈ w'.support, x ∈ s) ∧
+            w'.length ≤ w2.length ∧
+            ∀ a ∈ w'.support, ∀ b ∈ w'.support,
+              a ≠ b → G.Adj a b → s(a, b) ∈ w'.edges :=
+        ih (w2.length + 1) hm w2 hw2p hw2s
+          (Nat.lt_succ_self w2.length)
+
+      rcases hrec with ⟨w', hw'p, hw's, hw'len, hw'c⟩
+      exact ⟨w', hw'p, hw's, hw'len.trans hw2lt.le, hw'c⟩
+
+  · push Not at hchord
+    exact ⟨w, hpath, hsupp, le_rfl, hchord⟩
 end DavidNohejl.Erdos.EP64

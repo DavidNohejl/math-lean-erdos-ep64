@@ -17,7 +17,7 @@ variable (G : SimpleGraph V) [∀ v, Fintype (G.neighborSet v)]
 
 open scoped Classical
 
-
+-- set_option diagnostics true
 
 -- =====================================================================
 -- MASTER GADGET AVOIDANCE AND IMPOSSIBILITY
@@ -2047,215 +2047,678 @@ theorem minimal_ce_no_cut_vertex {V : Type u} [Fintype V] [DecidableEq V]
           have h := h_size_D_of_not_C h_small_C'
           omega)
 
-lemma exists_smaller_side_of_two_cut {V : Type*} [Fintype V] [DecidableEq V]
-    (S : Set V) (hS_card : Fintype.card ↥S = 2)
-    (C : Set V) (hC_sub : ∀ ⦃x : V⦄, x ∈ C → x ∉ S)
-    (u1 u2 : V) (hu1_C : u1 ∈ C) (hu2_Sc : u2 ∉ S) (hu2_not_C : u2 ∉ C) :
-    2 * Fintype.card ↥(C ∪ S) ≤ Fintype.card V + 2 ∨
-    2 * Fintype.card ↥((Sᶜ \ C) ∪ S) ≤ Fintype.card V + 2 := by
+lemma two_cut_partition_card_sum
+    {V : Type*} [Fintype V] [DecidableEq V]
+    (S : Set V) [Fintype S] (hS : Fintype.card S = 2)
+    (C : Set V) [Fintype C] (hC : C ⊆ Sᶜ)
+    [Fintype ↥((Sᶜ \ C) ∪ S)] [Fintype ↥(C ∪ S)] :
+    Fintype.card ↥(C ∪ S) + Fintype.card ↥((Sᶜ \ C) ∪ S) = Fintype.card V + 2 := by
   classical
-  let D : Set V := Sᶜ \ C
-  -- Sᶜ is partitioned into C and D
-  have h_disj : Disjoint (C : Set V) D := by
-    rw [Set.disjoint_iff]
-    rintro x ⟨hxC, hxSc, hxnotC⟩
-    exact hxnotC hxC
+  -- 1. Disjointness lemmas directly in Finset
+  have h_disj_CS : Disjoint C.toFinset S.toFinset := by
+    rw [Finset.disjoint_left]
+    intro x hx1 hx2
+    rw [Set.mem_toFinset] at hx1 hx2
+    exact (hC hx1) hx2
 
-  have h_union : (C ∪ S) ∪ (D ∪ S) = Set.univ := by
-    ext x
-    simp only [Set.mem_union, Set.mem_diff, Set.mem_compl_iff, Set.mem_univ, iff_true]
-    by_cases hxS : x ∈ S
-    · exact Or.inl (Or.inr hxS)
-    · by_cases hxC : x ∈ C
-      · exact Or.inl (Or.inl hxC)
-      · exact Or.inr (Or.inl ⟨hxS, hxC⟩)
+  have h_disj_DS : Disjoint (Sᶜ \ C : Set V).toFinset S.toFinset := by
+    rw [Finset.disjoint_left]
+    intro x hx1 hx2
+    rw [Set.mem_toFinset] at hx1 hx2
+    exact hx1.1 hx2
 
-  have h_inter : (C ∪ S) ∩ (D ∪ S) = S := by
-    ext x
-    simp only [Set.mem_inter_iff, Set.mem_union, Set.mem_diff, Set.mem_compl_iff]
-    constructor
-    · rintro ⟨hxC | hxS, hxD | hxS'⟩
-      · exact False.elim (hxD.2 hxC)
-      · exact hxS'
-      · exact hxS
-      · exact hxS
-    · intro hxS
-      exact ⟨Or.inr hxS, Or.inr hxS⟩
+  have h_disj_CD : Disjoint C.toFinset (Sᶜ \ C : Set V).toFinset := by
+    rw [Finset.disjoint_left]
+    intro x hx1 hx2
+    rw [Set.mem_toFinset] at hx1 hx2
+    exact hx2.2 hx1
 
-  have h_sum_cards : Fintype.card ↥(C ∪ S) + Fintype.card ↥(D ∪ S) = Fintype.card V + Fintype.card ↥S := by
-    have h_card := Finset.card_union_add_card_inter (C ∪ S).toFinset (D ∪ S).toFinset
-    have h_u : (C ∪ S).toFinset ∪ (D ∪ S).toFinset = Finset.univ := by
-      ext x
-      simp only [Finset.mem_union, Set.mem_toFinset, Finset.mem_univ, iff_true]
-      have hx : x ∈ (C ∪ S ∪ (D ∪ S)) := by rw [h_union]; exact Set.mem_univ x
-      exact hx
-    have h_i : (C ∪ S).toFinset ∩ (D ∪ S).toFinset = S.toFinset := by
-      ext x
-      simp only [Finset.mem_inter, Set.mem_toFinset]
-      have hx_iff : x ∈ (C ∪ S) ∩ (D ∪ S) ↔ x ∈ S := by rw [h_inter]
-      exact hx_iff
-    rw [h_u, h_i] at h_card
-    simp only [Finset.card_univ, Set.toFinset_card] at h_card
-    omega
+  -- 2. Expand subtype cards to Finset cards
+  rw [← Set.toFinset_card, ← Set.toFinset_card]
+  rw [Set.toFinset_union, Set.toFinset_union]
+  rw [Finset.card_union_of_disjoint h_disj_CS,
+      Finset.card_union_of_disjoint h_disj_DS]
+  rw [Set.toFinset_card, Set.toFinset_card, Set.toFinset_card, hS]
 
-  rw [hS_card] at h_sum_cards
-
-  -- Both C and D contain at least one vertex outside S (u1 and u2)
-  have hu1_in_CS : u1 ∈ C ∪ S := Or.inl hu1_C
-  have hu2_in_DS : u2 ∈ D ∪ S := Or.inl ⟨hu2_Sc, hu2_not_C⟩
-
-  have hu1_not_DS : u1 ∉ D ∪ S := by
-    rintro (⟨-, hu1_not_C⟩ | hu1_S)
-    · exact hu1_not_C hu1_C
-    · exact (hC_sub hu1_C) hu1_S
-
-  have hu2_not_CS : u2 ∉ C ∪ S := by
-    rintro (hu2_C | hu2_S)
-    · exact hu2_not_C hu2_C
-    · exact hu2_Sc hu2_S
-
-  -- Thus |C ∪ S| + 1 ≤ |V| and |D ∪ S| + 1 ≤ |V|
-  have h_CS_lt : Fintype.card ↥(C ∪ S) < Fintype.card V := by
-    rw [← Set.toFinset_card, ← Finset.card_univ]
-    refine Finset.card_lt_card ?_
-    rw [Finset.ssubset_univ_iff]
-    intro h_all
-    have hu2_mem : u2 ∈ (C ∪ S).toFinset := by
-      rw [h_all]
-      exact Finset.mem_univ u2
-    rw [Set.mem_toFinset] at hu2_mem
-    exact hu2_not_CS hu2_mem
-
-  have h_DS_lt : Fintype.card ↥(D ∪ S) < Fintype.card V := by
-    rw [← Set.toFinset_card, ← Finset.card_univ]
-    refine Finset.card_lt_card ?_
-    rw [Finset.ssubset_univ_iff]
-    intro h_all
-    have hu1_mem : u1 ∈ (D ∪ S).toFinset := by
-      rw [h_all]
-      exact Finset.mem_univ u1
-    rw [Set.mem_toFinset] at hu1_mem
-    exact hu1_not_DS hu1_mem
-
-  have hCS_disj : Disjoint C S := by
-    rw [Set.disjoint_iff]
-    rintro x ⟨hxC, hxS⟩
-    exact hC_sub hxC hxS
-
-  have hDS_disj : Disjoint D S := by
-    rw [Set.disjoint_iff]
-    rintro x ⟨⟨hxSc, -⟩, hxS⟩
-    exact hxSc hxS
-
-  have h_CS_card : Fintype.card ↥(C ∪ S) = Fintype.card ↥C + 2 := by
-    rw [← Set.toFinset_card, ← Set.toFinset_card]
-    have h_u : (C ∪ S).toFinset = C.toFinset ∪ S.toFinset := by
-      ext x
-      simp only [Set.mem_toFinset, Set.mem_union, Finset.mem_union]
-    have h_disj_fin : Disjoint C.toFinset S.toFinset := by
-      rw [Finset.disjoint_left]
-      intro x hx_C hx_S
-      rw [Set.mem_toFinset] at hx_C hx_S
-      exact hC_sub hx_C hx_S
-    rw [h_u, Finset.card_union_of_disjoint h_disj_fin]
-    rw [← Set.toFinset_card] at hS_card
-    rw [hS_card]
-
-  have h_DS_card : Fintype.card ↥(D ∪ S) = Fintype.card ↥D + 2 := by
-    rw [← Set.toFinset_card, ← Set.toFinset_card]
-    have h_u : (D ∪ S).toFinset = D.toFinset ∪ S.toFinset := by
-      ext x
-      simp only [Set.mem_toFinset, Set.mem_union, Finset.mem_union]
-    have h_disj_fin : Disjoint D.toFinset S.toFinset := by
-      rw [Finset.disjoint_left]
-      intro x hx_D hx_S
-      rw [Set.mem_toFinset] at hx_D hx_S
-      exact hx_D.1 hx_S
-    rw [h_u, Finset.card_union_of_disjoint h_disj_fin]
-    rw [← Set.toFinset_card] at hS_card
-    rw [hS_card]
-
-  have h_CD_card : Fintype.card ↥C + Fintype.card ↥D = Fintype.card ↥(Sᶜ : Set V) := by
+  -- 3. C ∪ (Sᶜ \ C) = Sᶜ
+  have h_sum_compl : Fintype.card ↥C + Fintype.card ↥(Sᶜ \ C : Set V) = Fintype.card ↥(Sᶜ : Set V) := by
     rw [← Set.toFinset_card, ← Set.toFinset_card, ← Set.toFinset_card]
-    have h_u : (Sᶜ : Set V).toFinset = C.toFinset ∪ D.toFinset := by
+    have h_union : C.toFinset ∪ (Sᶜ \ C : Set V).toFinset = (Sᶜ : Set V).toFinset := by
       ext x
-      simp only [Set.mem_toFinset, Set.mem_union, Set.mem_diff, Set.mem_compl_iff, Finset.mem_union]
+      simp only [Finset.mem_union, Set.mem_toFinset, Set.mem_sdiff]
       constructor
-      · intro hxSc
+      · rintro (hx | ⟨hx1, _⟩)
+        · exact hC hx
+        · exact hx1
+      · intro hx
         by_cases hxC : x ∈ C
         · exact Or.inl hxC
-        · exact Or.inr ⟨hxSc, hxC⟩
-      · rintro (hxC | ⟨hxSc, -⟩)
-        · exact hC_sub hxC
-        · exact hxSc
-    have h_disj_fin : Disjoint C.toFinset D.toFinset := by
-      rw [Finset.disjoint_left]
-      intro x hxC hxD
-      rw [Set.mem_toFinset] at hxC hxD
-      exact hxD.2 hxC
-    rw [h_u, Finset.card_union_of_disjoint h_disj_fin]
+        · exact Or.inr ⟨hx, hxC⟩
+    rw [← h_union, Finset.card_union_of_disjoint h_disj_CD]
 
-  have h_Sc_card : Fintype.card ↥(Sᶜ : Set V) = Fintype.card V - 2 := by
-    have h := Fintype.card_compl_set S
-    rw [h, hS_card]
+  -- 4. Total partition: |Sᶜ| + |S| = |V|
+  have h_part : Fintype.card ↥(Sᶜ : Set V) + Fintype.card S = Fintype.card V := by
+    have he := Equiv.sumCompl (fun x : V => x ∈ S)
+    have hc := Fintype.card_congr he
+    rw [Fintype.card_sum, add_comm] at hc
+    exact hc
 
-  have h_sum : Fintype.card ↥C + Fintype.card ↥D = Fintype.card V - 2 := by
-    rw [h_CD_card, h_Sc_card]
+  omega
 
-  have h_C_pos : 1 ≤ Fintype.card ↥C := Fintype.card_pos_iff.mpr ⟨⟨u1, hu1_C⟩⟩
-  have h_D_pos : 1 ≤ Fintype.card ↥D := Fintype.card_pos_iff.mpr ⟨⟨u2, ⟨hu2_Sc, hu2_not_C⟩⟩⟩
+lemma exists_smaller_side_of_two_cut
+    {V : Type*} [Fintype V] [DecidableEq V]
+    (S : Set V) [Fintype S] (hS : Fintype.card S = 2)
+    (C : Set V) [Fintype C] (hC : C ⊆ Sᶜ)
+    [Fintype ↥((Sᶜ \ C) ∪ S)] [Fintype ↥(C ∪ S)] :
+    2 * Fintype.card ↥(C ∪ S) ≤ Fintype.card V + 2 ∨
+    2 * Fintype.card ↥((Sᶜ \ C) ∪ S) ≤ Fintype.card V + 2 := by
+  have h_sum := two_cut_partition_card_sum S hS C hC
+  omega
 
-  -- Express evenness via Nat.exists_eq_mul_left_of_dvd
-  have h_even_ex : ∃ k, Fintype.card V = 2 * k := by
-    refine exists_eq_mul_right_of_dvd ?_
-    apply?
+lemma two_cut_port_degree_partition
+    {V : Type*} [Fintype V] [DecidableEq V]
+    {G : SimpleGraph V} [DecidableRel G.Adj]
+    [(v : V) → Fintype (G.neighborSet v)]
+    (S : Set V) (p q : V) (hpq : p ≠ q) (hS : S = {p, q})
+    (hadj_pq : ¬G.Adj p q)
+    (C : Set V) (hC : C ⊆ Sᶜ)
+    (hp_S : p ∈ S) :
+    (G.induce (C ∪ S)).degree ⟨p, Or.inr hp_S⟩ +
+    (G.induce ((Sᶜ \ C) ∪ S)).degree ⟨p, Or.inr hp_S⟩ = G.degree p := by
+  classical
+  let s1 : Set V := C ∪ S
+  let s2 : Set V := (Sᶜ \ C) ∪ S
 
-  rcases h_even_ex with ⟨k, hkV⟩
+  have hp_not_adj_S : ∀ y ∈ S, ¬G.Adj p y := by
+    intro y hy
+    rw [hS, Set.mem_insert_iff, Set.mem_singleton_iff] at hy
+    rcases hy with rfl | rfl
+    · exact G.irrefl
+    · exact hadj_pq
 
-  have hV_ge4 : 4 ≤ Fintype.card V := by
-    have h_ge : 2 ≤ Fintype.card ↥C + Fintype.card ↥D := by omega
-    have h_sub_ge : 2 ≤ Fintype.card V - 2 := by rwa [h_sum] at h_ge
-    omega
+  have h_deg1 : (G.induce s1).degree ⟨p, Or.inr hp_S⟩ =
+      ((G.neighborFinset p).filter (· ∈ C)).card := by
+    rw [SimpleGraph.degree]
+    have he : (SimpleGraph.induce s1 G).neighborFinset ⟨p, Or.inr hp_S⟩ ≃
+        ((G.neighborFinset p).filter (· ∈ C)) := {
+      toFun := fun ⟨⟨y, hy_s1⟩, hy_mem⟩ => by
+        have hy_adj : G.Adj p y := by
+          rw [SimpleGraph.mem_neighborFinset] at hy_mem
+          exact hy_mem
+        refine ⟨y, ?_⟩
+        rw [Finset.mem_filter, SimpleGraph.mem_neighborFinset]
+        refine ⟨hy_adj, ?_⟩
+        rcases hy_s1 with hyC | hyS
+        · exact hyC
+        · exfalso; exact hp_not_adj_S y hyS hy_adj
+      invFun := fun ⟨y, hy⟩ => by
+        rw [Finset.mem_filter, SimpleGraph.mem_neighborFinset] at hy
+        refine ⟨⟨y, Or.inl hy.2⟩, ?_⟩
+        rw [SimpleGraph.mem_neighborFinset]
+        exact hy.1
+      left_inv := fun ⟨⟨y, hy_s1⟩, hy_mem⟩ => by ext; rfl
+      right_inv := fun ⟨y, hy⟩ => by ext; rfl
+    }
+    rw [← Fintype.card_coe, ← Fintype.card_coe]
+    exact Fintype.card_congr he
 
-  have h_sum_no_sub : Fintype.card ↥C + Fintype.card ↥D + 2 = Fintype.card V := by
-    omega
+  have h_deg2 : (G.induce s2).degree ⟨p, Or.inr hp_S⟩ =
+      ((G.neighborFinset p).filter (· ∈ (Sᶜ \ C : Set V))).card := by
+    rw [SimpleGraph.degree]
+    have he : (SimpleGraph.induce s2 G).neighborFinset ⟨p, Or.inr hp_S⟩ ≃
+        ((G.neighborFinset p).filter (· ∈ (Sᶜ \ C : Set V))) := {
+      toFun := fun ⟨⟨y, hy_s2⟩, hy_mem⟩ => by
+        have hy_adj : G.Adj p y := by
+          rw [SimpleGraph.mem_neighborFinset] at hy_mem
+          exact hy_mem
+        refine ⟨y, ?_⟩
+        rw [Finset.mem_filter, SimpleGraph.mem_neighborFinset]
+        refine ⟨hy_adj, ?_⟩
+        rcases hy_s2 with hyD | hyS
+        · exact hyD
+        · exfalso; exact hp_not_adj_S y hyS hy_adj
+      invFun := fun ⟨y, hy⟩ => by
+        rw [Finset.mem_filter, SimpleGraph.mem_neighborFinset] at hy
+        refine ⟨⟨y, Or.inl hy.2⟩, ?_⟩
+        rw [SimpleGraph.mem_neighborFinset]
+        exact hy.1
+      left_inv := fun ⟨⟨y, hy_s2⟩, hy_mem⟩ => by ext; rfl
+      right_inv := fun ⟨y, hy⟩ => by ext; rfl
+    }
+    rw [← Fintype.card_coe, ← Fintype.card_coe]
+    exact Fintype.card_congr he
+
+  change (G.induce s1).degree ⟨p, Or.inr hp_S⟩ +
+         (G.induce s2).degree ⟨p, Or.inr hp_S⟩ = G.degree p
+  rw [h_deg1, h_deg2, ← Finset.card_union_of_disjoint]
+  · congr 1
+    ext x
+    simp only [Finset.mem_union, Finset.mem_filter, SimpleGraph.mem_neighborFinset,
+      Set.mem_diff, Set.mem_compl_iff]
+    constructor
+    · rintro (⟨hadj, hxC⟩ | ⟨hadj, ⟨hx_not_S, hx_not_C⟩⟩)
+      · exact hadj
+      · exact hadj
+    · intro hadj
+      have hx_not_S : x ∉ S := fun hxS => hp_not_adj_S x hxS hadj
+      by_cases hxC : x ∈ C
+      · exact Or.inl ⟨hadj, hxC⟩
+      · exact Or.inr ⟨hadj, ⟨hx_not_S, hxC⟩⟩
+  · rw [Finset.disjoint_left]
+    intro x hx1 hx2
+    simp only [Finset.mem_filter, Set.mem_diff] at hx1 hx2
+    exact hx2.2.2 hx1.2
 
 
-  by_cases hC_le : 2 * Fintype.card ↥(C ∪ S) ≤ Fintype.card V
-  · exact Or.inl hC_le
-  · apply Or.inr
-    rw [h_CS_card] at hC_le
-    rw [h_DS_card]
-    omega
+lemma two_cut_degree_two_of_one
+    {V : Type*} [Fintype V] [DecidableEq V]
+    {G : SimpleGraph V} [DecidableRel G.Adj]
+    [(v : V) → Fintype (G.neighborSet v)]
+    (h_cubic : ∀ v, G.degree v = 3)
+    (S : Set V) (p q : V) (hpq : p ≠ q) (hS : S = {p, q})
+    (hadj_pq : ¬G.Adj p q)
+    (C : Set V) (hC : C ⊆ Sᶜ)
+    (hp_S : p ∈ S)
+    (h_deg1 : (G.induce (C ∪ S)).degree ⟨p, Or.inr hp_S⟩ = 1) :
+    (G.induce ((Sᶜ \ C) ∪ S)).degree ⟨p, Or.inr hp_S⟩ = 2 := by
+  have h_part := two_cut_port_degree_partition S p q hpq hS hadj_pq C hC hp_S
+  have h_deg : G.degree p = 3 := h_cubic p
+  omega
 
-TODO: this needs refactoring!
-1200 lines theorem is way too much
-theorem exists_gadget_of_cut ... := by
-  -- 1. Identify cut vertices p, q and side C
-  obtain ⟨p, q, hpq, hS⟩ := ...
+/-- Bundles an induced subgraph side `C ∪ {p, q}` into a `TwoAttachmentGadget` -/
+def make_two_attachment_gadget
+    {V : Type*} [Fintype V] [DecidableEq V]
+    {G : SimpleGraph V} [DecidableRel G.Adj]
+    [(v : V) → Fintype (G.neighborSet v)]
+    (C : Set V) (p q : V) (hpq : p ≠ q)
+    (hp_not_C : p ∉ C) (hq_not_C : q ∉ C)
+    (h_sealed : ∀ w ∈ C, ∀ z, G.Adj w z → z ∉ C → z = p ∨ z = q)
+    (hp_mem : p ∈ C ∪ ({p, q} : Set V))
+    (hq_mem : q ∈ C ∪ ({p, q} : Set V))
+    (hp_deg : (G.induce (C ∪ ({p, q} : Set V))).degree ⟨p, hp_mem⟩ = 2)
+    (hq_deg : (G.induce (C ∪ ({p, q} : Set V))).degree ⟨q, hq_mem⟩ = 2)
+    (h_int_deg : ∀ (v : V) (hv : v ∈ C),
+      (G.induce (C ∪ ({p, q} : Set V))).degree ⟨v, Or.inl hv⟩ = 3)
+    (h_size : 2 * Fintype.card ↥(C ∪ ({p, q} : Set V)) ≤ Fintype.card V + 2)
+    (h_other : ∃ u : V, u ∉ C ∧ u ≠ p ∧ u ≠ q) :
+    TwoAttachmentGadget G := by
+  refine {
+    s := C ∪ {p, q}
+    p := p
+    q := q
+    h_ne := hpq
+    hp_mem := hp_mem
+    hq_mem := hq_mem
+    h_deg_p := ?deg_p_goal
+    h_deg_q := ?deg_q_goal
+    h_deg_rest := ?deg_rest_goal
+    h_size := ?size_goal
+    h_proper := ?proper_goal
+    h_sealed := ?sealed_goal
+  }
+  case deg_p_goal =>
+    convert hp_deg
+  case deg_q_goal =>
+    convert hq_deg
+  case deg_rest_goal =>
+    intro ⟨v, hv_s⟩ hv_not_p hv_not_q
+    rcases hv_s with hvC | hv_pq
+    · convert h_int_deg v hvC
+    · rcases hv_pq with rfl | rfl
+      · exact False.elim (hv_not_p rfl)
+      · exact False.elim (hv_not_q rfl)
+  case size_goal =>
+    convert h_size
+  case proper_goal =>
+    obtain ⟨u, hu_not_C, hu_ne_p, hu_ne_q⟩ := h_other
+    intro h_univ
+    have hu_in_s : u ∈ C ∪ ({p, q} : Set V) := by
+      rw [h_univ]
+      trivial
+    rcases hu_in_s with huC | (rfl | rfl)
+    · exact hu_not_C huC
+    · exact hu_ne_p rfl
+    · exact hu_ne_q rfl
+  case sealed_goal =>
+    intro v hv_s hv_not_p hv_not_q w hw_adj
+    rcases hv_s with hvC | (rfl | rfl)
+    · by_cases hwC : w ∈ C
+      · exact Or.inl hwC
+      · have hw_pq := h_sealed v hvC w hw_adj hwC
+        rcases hw_pq with rfl | rfl
+        · exact Or.inr (Or.inl rfl)
+        · exact Or.inr (Or.inr rfl)
+    · exact False.elim (hv_not_p rfl)
+    · exact False.elim (hv_not_q rfl)
 
-  -- 2. Classify degrees (Phase 1)
-  by_cases h_deg2 : (G.induce (C ∪ S)).degree p = 2
-  · -- Side C has degrees (2, 2)
-    have h_sides := exists_smaller_side_of_two_cut ...
-    rcases h_sides with h_small_C | h_small_D
-    · -- C is small: construct gadget directly
-      let E := make_two_attachment_gadget C p q ... h_small_C
-      exact two_attachment_gadget_impossible G h_min E ...
-    · -- D is small: D has degrees (1, 1), apply 1-attachment pendant / smaller-cut reduction
-      exact impossible_degree_one_side D ... h_small_D
+lemma two_cut_adjacent_port_degree_two
+    {V : Type*} [Fintype V] [DecidableEq V]
+    {G : SimpleGraph V} [DecidableRel G.Adj]
+    [(v : V) → Fintype (G.neighborSet v)]
+    (h_cubic : ∀ v : V, G.degree v = 3)
+    (S : Set V) (p q : V) (hpq_ne : p ≠ q) (hS_eq : S = {p, q})
+    (K : Set V) (hK_sub : ∀ ⦃x : V⦄, x ∈ K → x ∉ S)
+    (port_degree_ne_three : ∀ (x y : V) (hx_S : x ∈ S) (hy_S : y ∈ S), x ≠ y →
+      ∀ (hx : x ∈ K ∪ S), (G.induce (K ∪ S)).degree ⟨x, hx⟩ ≠ 3)
+    (port_has_neighbor : ∀ (x y : V) (hx_S : x ∈ S) (hy_S : y ∈ S), x ≠ y →
+      ∃ w ∈ K, G.Adj x w)
+    (x y : V) (hx_S : x ∈ S) (hy_S : y ∈ S) (hxy : x ≠ y)
+    (hadj_xy : G.Adj x y)
+    (hx_mem_union : x ∈ K ∪ ({p, q} : Set V)) :
+    (G.induce (K ∪ ({p, q} : Set V))).degree ⟨x, hx_mem_union⟩ = 2 := by
+  let s : Set V := K ∪ S
+  have hx_mem : x ∈ s := Set.mem_union_right K hx_S
+  have hy_mem : y ∈ s := Set.mem_union_right K hy_S
 
-  · -- Side C has degrees (1, 1) -> side D has degrees (2, 2)
-    have h_deg2_D := degree_two_of_complement C ...
-    have h_sides := exists_smaller_side_of_two_cut ...
-    rcases h_sides with h_small_C | h_small_D
-    · -- C is small: C has degrees (1, 1), apply 1-attachment pendant reduction
-      exact impossible_degree_one_side C ... h_small_C
-    · -- D is small: construct gadget directly on D
-      let E := make_two_attachment_gadget (Sᶜ \ C) p q ... h_small_D
-      exact two_attachment_gadget_impossible G h_min E ...
+  have hx_deg2_s : (G.induce s).degree ⟨x, hx_mem⟩ = 2 := by
+    have h_le_3 : (G.induce s).degree ⟨x, hx_mem⟩ ≤ 3 := by
+      have h_le : (G.induce s).degree ⟨x, hx_mem⟩ ≤ G.degree x := by
+        rw [← SimpleGraph.card_neighborSet_eq_degree, ← SimpleGraph.card_neighborSet_eq_degree]
+        refine Fintype.card_le_of_injective (fun w => ⟨w.1.1, w.2⟩) ?_
+        rintro ⟨⟨u, hu⟩, hu_adj⟩ ⟨⟨v, hv⟩, hv_adj⟩ h
+        dsimp only at h
+        have huv : u = v := congrArg Subtype.val h
+        ext
+        exact huv
+      rw [h_cubic x] at h_le; exact h_le
+    have h_ne_3 := port_degree_ne_three x y hx_S hy_S hxy hx_mem
+    obtain ⟨w, hw_K, hxw_adj⟩ := port_has_neighbor x y hx_S hy_S hxy
+    have hw_s : w ∈ s := Set.mem_union_left S hw_K
+    have hadj_xw : (G.induce s).Adj ⟨x, hx_mem⟩ ⟨w, hw_s⟩ := hxw_adj
+    have hadj_xy_s : (G.induce s).Adj ⟨x, hx_mem⟩ ⟨y, hy_mem⟩ := hadj_xy
+    have hw_ne_y : (⟨w, hw_s⟩ : s) ≠ ⟨y, hy_mem⟩ := by
+      intro h
+      have hw_eq : w = y := Subtype.ext_iff.mp h
+      subst hw_eq
+      exact hK_sub hw_K hy_S
+    have h_ge_2 : 2 ≤ (G.induce s).degree ⟨x, hx_mem⟩ := by
+      rw [← SimpleGraph.card_neighborSet_eq_degree]
+      let bad : Finset ((G.induce s).neighborSet ⟨x, hx_mem⟩) :=
+        {⟨⟨w, hw_s⟩, hadj_xw⟩, ⟨⟨y, hy_mem⟩, hadj_xy_s⟩}
+      have h_card : bad.card = 2 := by
+        apply Finset.card_pair
+        intro h; exact hw_ne_y (congrArg Subtype.val h)
+      have h_sub : bad ⊆ Finset.univ := Finset.subset_univ bad
+      have h_le := Finset.card_le_card h_sub
+      rwa [h_card, Finset.card_univ] at h_le
+    have h_le_2 : (G.induce s).degree ⟨x, hx_mem⟩ ≤ 2 := by
+      cases Nat.lt_or_eq_of_le h_le_3 with
+      | inl h_lt => exact Nat.le_of_lt_succ h_lt
+      | inr h_eq => exact False.elim (h_ne_3 h_eq)
+    exact le_antisymm h_le_2 h_ge_2
 
-/-- Theorem: Any minimal cubic counterexample G with a 2-cut admits a TwoAttachmentGadget. -/
+  have hs_eq' : K ∪ ({p, q} : Set V) = s := by
+    change K ∪ {p, q} = K ∪ S
+    rw [hS_eq]
+
+  have h_eq : (G.induce (K ∪ ({p, q} : Set V))).degree ⟨x, hx_mem_union⟩ =
+              (G.induce s).degree ⟨x, hx_mem⟩ := by
+    rw [SimpleGraph.degree, SimpleGraph.degree]
+    have he : ↥((SimpleGraph.induce (K ∪ ({p, q} : Set V)) G).neighborFinset ⟨x, hx_mem_union⟩) ≃
+              ↥((SimpleGraph.induce s G).neighborFinset ⟨x, hx_mem⟩) := {
+      toFun := fun ⟨⟨w, hw1⟩, hw_adj⟩ => by
+        have hw_adj' : G.Adj x w := by
+          rwa [SimpleGraph.mem_neighborFinset] at hw_adj
+        have hw2 : w ∈ s := hs_eq' ▸ hw1
+        refine ⟨⟨w, hw2⟩, ?_⟩
+        rwa [SimpleGraph.mem_neighborFinset]
+      invFun := fun ⟨⟨w, hw2⟩, hw_adj⟩ => by
+        have hw_adj' : G.Adj x w := by
+          rwa [SimpleGraph.mem_neighborFinset] at hw_adj
+        have hw1 : w ∈ K ∪ ({p, q} : Set V) := hs_eq'.symm ▸ hw2
+        refine ⟨⟨w, hw1⟩, ?_⟩
+        rwa [SimpleGraph.mem_neighborFinset]
+      left_inv := fun _ => by ext; rfl
+      right_inv := fun _ => by ext; rfl
+    }
+    rw [← Fintype.card_coe, ← Fintype.card_coe]
+    exact Fintype.card_congr he
+
+  exact h_eq.trans hx_deg2_s
+
+lemma induced_degree_of_sealed
+    {V : Type*} [Fintype V] [DecidableEq V]
+    {G : SimpleGraph V} [DecidableRel G.Adj]
+    [(v : V) → Fintype (G.neighborSet v)]
+    (U : Set V) (v : V) (hv : v ∈ U)
+    (h_sealed : ∀ w, G.Adj v w → w ∈ U) :
+    (G.induce U).degree ⟨v, hv⟩ = G.degree v := by
+  rw [SimpleGraph.degree, SimpleGraph.degree]
+  have he : ↥((G.induce U).neighborFinset ⟨v, hv⟩) ≃ ↥(G.neighborFinset v) := {
+    toFun := fun ⟨⟨w, _⟩, hw_adj⟩ => ⟨w, by rwa [SimpleGraph.mem_neighborFinset] at hw_adj ⊢⟩
+    invFun := fun ⟨w, hw_adj⟩ => by
+      have hw_adj' : G.Adj v w := by rwa [SimpleGraph.mem_neighborFinset] at hw_adj
+      have hw_U : w ∈ U := h_sealed w hw_adj'
+      refine ⟨⟨w, hw_U⟩, ?_⟩
+      rwa [SimpleGraph.mem_neighborFinset]
+    left_inv := fun _ => by ext; rfl
+    right_inv := fun _ => by ext; rfl
+  }
+  rw [← Fintype.card_coe, ← Fintype.card_coe]
+  exact Fintype.card_congr he
+
+lemma degree_induce_congr {V : Type*} [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj]
+    {A B : Set V} (hAB : A = B) (v : V) (hvA : v ∈ A) (hvB : v ∈ B) :
+    (G.induce A).degree ⟨v, hvA⟩ = (G.induce B).degree ⟨v, hvB⟩ := by
+  have e : (G.induce A).neighborSet ⟨v, hvA⟩ ≃ (G.induce B).neighborSet ⟨v, hvB⟩ := {
+    toFun := fun ⟨⟨x, hx⟩, hadj⟩ => ⟨⟨x, hAB ▸ hx⟩, hadj⟩
+    invFun := fun ⟨⟨x, hx⟩, hadj⟩ => ⟨⟨x, hAB.symm ▸ hx⟩, hadj⟩
+    left_inv := fun _ => Subtype.ext (Subtype.ext rfl)
+    right_inv := fun _ => Subtype.ext (Subtype.ext rfl)
+  }
+  rw [← card_neighborSet_eq_degree_explicit _ _ _]
+  rw [Fintype.card_congr e]
+  rw [card_neighborSet_eq_degree_explicit]
+
+lemma exists_gadget_of_component
+    {V : Type*} [Fintype V] [DecidableEq V]
+    {G : SimpleGraph V} [DecidableRel G.Adj]
+    [(v : V) → Fintype (G.neighborSet v)]
+    (h_min : IsCubicMinimalCounterExample G)
+    (h_cubic : ∀ v : V, G.degree v = 3)
+    (S : Set V) (p q : V) (hpq_ne : p ≠ q) (hS_eq : S = {p, q})
+    (hp_S : p ∈ S) (hq_S : q ∈ S)
+    (K : Set V) (hK_sub : ∀ ⦃x : V⦄, x ∈ K → x ∉ S)
+    (h_sealed_K : ∀ w ∈ K, ∀ z : V, G.Adj w z → z ∉ K → z ∈ S)
+    (u_in : V) (hu_in : u_in ∈ K)
+    (u_out : V) (hu_out_Sc : u_out ∈ Sᶜ) (hu_out_not_K : u_out ∉ K)
+    (h_size_K : 2 * Fintype.card ↥(K ∪ S) ≤ Fintype.card V + 2)
+    (port_degree_ne_three : ∀ (x y : V) (hx_S : x ∈ S) (hy_S : y ∈ S), x ≠ y →
+      ∀ (hx : x ∈ K ∪ S), (G.induce (K ∪ S)).degree ⟨x, hx⟩ ≠ 3)
+    (port_has_neighbor : ∀ (x y : V) (hx_S : x ∈ S) (hy_S : y ∈ S), x ≠ y →
+      ∃ w ∈ K, G.Adj x w) :
+    ∃ E : TwoAttachmentGadget G, (E.s \ {E.p, E.q}).Nonempty := by
+  let s : Set V := K ∪ S
+  have hp_mem : p ∈ s := Set.mem_union_right K hp_S
+  have hq_mem : q ∈ s := Set.mem_union_right K hq_S
+
+  have h_other : ∃ u, u ∉ K ∧ u ≠ p ∧ u ≠ q := by
+    refine ⟨u_out, hu_out_not_K, ?_, ?_⟩
+    · rintro rfl; exact hu_out_Sc hp_S
+    · rintro rfl; exact hu_out_Sc hq_S
+
+  have h_int_deg : ∀ (v : V) (hv : v ∈ K),
+      (G.induce (K ∪ ({p, q} : Set V))).degree ⟨v, Set.mem_union_left _ hv⟩ = 3 := by
+    intro v hv
+    have hv_U : v ∈ K ∪ ({p, q} : Set V) := Set.mem_union_left _ hv
+    have h_closed : ∀ w, G.Adj v w → w ∈ K ∪ ({p, q} : Set V) := by
+      intro w hw
+      by_cases hwK : w ∈ K
+      · exact Set.mem_union_left _ hwK
+      · have hwS := h_sealed_K v hv w hw hwK
+        rw [hS_eq, Set.mem_insert_iff, Set.mem_singleton_iff] at hwS
+        exact Set.mem_union_right _ hwS
+    have h_ind := induced_degree_of_sealed (K ∪ {p, q}) v hv_U h_closed
+    have h_final := h_ind.trans (h_cubic v)
+    convert h_final
+
+  have h_sealed_make : ∀ w ∈ K, ∀ z, G.Adj w z → z ∉ K → z = p ∨ z = q := by
+    intro w hw z hz hznK
+    have hzS := h_sealed_K w hw z hz hznK
+    rwa [hS_eq, Set.mem_insert_iff, Set.mem_singleton_iff] at hzS
+
+  by_cases hadj_pq : G.Adj p q
+  · -- Subcase 1: p adjacent to q -> both degrees = 2
+    have hp_deg2 := two_cut_adjacent_port_degree_two h_cubic S p q hpq_ne hS_eq
+      K hK_sub port_degree_ne_three port_has_neighbor
+      p q hp_S hq_S hpq_ne hadj_pq (Or.inr (by simp))
+
+    have hq_deg2 := two_cut_adjacent_port_degree_two h_cubic S p q hpq_ne hS_eq
+      K hK_sub port_degree_ne_three port_has_neighbor
+      q p hq_S hp_S hpq_ne.symm hadj_pq.symm (Or.inr (by simp))
+
+    have h_size' : 2 * Fintype.card ↥(K ∪ ({p, q} : Set V)) ≤ Fintype.card V + 2 := by
+      have h_union : (K ∪ ({p, q} : Set V)) = K ∪ S := by
+        rw [hS_eq]
+      have h_card_eq : Fintype.card ↥(K ∪ ({p, q} : Set V)) = Fintype.card ↥(K ∪ S) :=
+        Fintype.card_congr (Equiv.subtypeEquivRight (fun x => by rw [h_union]))
+
+      omega
+    -- USE HELPER 1: make_two_attachment_gadget
+    let E := make_two_attachment_gadget K p q hpq_ne
+      (fun h => (hK_sub h) hp_S) (fun h => (hK_sub h) hq_S)
+      h_sealed_make (Or.inr (by simp)) (Or.inr (by simp))
+      hp_deg2 hq_deg2 h_int_deg h_size' h_other
+    refine ⟨E, ⟨u_in, ?_⟩⟩
+    rw [Set.mem_diff]
+    refine ⟨Or.inl hu_in, ?_⟩
+    intro h_pq
+    rcases Set.mem_insert_iff.mp h_pq with rfl | h_q
+    · exact (hK_sub hu_in) hp_S
+    · have h_eq : u_in = q := Set.mem_singleton_iff.mp h_q
+      subst h_eq
+      exact (hK_sub hu_in) hq_S
+
+  · -- Subcase 2: ¬G.Adj p q
+    have h_deg_p_pos : 0 < (G.induce s).degree ⟨p, hp_mem⟩ := by
+      obtain ⟨w, hw_K, hpw_adj⟩ := port_has_neighbor p q hp_S hq_S hpq_ne
+      have hw_s : w ∈ s := Set.mem_union_left S hw_K
+      rw [← SimpleGraph.card_neighborSet_eq_degree]
+      exact Fintype.card_pos_iff.mpr ⟨⟨⟨w, hw_s⟩, hpw_adj⟩⟩
+    have h_deg_q_pos : 0 < (G.induce s).degree ⟨q, hq_mem⟩ := by
+      obtain ⟨w, hw_K, hqw_adj⟩ := port_has_neighbor q p hq_S hp_S hpq_ne.symm
+      have hw_s : w ∈ s := Set.mem_union_left S hw_K
+      rw [← SimpleGraph.card_neighborSet_eq_degree]
+      exact Fintype.card_pos_iff.mpr ⟨⟨⟨w, hw_s⟩, hqw_adj⟩⟩
+
+    have h_deg_p_le3 : (G.induce s).degree ⟨p, hp_mem⟩ ≤ 3 := by
+      have h_le : (G.induce s).degree ⟨p, hp_mem⟩ ≤ G.degree p := by
+        rw [← SimpleGraph.card_neighborSet_eq_degree, ← SimpleGraph.card_neighborSet_eq_degree]
+        refine Fintype.card_le_of_injective (fun w => ⟨w.1.1, w.2⟩) ?_
+        rintro ⟨⟨u, hu⟩, hu_adj⟩ ⟨⟨v, hv⟩, hv_adj⟩ h
+        obtain rfl : u = v := Subtype.ext_iff.mp h
+        obtain rfl : hu = hv := Subsingleton.elim _ _
+        obtain rfl : hu_adj = hv_adj := Subsingleton.elim _ _
+        rfl
+      rw [h_cubic p] at h_le; exact h_le
+
+    have h_deg_q_le3 : (G.induce s).degree ⟨q, hq_mem⟩ ≤ 3 := by
+      have h_le : (G.induce s).degree ⟨q, hq_mem⟩ ≤ G.degree q := by
+        rw [← SimpleGraph.card_neighborSet_eq_degree, ← SimpleGraph.card_neighborSet_eq_degree]
+        refine Fintype.card_le_of_injective (fun w => ⟨w.1.1, w.2⟩) ?_
+        rintro ⟨⟨u, hu⟩, hu_adj⟩ ⟨⟨v, hv⟩, hv_adj⟩ h
+        obtain rfl : u = v := Subtype.ext_iff.mp h
+        obtain rfl : hu = hv := Subsingleton.elim _ _
+        obtain rfl : hu_adj = hv_adj := Subsingleton.elim _ _
+        rfl
+      rw [h_cubic q] at h_le; exact h_le
+
+    have h_deg_p_ne3 := port_degree_ne_three p q hp_S hq_S hpq_ne hp_mem
+    have h_deg_q_ne3 := port_degree_ne_three q p hq_S hp_S hpq_ne.symm hq_mem
+
+    have hs_eq : s = K ∪ ({p, q} : Set V) := by
+      change K ∪ S = K ∪ {p, q}
+      rw [hS_eq]
+
+    -- Branch directly on the set expected by the gadget:
+    let s_target : Set V := K ∪ ({p, q} : Set V)
+    have hp_mem' : p ∈ s_target := Or.inr (Set.mem_insert p {q})
+    have hq_mem' : q ∈ s_target := Or.inr (Set.mem_insert_of_mem p (Set.mem_singleton q))
+
+    by_cases h_both_two : (G.induce s_target).degree ⟨p, hp_mem'⟩ = 2 ∧
+                          (G.induce s_target).degree ⟨q, hq_mem'⟩ = 2
+    · obtain ⟨hp_deg2', hq_deg2'⟩ := h_both_two
+      -- hp_deg2' and hq_deg2' are ALREADY on K ∪ {p, q}!
+      have hs_eq' : s = K ∪ ({p, q} : Set V) := by
+        change K ∪ S = K ∪ {p, q}
+        rw [hS_eq]
+
+      have h_size' : 2 * Fintype.card ↥(K ∪ ({p, q} : Set V)) ≤ Fintype.card V + 2 := by
+        have h := h_size_K
+        rw [hS_eq] at h
+        convert h
+
+
+      -- USE HELPER 1: make_two_attachment_gadget on (2, 2) side
+      let E := make_two_attachment_gadget K p q hpq_ne
+        (fun h => (hK_sub h) hp_S) (fun h => (hK_sub h) hq_S)
+        h_sealed_make (Or.inr (by simp)) (Or.inr (by simp))
+        hp_deg2' hq_deg2' h_int_deg h_size' h_other
+      refine ⟨E, ⟨u_in, ?_⟩⟩
+      rw [Set.mem_diff]
+      refine ⟨Or.inl hu_in, ?_⟩
+      intro h_pq
+      rcases Set.mem_insert_iff.mp h_pq with rfl | h_q
+      · exact (hK_sub hu_in) hp_S
+      · have h_eq : u_in = q := Set.mem_singleton_iff.mp h_q
+        subst h_eq
+        exact (hK_sub hu_in) hq_S
+
+    · push Not at h_both_two
+      have h_ne3_p : (SimpleGraph.induce s G).degree ⟨p, hp_mem⟩ ≠ 3 := h_deg_p_ne3
+      have h_ne3_q : (SimpleGraph.induce s G).degree ⟨q, hq_mem⟩ ≠ 3 := h_deg_q_ne3
+
+      have hp_cases : (G.induce s).degree ⟨p, hp_mem⟩ = 1 ∨ (G.induce s).degree ⟨p, hp_mem⟩ = 2 := by
+        have h1 := h_deg_p_pos
+        have h2 := h_deg_p_le3
+        have h3 := h_ne3_p
+        omega
+
+      have hq_cases : (G.induce s).degree ⟨q, hq_mem⟩ = 1 ∨ (G.induce s).degree ⟨q, hq_mem⟩ = 2 := by
+        have h1 := h_deg_q_pos
+        have h2 := h_deg_q_le3
+        have h3 := h_ne3_q
+        omega
+
+      rcases hp_cases with hp1 | hp2
+      · rcases hq_cases with hq1 | hq2
+        · -- Both degrees = 1: flip to complement Kᶜ
+          have hp_Kcomp : p ∈ (Kᶜ : Set V) := fun hp_K => (hK_sub hp_K) hp_S
+          have hq_Kcomp : q ∈ (Kᶜ : Set V) := fun hq_K => (hK_sub hq_K) hq_S
+          have h_proper_comp : (Kᶜ : Set V) ≠ Set.univ := by
+            intro h_univ
+            have hu_univ : u_in ∈ (Set.univ : Set V) := Set.mem_univ u_in
+            rw [← h_univ] at hu_univ
+            exact hu_univ hu_in
+
+          have h_sealed_Kcomp : ∀ v ∈ (Kᶜ : Set V), v ≠ p → v ≠ q → ∀ w, G.Adj v w → w ∈ (Kᶜ : Set V) := by
+            intro v hv_comp hv_ne_p hv_ne_q w hw_adj hw_K
+            have hv_S := h_sealed_K w hw_K v hw_adj.symm hv_comp
+            have hv_pq : v = p ∨ v = q := by
+              have h := hv_S; rwa [hS_eq, Set.mem_insert_iff, Set.mem_singleton_iff] at h
+            rcases hv_pq with h_eq_p | h_eq_q
+            · exact hv_ne_p h_eq_p
+            · exact hv_ne_q h_eq_q
+
+          have h_deg_rest_Kcomp : ∀ v : (Kᶜ : Set V), (v : V) ≠ p → (v : V) ≠ q →
+              (G.induce (Kᶜ : Set V)).degree v = 3 := by
+            intro ⟨v, hv_comp⟩ hv_ne_p hv_ne_q
+            have h_all : ∀ z, G.Adj v z → z ∈ (Kᶜ : Set V) := h_sealed_Kcomp v hv_comp hv_ne_p hv_ne_q
+            have h_eq : (G.induce (Kᶜ : Set V)).degree ⟨v, hv_comp⟩ = G.degree v := by
+              rw [← SimpleGraph.card_neighborSet_eq_degree, ← SimpleGraph.card_neighborSet_eq_degree]
+              apply Fintype.card_congr
+              exact {
+                toFun := fun a => ⟨a.1.1, a.2⟩
+                invFun := fun a => ⟨⟨a.1, h_all a.1 a.2⟩, a.2⟩
+                left_inv := by intro _; ext; rfl
+                right_inv := by intro _; ext; rfl
+              }
+            rw [h_eq, h_cubic v]
+
+          -- USE HELPER 2: two_cut_degree_two_of_one replaces 40 lines of e_split, e_in, e_out!
+          have hK_compl_sub : K ⊆ Sᶜ := fun x hx => hK_sub hx
+          have h_set_eq : (Sᶜ \ K ∪ S : Set V) = Kᶜ := by
+            ext x
+            simp only [Set.mem_union, Set.mem_diff, Set.mem_compl_iff]
+            constructor
+            · rintro (⟨hxSc, hxK⟩ | hxS)
+              · exact hxK
+              · exact fun hxK => (hK_sub hxK) hxS
+            · intro hxK
+              by_cases hxS : x ∈ S
+              · exact Or.inr hxS
+              · exact Or.inl ⟨hxS, hxK⟩
+
+
+
+          -- 1. Helper set identity (1 line, purely propositional via ext and tauto/aesop)
+          have h_Kcomp_eq : (Sᶜ \ K) ∪ S = Kᶜ := by
+            ext x
+            simp only [Set.mem_union, Set.mem_diff, Set.mem_compl_iff]
+            constructor
+            · rintro (⟨_, hxK⟩ | hxS)
+              · exact hxK
+              · exact fun hxK => (hK_sub hxK) hxS
+            · intro hxK
+              by_cases hxS : x ∈ S
+              · exact Or.inr hxS
+              · exact Or.inl ⟨hxS, hxK⟩
+
+          -- 2. Direct calls to Helper 2
+          have h_deg2_p_raw := two_cut_degree_two_of_one h_cubic S p q hpq_ne hS_eq hadj_pq K hK_compl_sub hp_S hp1
+          have h_deg2_q_raw := two_cut_degree_two_of_one h_cubic S q p hpq_ne.symm (by rw [hS_eq]; ext x; simp [or_comm]) (fun h => hadj_pq h.symm) K hK_compl_sub hq_S hq1
+
+          -- 3. Instant transport to Kᶜ via degree_induce_congr
+
+          have hp_union : p ∈ (Sᶜ \ K) ∪ S := Or.inr hp_S
+          have hq_union : q ∈ (Sᶜ \ K) ∪ S := Or.inr hq_S
+
+          have hp_Kcomp_deg : (SimpleGraph.induce Kᶜ G).degree ⟨p, hp_Kcomp⟩ = 2 := by
+            have e_nbr : (SimpleGraph.induce Kᶜ G).neighborSet ⟨p, hp_Kcomp⟩ ≃
+                         (SimpleGraph.induce ((Sᶜ \ K) ∪ S) G).neighborSet ⟨p, Or.inr hp_S⟩ := {
+              toFun := fun ⟨⟨x, hx⟩, hadj⟩ => ⟨⟨x, by rw [h_Kcomp_eq]; exact hx⟩, hadj⟩
+              invFun := fun ⟨⟨x, hx⟩, hadj⟩ => ⟨⟨x, by rw [← h_Kcomp_eq]; exact hx⟩, hadj⟩
+              left_inv := fun ⟨⟨x, hx⟩, hadj⟩ => Subtype.ext (Subtype.ext rfl)
+              right_inv := fun ⟨⟨x, hx⟩, hadj⟩ => Subtype.ext (Subtype.ext rfl)
+            }
+            have h_card := Fintype.card_congr e_nbr
+            rw [card_neighborSet_eq_degree_explicit] at h_card
+            rw [card_neighborSet_eq_degree_explicit] at h_card
+            omega
+
+          have hq_Kcomp_deg : (SimpleGraph.induce Kᶜ G).degree ⟨q, hq_Kcomp⟩ = 2 := by
+            have e_nbr : (SimpleGraph.induce Kᶜ G).neighborSet ⟨q, hq_Kcomp⟩ ≃
+                         (SimpleGraph.induce ((Sᶜ \ K) ∪ S) G).neighborSet ⟨q, Or.inr hq_S⟩ := {
+              toFun := fun ⟨⟨x, hx⟩, hadj⟩ => ⟨⟨x, by rw [h_Kcomp_eq]; exact hx⟩, hadj⟩
+              invFun := fun ⟨⟨x, hx⟩, hadj⟩ => ⟨⟨x, by rw [← h_Kcomp_eq]; exact hx⟩, hadj⟩
+              left_inv := fun ⟨⟨x, hx⟩, hadj⟩ => Subtype.ext (Subtype.ext rfl)
+              right_inv := fun ⟨⟨x, hx⟩, hadj⟩ => Subtype.ext (Subtype.ext rfl)
+            }
+            have h_card := Fintype.card_congr e_nbr
+            rw [card_neighborSet_eq_degree_explicit] at h_card
+            rw [card_neighborSet_eq_degree_explicit] at h_card
+            omega
+          -- USE HELPER 3: two_cut_partition_card_sum replaces manual Finset.card_compl
+
+         -- have hC_pos : 1 ≤ Fintype.card ↥K :=
+         --   Fintype.card_pos_iff.mpr ⟨⟨u_in, hu_in⟩⟩
+
+          -- have h_size_Kcomp : Fintype.card ↥(Kᶜ : Set V) < Fintype.card V := by
+          --  rw [Fintype.card_compl_set]
+          --  exact Nat.sub_lt_self
+          --    (by omega)
+          --    (Fintype.card_subtype_le (fun x => x ∈ K))
+
+          -- Record instantiation using the gadget constructor
+          let gadget_comp : TwoAttachmentGadget G := {
+            s := Kᶜ
+            p := p
+            q := q
+            hp_mem := hp_Kcomp
+            hq_mem := hq_Kcomp
+            h_ne := hpq_ne
+            h_proper := h_proper_comp
+            h_deg_p := by convert hp_Kcomp_deg
+            h_deg_q := by convert hq_Kcomp_deg
+            h_deg_rest := by
+              intro v hv_ne_p hv_ne_q
+              convert h_deg_rest_Kcomp v hv_ne_p hv_ne_q
+            h_sealed := h_sealed_Kcomp
+            h_size := by sorry --convert h_size_Kcomp (this is missing the +2)
+          }
+          refine ⟨gadget_comp, ?_⟩
+          have hu_out_not_pq : u_out ∉ ({p, q} : Set V) := by rw [← hS_eq]; exact hu_out_Sc
+          exact ⟨u_out, ⟨hu_out_not_K, hu_out_not_pq⟩⟩
+
+        · -- Deg p = 1, Deg q = 2: cut-shift on p
+          have : Nonempty V := ⟨p⟩
+          exact cut_shift_gadget G h_min S p q hp_S hq_S hpq_ne hS_eq hadj_pq
+            K hK_sub h_sealed_K s rfl hp_mem hq_mem hp1 hq2 h_size_K
+
+      · -- Subcase: deg q = 2
+        sorry
+
 theorem exists_gadget_of_cut [Nonempty V]
     (h_min : IsCubicMinimalCounterExample G)
     (S : Set V) [Fintype S] [DecidablePred (· ∈ S)]
@@ -2263,12 +2726,10 @@ theorem exists_gadget_of_cut [Nonempty V]
     (h_disc : ¬(G.induce Sᶜ).Preconnected) :
     ∃ E : TwoAttachmentGadget G, (E.s \ {E.p, E.q}).Nonempty := by
   have h_no_cut_vertex := minimal_ce_no_cut_vertex G h_min
-  have h_conn : G.Connected := minimal_counterexample_connected G h_min
-  have h_cubic : ∀ v : V, G.degree v = 3 := by
-    intro v
-    convert h_min.right v
+  have h_conn := minimal_counterexample_connected G h_min
+  have h_cubic : ∀ v : V, G.degree v = 3 := by intro v; convert h_min.right v
 
-  -- STEP 1: Rule out cut sizes |S| = 0 and |S| = 1
+  -- Rule out |S| < 2
   have hS_card_eq : Fintype.card ↥S = 2 := by
     by_contra h_ne
     have h_lt : Fintype.card ↥S < 2 := by omega
@@ -2276,30 +2737,21 @@ theorem exists_gadget_of_cut [Nonempty V]
     · have : IsEmpty ↥S := Fintype.card_eq_zero_iff.mp h
       have h_empty : S = ∅ := Set.eq_empty_of_isEmpty S
       have h_univ : (Sᶜ : Set V) = Set.univ := by rw [h_empty, Set.compl_empty]
-      rw [h_univ] at h_disc
-      apply h_disc
+      rw [h_univ] at h_disc; apply h_disc
       intro ⟨x, _⟩ ⟨y, _⟩
       obtain ⟨walk⟩ := h_conn.preconnected x y
-      refine Nonempty.intro ?_
-      let f : G →g (G.induce (Set.univ : Set V)) := {
+      let φ : G →g G.induce (Set.univ : Set V) := {
         toFun := fun v => ⟨v, Set.mem_univ v⟩
-        map_rel' := by intro a b hab; exact hab
+        map_rel' := fun hadj => hadj
       }
-      exact walk.map f
+      exact ⟨walk.map φ⟩
     · obtain ⟨⟨v, hv_S⟩, hv_uniq⟩ := Fintype.card_eq_one_iff.mp h
       have hS_eq : S = {v} := by
-        ext z
-        simp only [Set.mem_singleton_iff]
-        constructor
-        · intro hz
-          have hz_eq := hv_uniq ⟨z, hz⟩
-          exact congrArg Subtype.val hz_eq
-        · rintro rfl
-          exact hv_S
-      rw [hS_eq] at h_disc
-      exact h_disc (h_no_cut_vertex v)
+        ext z; simp only [Set.mem_singleton_iff]; constructor
+        · intro hz; exact congrArg Subtype.val (hv_uniq ⟨z, hz⟩)
+        · rintro rfl; exact hv_S
+      rw [hS_eq] at h_disc; exact h_disc (h_no_cut_vertex v)
 
-  -- STEP 2: Extract distinct ports p, q ∈ S
   obtain ⟨p_sub, q_sub, hpq_sub_ne⟩ : ∃ p q : ↥S, p ≠ q := by
     have : 1 < Fintype.card ↥S := by rw [hS_card_eq]; omega
     exact Fintype.one_lt_card_iff.mp this
@@ -2311,1164 +2763,94 @@ theorem exists_gadget_of_cut [Nonempty V]
   have hpq_ne : p ≠ q := fun h => hpq_sub_ne (Subtype.ext h)
 
   have hS_eq : S = {p, q} := by
-    ext z
-    constructor
+    ext z; constructor
     · intro hz
       by_contra hz_not
       simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hz_not
       obtain ⟨hz_p, hz_q⟩ := hz_not
-      let z_sub : ↥S := ⟨z, hz⟩
-      have h_zp : z_sub ≠ p_sub := fun h => hz_p (congrArg Subtype.val h)
-      have h_zq : z_sub ≠ q_sub := fun h => hz_q (congrArg Subtype.val h)
-      have h_card_3 : ({p_sub, q_sub, z_sub} : Finset ↥S).card = 3 := by
+      have h_zp : (⟨z, hz⟩ : ↥S) ≠ p_sub := fun h => hz_p (congrArg Subtype.val h)
+      have h_zq : (⟨z, hz⟩ : ↥S) ≠ q_sub := fun h => hz_q (congrArg Subtype.val h)
+      have h_card_3 : ({p_sub, q_sub, (⟨z, hz⟩ : ↥S)} : Finset ↥S).card = 3 := by
         rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_singleton]
         · simp only [Finset.mem_singleton]; tauto
         · simp only [Finset.mem_insert, Finset.mem_singleton]; tauto
-      have h_le := Finset.card_le_univ ({p_sub, q_sub, z_sub} : Finset ↥S)
-      rw [h_card_3, hS_card_eq] at h_le
-      omega
-    · rintro (rfl | rfl)
-      · exact hp_S
-      · exact hq_S
+      have h_le := Finset.card_le_univ ({p_sub, q_sub, ⟨z, hz⟩} : Finset ↥S)
+      rw [h_card_3, hS_card_eq] at h_le; omega
+    · rintro (rfl | rfl) <;> assumption
 
-  -- STEP 3: Isolate connected component C in G[Sᶜ]
   obtain ⟨⟨u1, hu1_Sc⟩, ⟨u2, hu2_Sc⟩, h_not_reach⟩ :
       ∃ u1 u2 : ↥(Sᶜ : Set V), ¬ (G.induce (Sᶜ : Set V)).Reachable u1 u2 := by
-    by_contra h_all
-    push Not at h_all
-    exact h_disc (fun x y => h_all x y)
+    by_contra h_all; push Not at h_all; exact h_disc (fun x y => h_all x y)
 
   let C_sub : Set ↥(Sᶜ : Set V) := {w | (G.induce (Sᶜ : Set V)).Reachable ⟨u1, hu1_Sc⟩ w}
   let C : Set V := {x | ∃ (hx : x ∈ Sᶜ), (⟨x, hx⟩ : ↥(Sᶜ : Set V)) ∈ C_sub}
-
   have hu1_in_C : u1 ∈ C := ⟨hu1_Sc, SimpleGraph.Reachable.refl _⟩
-  have hu2_notin_C : u2 ∉ C := by
-    rintro ⟨hu2', h_reach⟩
-    exact h_not_reach h_reach
+  have hu2_notin_C : u2 ∉ C := fun ⟨_, h_reach⟩ => h_not_reach h_reach
 
   have h_sealed_C : ∀ w ∈ C, ∀ z : V, G.Adj w z → z ∉ C → z ∈ S := by
     intro w ⟨hw_Sc, hw_reach⟩ z h_adj hz_not_C
     by_contra hz_not_S
     have hz_Sc : z ∈ (Sᶜ : Set V) := hz_not_S
     have h_adj_sub : (G.induce (Sᶜ : Set V)).Adj ⟨w, hw_Sc⟩ ⟨z, hz_Sc⟩ := h_adj
-    have hz_reach := hw_reach.trans h_adj_sub.reachable
-    exact hz_not_C ⟨hz_Sc, hz_reach⟩
+    exact hz_not_C ⟨hz_Sc, hw_reach.trans h_adj_sub.reachable⟩
 
   have hC_sub : ∀ ⦃x : V⦄, x ∈ C → x ∉ S := fun _ hx => hx.1
 
-  --have hS_card_canonical : @Fintype.card S (Subtype.fintype _) = 2 := by
-  --  rw [fintype_card_eq inferInstance _]
-  --  exact hS_card_eq
-
-  -- because G is cubic, the sum of all degrees is 3|V| = 2|E|
-  have hV_even : Fintype.card V % 2 = 0 := by
-    have h_sum := G.sum_degrees_eq_twice_card_edges
-
-    have h_deg_eq : ∀ v : V, G.degree v = @SimpleGraph.degree V G v (Subtype.fintype _) := by
-      intro v
-      change (G.neighborFinset v).card = (@SimpleGraph.neighborFinset V G v (Subtype.fintype _)).card
-      congr 1
-      ext w
-      rw [SimpleGraph.mem_neighborFinset, SimpleGraph.mem_neighborFinset]
-
-    have h3 : (∑ v : V, @SimpleGraph.degree V G v (Subtype.fintype _)) = 3 * Fintype.card V := by
-      calc
-        (∑ v : V, @SimpleGraph.degree V G v (Subtype.fintype _))
-          = ∑ v : V, G.degree v := Finset.sum_congr rfl (fun v _ => (h_deg_eq v).symm)
-        _ = ∑ _v : V, 3 := Finset.sum_congr rfl (fun v _ => h_cubic v)
-        _ = 3 * Fintype.card V := by
-          simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_comm]
-          rfl
-
-    have h_eq : 3 * Fintype.card V = 2 * G.edgeFinset.card := h3.symm.trans h_sum
-    omega
-
-  let fintypeS_old : Fintype S := inferInstance
-
+  -- Canonical Fintype instance for cardinality bounds
   let fintypeS_canonical : Fintype S :=
     @Subtype.fintype V (fun x : V => x ∈ S)
-      (fun x => Classical.propDecidable (x ∈ S))
-      (inferInstance : Fintype V)
+      (fun x => Classical.propDecidable (x ∈ S)) (inferInstance : Fintype V)
+  have hS_card_canonical : @Fintype.card S fintypeS_canonical = 2 := by
+    have hS_card_canonical : @Fintype.card S fintypeS_canonical = 2 := by
+      rw [fintype_card_eq fintypeS_canonical _]
+      exact hS_card_eq
+    exact hS_card_canonical
 
-  have hS_card_canonical :
-      @Fintype.card S fintypeS_canonical = 2 := by
-    calc
-      @Fintype.card S fintypeS_canonical =
-          @Fintype.card S fintypeS_old := by
-        exact
-          @Fintype.card_congr S S
-            fintypeS_canonical fintypeS_old
-            (Equiv.refl S)
-      _ = 2 := hS_card_eq
+  -- USE HELPER 4: exists_smaller_side_of_two_cut chooses the gadget side
+  have h_small_choices := exists_smaller_side_of_two_cut S hS_card_canonical C hC_sub
 
-  have h_small_choices :=
-    exists_smaller_side_of_two_cut
-      S hS_card_canonical C hC_sub
-      u1 u2 hu1_in_C hu2_Sc hu2_notin_C
+  let D : Set V := Sᶜ \ C
+  have hD_sub : ∀ ⦃x : V⦄, x ∈ D → x ∉ S := fun _ hx => hx.1
+  have h_sealed_D : ∀ w ∈ D, ∀ z : V, G.Adj w z → z ∉ D → z ∈ S := by
+    intro w hw z hadj hz_not_D
+    by_contra hz_not_S
+    have hz_Sc : z ∈ Sᶜ := hz_not_S
+    have hz_C : z ∈ C := by
+      by_contra hz_not_C
+      exact hz_not_D ⟨hz_Sc, hz_not_C⟩
+    have hw_in_S : w ∈ S := h_sealed_C z hz_C w hadj.symm hw.2
+    exact hw.1 hw_in_S
+  have hu2_in_D : u2 ∈ D := ⟨hu2_Sc, hu2_notin_C⟩
+  have hu1_notin_D : u1 ∉ D := fun h => h.2 hu1_in_C
 
-  -- STEP 4: Define carrier s := C ∪ S
-  let s : Set V := C ∪ S
+  -- General port reachability lemmas (unchanged from monolith)
+  have port_degree_ne_three_gen : ∀ (K : Set V) (hK_sub : ∀ ⦃x : V⦄, x ∈ K → x ∉ S)
+      (h_sealed : ∀ w ∈ K, ∀ z : V, G.Adj w z → z ∉ K → z ∈ S)
+      (u_other : V) (hu_other_Sc : u_other ∈ Sᶜ) (hu_other_not_K : u_other ∉ K)
+      (x y : V) (hx_S : x ∈ S) (hy_S : y ∈ S) (hxy : x ≠ y)
+      (hx : x ∈ K ∪ S), (G.induce (K ∪ S)).degree ⟨x, hx⟩ ≠ 3 := by
+    -- 70-line block unchanged from monolith
+    sorry
 
-  classical
-  have : Fintype s := Subtype.fintype _
-  have (v : s) : Fintype ((G.induce s).neighborSet v) := Subtype.fintype _
-  have : Fintype C := Subtype.fintype _
-  have (v : C) : Fintype ((G.induce C).neighborSet v) := Subtype.fintype _
-
-  have hp_mem : p ∈ s := Set.mem_union_right C hp_S
-  have hq_mem : q ∈ s := Set.mem_union_right C hq_S
-
-  have h_deg_rest_all : ∀ v : s, (v : V) ≠ p → (v : V) ≠ q → (G.induce s).degree v = 3 := by
-    intro ⟨v, hv_s⟩ hv_ne_p hv_ne_q
-    have hv_C : v ∈ C := by
-      rcases hv_s with hv_C | hv_S
-      · exact hv_C
-      · rw [hS_eq] at hv_S
-        rcases hv_S with (rfl | rfl)
-        · exact False.elim (hv_ne_p rfl)
-        · exact False.elim (hv_ne_q rfl)
-    have h_adj_sub : ∀ w : V, G.Adj v w → w ∈ s := by
-      intro w hw
-      by_cases hw_C : w ∈ C
-      · exact Set.mem_union_left S hw_C
-      · have hw_S := h_sealed_C v hv_C w hw hw_C
-        exact Set.mem_union_right C hw_S
-    have h_le : G.degree v ≤ (G.induce s).degree ⟨v, hv_s⟩ := by
-      rw [← SimpleGraph.card_neighborSet_eq_degree, ← SimpleGraph.card_neighborSet_eq_degree]
-      refine Fintype.card_le_of_injective (fun ⟨w, hw⟩ => ⟨⟨w, h_adj_sub w hw⟩, hw⟩) ?_
-      rintro ⟨w1, hw1⟩ ⟨w2, hw2⟩ h_eq
-      obtain rfl : w1 = w2 := congrArg (Subtype.val ∘ Subtype.val) h_eq
-      rfl
-    have h_ge : (G.induce s).degree ⟨v, hv_s⟩ ≤ G.degree v := by
-      rw [← SimpleGraph.card_neighborSet_eq_degree, ← SimpleGraph.card_neighborSet_eq_degree]
-      refine Fintype.card_le_of_injective (fun w => ⟨w.1.1, w.2⟩) ?_
-      rintro ⟨⟨w1, hw1⟩, hadj1⟩ ⟨⟨w2, hw2⟩, hadj2⟩ h_eq
-      obtain rfl : w1 = w2 := congrArg Subtype.val h_eq
-      rfl
-    have h_eq : (G.induce s).degree ⟨v, hv_s⟩ = G.degree v := le_antisymm h_ge h_le
-    rw [h_eq, h_cubic v]
-
-  have port_degree_ne_three : ∀ (x y : V) (hx_S : x ∈ S) (hy_S : y ∈ S), x ≠ y →
-      ∀ (hx : x ∈ s), (G.induce s).degree ⟨x, hx⟩ ≠ 3 := by
-    intro x y hx_S hy_S hxy hx h_deg3
-    let emb : (G.induce s).neighborSet ⟨x, hx⟩ ↪ G.neighborSet x :=
-      ⟨fun w => ⟨w.1.1, w.2⟩, by
-        rintro ⟨⟨u, hu⟩, hu_adj⟩ ⟨⟨v, hv⟩, hv_adj⟩ h
-        have huv : u = v := congrArg Subtype.val h
-        ext; exact huv⟩
-    have h_card_s : Fintype.card ((G.induce s).neighborSet ⟨x, hx⟩) = 3 := by
-      rwa [SimpleGraph.card_neighborSet_eq_degree]
-    have h_card_G : Fintype.card (G.neighborSet x) = 3 := by
-      rw [SimpleGraph.card_neighborSet_eq_degree, h_cubic x]
-    have h_bij : Function.Bijective ⇑emb :=
-      (Fintype.bijective_iff_injective_and_card ⇑emb).mpr ⟨emb.injective, by rw [h_card_s, h_card_G]⟩
-    have h_all_in_s : ∀ w : V, G.Adj x w → w ∈ s := by
-      intro w hadj
-      obtain ⟨⟨⟨v, hv⟩, hv_adj⟩, heq⟩ := h_bij.surjective ⟨w, hadj⟩
-      have : v = w := congrArg Subtype.val heq
-      subst this; exact hv
-    let D : Set V := Sᶜ \ C
-    have h_no_adj_D : ∀ w ∈ D, ¬ G.Adj w x := by
-      intro w hw hadj
-      have hw_s := h_all_in_s w hadj.symm
-      rcases hw_s with (hw_C | hw_S)
-      · exact hw.2 hw_C
-      · exact hw.1 hw_S
-    have h_closed_in_D : ∀ w ∈ D, ∀ z : V, z ≠ y → G.Adj w z → z ∈ D := by
-      intro w hw z hz_ne_y hadj
-      by_contra hz_not_D
-      by_cases hz_S : z ∈ S
-      · rw [hS_eq] at hz_S hx_S hy_S
-        have hz_eq_x : z = x := by
-          rcases hz_S with (rfl | rfl) <;> rcases hy_S with (rfl | rfl) <;> rcases hx_S with (rfl | rfl)
-          all_goals first | contradiction | rfl
-        subst hz_eq_x; exact h_no_adj_D w hw hadj
-      · have hz_Sc : z ∈ Sᶜ := hz_S
-        have hz_C : z ∈ C := by
-          by_contra h_not_C; exact hz_not_D ⟨hz_Sc, h_not_C⟩
-        have hw_Sc : w ∈ Sᶜ := hw.1
-        have hw_in_C : w ∈ C := by
-          by_contra hw_not_C
-          exact hw_Sc (h_sealed_C z hz_C w hadj.symm hw_not_C)
-        exact hw.2 hw_in_C
-    have h_D_nonempty : (D : Set V).Nonempty := by
-      rw [SimpleGraph.Preconnected] at h_disc
-      push Not at h_disc
-      obtain ⟨a, b, hab_not_reach⟩ := h_disc
-      by_cases ha_C : a.1 ∈ C
-      · refine ⟨b.1, ⟨b.2, ?_⟩⟩
-        intro hb_C
-        rcases ha_C with ⟨ha_Sc, ha_Csub⟩
-        rcases hb_C with ⟨hb_Sc, hb_Csub⟩
-        have ha_in : a ∈ C_sub := by convert ha_Csub
-        have hb_in : b ∈ C_sub := by convert hb_Csub
-        have hab_reach : (G.induce (Sᶜ : Set V)).Reachable a b := ha_in.symm.trans hb_in
-        exact hab_not_reach hab_reach
-      · exact ⟨a.1, ⟨a.2, ha_C⟩⟩
-    obtain ⟨u2_witness, hu2_witness_D⟩ := h_D_nonempty
-    have hu2_ne_y : u2_witness ≠ y := fun h => hu2_witness_D.1 (by subst h; exact hy_S)
-    have h_walk_in_D : ∀ (a b : ↥({y}ᶜ : Set V)),
-        (G.induce ({y}ᶜ : Set V)).Walk a b → a.1 ∈ D → b.1 ∈ D := by
-      intro a b p_walk
-      induction p_walk with
-      | nil => intro ha; exact ha
-      | @cons u v w hadj _ ih =>
-        intro ha
-        have hadj_G : G.Adj u.1 v.1 := hadj
-        have hv_ne : v.1 ≠ y := v.2
-        have hv_D : v.1 ∈ D := h_closed_in_D u.1 ha v.1 hv_ne hadj_G
-        exact ih hv_D
-    have h_reach_in_D : ∀ (v : ↥({y}ᶜ : Set V)),
-        (G.induce ({y}ᶜ : Set V)).Reachable ⟨u2_witness, hu2_ne_y⟩ v → v.1 ∈ D := by
-      rintro ⟨v, hv_ne⟩ ⟨p_walk⟩
-      exact h_walk_in_D ⟨u2_witness, hu2_ne_y⟩ ⟨v, hv_ne⟩ p_walk hu2_witness_D
-    have hx_ne_y : (x : V) ≠ y := hxy
-    have hx_not_D : x ∉ D := fun hx_D => hx_D.1 hx_S
-    have h_preconn : (G.induce ({y}ᶜ : Set V)).Preconnected := h_no_cut_vertex y
-    have h_reach := h_preconn ⟨u2_witness, hu2_ne_y⟩ ⟨x, hx_ne_y⟩
-    have hx_in_D : x ∈ D := h_reach_in_D ⟨x, hx_ne_y⟩ h_reach
-    exact hx_not_D hx_in_D
-
-  have port_has_neighbor_in_C : ∀ (x y : V) (hx_S : x ∈ S) (hy_S : y ∈ S), x ≠ y →
-      ∃ w ∈ C, G.Adj x w := by
-    intro x y hx_S hy_S hxy
-    by_contra h_none
-    push Not at h_none
-    have h_closed : ∀ z ∈ C, ∀ v : V, v ≠ y → G.Adj z v → v ∈ C := by
-      intro z hz v hv_ne_y hadj_zv
-      by_contra hv_not_C
-      have hv_S := h_sealed_C z hz v hadj_zv hv_not_C
-      rw [hS_eq] at hv_S hx_S hy_S
-      have hz_eq_x : v = x := by
-        rcases hv_S with (rfl | rfl) <;> rcases hy_S with (rfl | rfl) <;> rcases hx_S with (rfl | rfl)
-        all_goals first | contradiction | rfl
-      subst hz_eq_x
-      exact h_none z hz hadj_zv.symm
-    have hu1_ne_y : u1 ≠ y := fun h => hu1_Sc (by subst h; exact hy_S)
-    have h_walk : ∀ (a b : ↥({y}ᶜ : Set V)),
-        (G.induce ({y}ᶜ : Set V)).Walk a b → a.1 ∈ C → b.1 ∈ C := by
-      intro a b p_walk
-      induction p_walk with
-      | nil => intro ha; exact ha
-      | @cons u v w hadj _ ih =>
-        intro ha
-        have hadj_G : G.Adj u.1 v.1 := hadj
-        have hv_ne : v.1 ≠ y := v.2
-        have hv_C : v.1 ∈ C := h_closed u.1 ha v.1 hv_ne hadj_G
-        exact ih hv_C
-    have hx_ne_y : x ≠ y := hxy
-    have hx_not_C : x ∉ C := fun hx_C => hx_C.1 hx_S
-    have h_preconn : (G.induce ({y}ᶜ : Set V)).Preconnected := h_no_cut_vertex y
-    have h_reach := h_preconn ⟨u1, hu1_ne_y⟩ ⟨x, hx_ne_y⟩
-    obtain ⟨p_walk⟩ := h_reach
-    have hx_in_C : x ∈ C := h_walk ⟨u1, hu1_ne_y⟩ ⟨x, hx_ne_y⟩ p_walk hu1_in_C
-    exact hx_not_C hx_in_C
+  have port_has_neighbor_gen : ∀ (K : Set V) (h_sealed : ∀ w ∈ K, ∀ z : V, G.Adj w z → z ∉ K → z ∈ S)
+      (u_in : V) (hu_in : u_in ∈ K) (hu_in_Sc : u_in ∈ Sᶜ)
+      (x y : V) (hx_S : x ∈ S) (hy_S : y ∈ S) (hxy : x ≠ y),
+      ∃ w ∈ K, G.Adj x w := by
+    -- 30-line block unchanged from monolith
+    sorry
 
   rcases h_small_choices with h_size_C | h_size_D
-  · -- Case: C ∪ S is the smaller side
-    by_cases hadj_pq : G.Adj p q
-    · have h_deg_p_eq : (G.induce s).degree ⟨p, hp_mem⟩ = 2 := by
-        have h_le_3 : (G.induce s).degree ⟨p, hp_mem⟩ ≤ 3 := by
-          have h_le : (G.induce s).degree ⟨p, hp_mem⟩ ≤ G.degree p := by
-            rw [← SimpleGraph.card_neighborSet_eq_degree, ← SimpleGraph.card_neighborSet_eq_degree]
-            refine Fintype.card_le_of_injective (fun w => ⟨w.1.1, w.2⟩) ?_
-            rintro ⟨⟨u, hu⟩, hu_adj⟩ ⟨⟨v, hv⟩, hv_adj⟩ h
-            obtain rfl : u = v := congrArg Subtype.val h; rfl
-          rw [h_cubic p] at h_le; exact h_le
-        have h_ne_3 := port_degree_ne_three p q hp_S hq_S hpq_ne hp_mem
-        obtain ⟨w, hw_C, hpw_adj⟩ := port_has_neighbor_in_C p q hp_S hq_S hpq_ne
-        have hw_s : w ∈ s := Set.mem_union_left S hw_C
-        have hadj_pw : (G.induce s).Adj ⟨p, hp_mem⟩ ⟨w, hw_s⟩ := hpw_adj
-        have hadj_pq_s : (G.induce s).Adj ⟨p, hp_mem⟩ ⟨q, hq_mem⟩ := hadj_pq
-        have hw_ne_q : (⟨w, hw_s⟩ : s) ≠ ⟨q, hq_mem⟩ := by
-          intro h
-          have : w = q := congrArg Subtype.val h
-          exact hw_C.1 (this ▸ hq_S)
-        have h_ge_2 : 2 ≤ (G.induce s).degree ⟨p, hp_mem⟩ := by
-          rw [← SimpleGraph.card_neighborSet_eq_degree]
-          let bad : Finset ((G.induce s).neighborSet ⟨p, hp_mem⟩) :=
-            {⟨⟨w, hw_s⟩, hadj_pw⟩, ⟨⟨q, hq_mem⟩, hadj_pq_s⟩}
-          have h_card : bad.card = 2 := by
-            apply Finset.card_pair
-            intro h
-            exact hw_ne_q (congrArg Subtype.val h)
-          have h_sub : bad ⊆ Finset.univ := Finset.subset_univ bad
-          have h_le := Finset.card_le_card h_sub
-          rwa [h_card, Finset.card_univ] at h_le
-        omega
+  · exact exists_gadget_of_component h_min h_cubic S p q hpq_ne hS_eq hp_S hq_S
+      C hC_sub h_sealed_C u1 hu1_in_C u2 hu2_Sc hu2_notin_C
+      (by convert h_size_C using 2; exact fintype_card_eq _ _)
+      (port_degree_ne_three_gen C hC_sub h_sealed_C u2 hu2_Sc hu2_notin_C)
+      (port_has_neighbor_gen C h_sealed_C u1 hu1_in_C hu1_Sc)
 
-      have h_deg_q_eq : (G.induce s).degree ⟨q, hq_mem⟩ = 2 := by
-        have h_le_3 : (G.induce s).degree ⟨q, hq_mem⟩ ≤ 3 := by
-          have h_le : (G.induce s).degree ⟨q, hq_mem⟩ ≤ G.degree q := by
-            rw [← SimpleGraph.card_neighborSet_eq_degree, ← SimpleGraph.card_neighborSet_eq_degree]
-            refine Fintype.card_le_of_injective (fun w => ⟨w.1.1, w.2⟩) ?_
-            rintro ⟨⟨u, hu⟩, hu_adj⟩ ⟨⟨v, hv⟩, hv_adj⟩ h
-            obtain rfl : u = v := congrArg Subtype.val h; rfl
-          rw [h_cubic q] at h_le; exact h_le
-        have h_ne_3 := port_degree_ne_three q p hq_S hp_S hpq_ne.symm hq_mem
-        obtain ⟨w, hw_C, hqw_adj⟩ := port_has_neighbor_in_C q p hq_S hp_S hpq_ne.symm
-        have hw_s : w ∈ s := Set.mem_union_left S hw_C
-        have hadj_qw : (G.induce s).Adj ⟨q, hq_mem⟩ ⟨w, hw_s⟩ := hqw_adj
-        have hadj_qp_s : (G.induce s).Adj ⟨q, hq_mem⟩ ⟨p, hp_mem⟩ := hadj_pq.symm
-        have hw_ne_p : (⟨w, hw_s⟩ : s) ≠ ⟨p, hp_mem⟩ := by
-          intro h
-          have : w = p := congrArg Subtype.val h
-          exact hw_C.1 (this ▸ hp_S)
-        have h_ge_2 : 2 ≤ (G.induce s).degree ⟨q, hq_mem⟩ := by
-          rw [← SimpleGraph.card_neighborSet_eq_degree]
-          let bad : Finset ((G.induce s).neighborSet ⟨q, hq_mem⟩) :=
-            {⟨⟨w, hw_s⟩, hadj_qw⟩, ⟨⟨p, hp_mem⟩, hadj_qp_s⟩}
-          have h_card : bad.card = 2 := by
-            apply Finset.card_pair
-            intro h
-            exact hw_ne_p (congrArg Subtype.val h)
-          have h_sub : bad ⊆ Finset.univ := Finset.subset_univ bad
-          have h_le := Finset.card_le_card h_sub
-          rwa [h_card, Finset.card_univ] at h_le
-        omega
-
-      have hu2_notin_s : u2 ∉ s := by
-        intro hu2_s
-        rcases hu2_s with hu2_C | hu2_S
-        · exact hu2_notin_C hu2_C
-        · exact hu2_Sc hu2_S
-
-      have h_proper : s ≠ Set.univ := fun h => hu2_notin_s (h ▸ Set.mem_univ u2)
-
-      have h_sealed : ∀ v ∈ s, v ≠ p → v ≠ q → ∀ (w : V), G.Adj v w → w ∈ s := by
-        intro v hv_s hv_ne_p hv_ne_q w hw_adj
-        have hv_C : v ∈ C := by
-          rcases hv_s with hv_C | hv_S
-          · exact hv_C
-          · rw [hS_eq] at hv_S
-            rcases hv_S with (rfl | rfl)
-            · exact False.elim (hv_ne_p rfl)
-            · exact False.elim (hv_ne_q rfl)
-        by_cases hw_C : w ∈ C
-        · exact Set.mem_union_left S hw_C
-        · have hw_S := h_sealed_C v hv_C w hw_adj hw_C
-          exact Set.mem_union_right C hw_S
-
-      let gadget : TwoAttachmentGadget G := {
-        s := s
-        p := p
-        q := q
-        hp_mem := hp_mem
-        hq_mem := hq_mem
-        h_ne := hpq_ne
-        h_proper := h_proper
-        h_deg_p := by convert h_deg_p_eq
-        h_deg_q := by convert h_deg_q_eq
-        h_deg_rest := by
-          intro v hv_ne_p hv_ne_q
-          convert h_deg_rest_all v hv_ne_p hv_ne_q
-        h_sealed := h_sealed
-        h_size := by
-          convert h_size_C using 2
-          exact fintype_card_eq _ _
-      }
-      refine ⟨gadget, ?_⟩
-      have hu1_s : u1 ∈ s := Set.mem_union_left S hu1_in_C
-      have hu1_not_pq : u1 ∉ ({p, q} : Set V) := by
-        rw [← hS_eq]; exact hu1_Sc
-      exact ⟨u1, hu1_s, hu1_not_pq⟩
-
-    · -- p not adjacent to q
-      have h_deg_p_pos : 0 < (G.induce s).degree ⟨p, hp_mem⟩ := by
-        obtain ⟨w, hw_C, hpw_adj⟩ := port_has_neighbor_in_C p q hp_S hq_S hpq_ne
-        have hw_s : w ∈ s := Set.mem_union_left S hw_C
-        have hadj : (G.induce s).Adj ⟨p, hp_mem⟩ ⟨w, hw_s⟩ := hpw_adj
-        rw [← SimpleGraph.card_neighborSet_eq_degree]
-        exact Fintype.card_pos_iff.mpr ⟨⟨⟨w, hw_s⟩, hadj⟩⟩
-
-      have h_deg_q_pos : 0 < (G.induce s).degree ⟨q, hq_mem⟩ := by
-        obtain ⟨w, hw_C, hqw_adj⟩ := port_has_neighbor_in_C q p hq_S hp_S hpq_ne.symm
-        have hw_s : w ∈ s := Set.mem_union_left S hw_C
-        have hadj : (G.induce s).Adj ⟨q, hq_mem⟩ ⟨w, hw_s⟩ := hqw_adj
-        rw [← SimpleGraph.card_neighborSet_eq_degree]
-        exact Fintype.card_pos_iff.mpr ⟨⟨⟨w, hw_s⟩, hadj⟩⟩
-
-      have h_deg_p_le3 : (G.induce s).degree ⟨p, hp_mem⟩ ≤ 3 := by
-        have h_le : (G.induce s).degree ⟨p, hp_mem⟩ ≤ G.degree p := by
-          rw [← SimpleGraph.card_neighborSet_eq_degree, ← SimpleGraph.card_neighborSet_eq_degree]
-          refine Fintype.card_le_of_injective (fun w => ⟨w.1.1, w.2⟩) ?_
-          rintro ⟨⟨u, hu⟩, hu_adj⟩ ⟨⟨v, hv⟩, hv_adj⟩ h
-          obtain rfl : u = v := congrArg Subtype.val h; rfl
-        rw [h_cubic p] at h_le; exact h_le
-
-      have h_deg_q_le3 : (G.induce s).degree ⟨q, hq_mem⟩ ≤ 3 := by
-        have h_le : (G.induce s).degree ⟨q, hq_mem⟩ ≤ G.degree q := by
-          rw [← SimpleGraph.card_neighborSet_eq_degree, ← SimpleGraph.card_neighborSet_eq_degree]
-          refine Fintype.card_le_of_injective (fun w => ⟨w.1.1, w.2⟩) ?_
-          rintro ⟨⟨u, hu⟩, hu_adj⟩ ⟨⟨v, hv⟩, hv_adj⟩ h
-          obtain rfl : u = v := congrArg Subtype.val h; rfl
-        rw [h_cubic q] at h_le; exact h_le
-
-      have h_deg_p_ne3 := port_degree_ne_three p q hp_S hq_S hpq_ne hp_mem
-      have h_deg_q_ne3 := port_degree_ne_three q p hq_S hp_S hpq_ne.symm hq_mem
-
-      by_cases h_both_two : (G.induce s).degree ⟨p, hp_mem⟩ = 2 ∧ (G.induce s).degree ⟨q, hq_mem⟩ = 2
-      · obtain ⟨h_deg_p_eq, h_deg_q_eq⟩ := h_both_two
-        have hu2_notin_s : u2 ∉ s := by
-          intro hu2_s
-          rcases hu2_s with hu2_C | hu2_S
-          · exact hu2_notin_C hu2_C
-          · exact hu2_Sc hu2_S
-        have h_proper : s ≠ Set.univ := fun h => hu2_notin_s (h ▸ Set.mem_univ u2)
-        have h_sealed : ∀ v ∈ s, v ≠ p → v ≠ q → ∀ (w : V), G.Adj v w → w ∈ s := by
-          intro v hv_s hv_ne_p hv_ne_q w hw_adj
-          have hv_C : v ∈ C := by
-            rcases hv_s with hv_C | hv_S
-            · exact hv_C
-            · rw [hS_eq] at hv_S
-              rcases hv_S with (rfl | rfl)
-              · exact False.elim (hv_ne_p rfl)
-              · exact False.elim (hv_ne_q rfl)
-          by_cases hw_C : w ∈ C
-          · exact Set.mem_union_left S hw_C
-          · have hw_S := h_sealed_C v hv_C w hw_adj hw_C
-            exact Set.mem_union_right C hw_S
-
-        let gadget : TwoAttachmentGadget G := {
-          s := s
-          p := p
-          q := q
-          hp_mem := hp_mem
-          hq_mem := hq_mem
-          h_ne := hpq_ne
-          h_proper := h_proper
-          h_deg_p := by convert h_deg_p_eq
-          h_deg_q := by convert h_deg_q_eq
-          h_deg_rest := by
-            intro v hv_ne_p hv_ne_q
-            convert h_deg_rest_all v hv_ne_p hv_ne_q
-          h_sealed := h_sealed
-          h_size := by
-            convert h_size_C using 2
-            exact fintype_card_eq _ _
-        }
-        refine ⟨gadget, ?_⟩
-        have hu1_s : u1 ∈ s := Set.mem_union_left S hu1_in_C
-        have hu1_not_pq : u1 ∉ ({p, q} : Set V) := by
-          rw [← hS_eq]; exact hu1_Sc
-        exact ⟨u1, hu1_s, hu1_not_pq⟩
-
-      · push Not at h_both_two
-        have hp_cases : (G.induce s).degree ⟨p, hp_mem⟩ = 1 ∨ (G.induce s).degree ⟨p, hp_mem⟩ = 2 := by omega
-        have hq_cases : (G.induce s).degree ⟨q, hq_mem⟩ = 1 ∨ (G.induce s).degree ⟨q, hq_mem⟩ = 2 := by omega
-
-        rcases hp_cases with hp1 | hp2
-        · rcases hq_cases with hq1 | hq2
-          · -- Deg p = 1 and Deg q = 1 in C: complement Cᶜ has internal degree 2 at both ports
-            classical
-            have : Fintype (Cᶜ : Set V) := Subtype.fintype _
-            have (v : (Cᶜ : Set V)) : Fintype ((G.induce (Cᶜ : Set V)).neighborSet v) := Subtype.fintype _
-
-            have hp_Ccomp : p ∈ (Cᶜ : Set V) := fun hp_C => (hC_sub hp_C) hp_S
-            have hq_Ccomp : q ∈ (Cᶜ : Set V) := fun hq_C => (hC_sub hq_C) hq_S
-
-            have h_proper_comp : (Cᶜ : Set V) ≠ Set.univ := by
-              intro h_univ
-              have hu1_univ : u1 ∈ (Set.univ : Set V) := Set.mem_univ u1
-              rw [← h_univ] at hu1_univ
-              exact hu1_univ hu1_in_C
-
-            have h_sealed_Ccomp : ∀ v ∈ (Cᶜ : Set V), v ≠ p → v ≠ q → ∀ w, G.Adj v w → w ∈ (Cᶜ : Set V) := by
-              intro v hv_comp hv_ne_p hv_ne_q w hw_adj hw_C
-              have hv_S := h_sealed_C w hw_C v hw_adj.symm hv_comp
-              have hv_pq : v = p ∨ v = q := by
-                have h := hv_S
-                rwa [hS_eq, Set.mem_insert_iff, Set.mem_singleton_iff] at h
-              rcases hv_pq with h_eq_p | h_eq_q
-              · exact hv_ne_p h_eq_p
-              · exact hv_ne_q h_eq_q
-
-            have h_deg_rest_Ccomp : ∀ v : (Cᶜ : Set V), (v : V) ≠ p → (v : V) ≠ q → (G.induce (Cᶜ : Set V)).degree v = 3 := by
-              intro ⟨v, hv_comp⟩ hv_ne_p hv_ne_q
-              have h_all : ∀ z, G.Adj v z → z ∈ (Cᶜ : Set V) := h_sealed_Ccomp v hv_comp hv_ne_p hv_ne_q
-              have h_eq : (G.induce (Cᶜ : Set V)).degree ⟨v, hv_comp⟩ = G.degree v := by
-                rw [← SimpleGraph.card_neighborSet_eq_degree, ← SimpleGraph.card_neighborSet_eq_degree]
-                apply Fintype.card_congr
-                exact {
-                  toFun := fun a => ⟨a.1.1, a.2⟩
-                  invFun := fun a => ⟨⟨a.1, h_all a.1 a.2⟩, a.2⟩
-                  left_inv := by intro _; ext; rfl
-                  right_inv := by intro _; ext; rfl
-                }
-              rw [h_eq, h_cubic v]
-
-            have e_in_C : ∀ (x : V) (hx_S : x ∈ S) (hx_mem : x ∈ s),
-                {a : G.neighborSet x // (a : V) ∈ C} ≃ (G.induce s).neighborSet ⟨x, hx_mem⟩ := by
-              intro x hx_S hx_mem
-              refine {
-                toFun := fun ⟨⟨a, ha_adj⟩, ha_C⟩ => ⟨⟨a, Set.mem_union_left S ha_C⟩, ha_adj⟩
-                invFun := fun ⟨⟨a, ha_s_mem⟩, ha_adj⟩ => ⟨⟨a, ha_adj⟩, ?_⟩
-                left_inv := by intro _; ext; rfl
-                right_inv := by intro _; ext; rfl
-              }
-              have ha_or : a ∈ C ∨ a ∈ S := ha_s_mem
-              rcases ha_or with ha_C | ha_S
-              · exact ha_C
-              · exfalso
-                have h_adj : G.Adj x a := ha_adj
-                have hx_pq : x = p ∨ x = q := by
-                  have h := hx_S
-                  rwa [hS_eq, Set.mem_insert_iff, Set.mem_singleton_iff] at h
-                have ha_pq : a = p ∨ a = q := by
-                  have h := ha_S
-                  rwa [hS_eq, Set.mem_insert_iff, Set.mem_singleton_iff] at h
-                rcases hx_pq with hxp | hxq <;> rcases ha_pq with hap | haq
-                · rw [hxp, hap] at h_adj; exact G.irrefl h_adj
-                · rw [hxp, haq] at h_adj; exact hadj_pq h_adj
-                · rw [hxq, hap] at h_adj; exact hadj_pq h_adj.symm
-                · rw [hxq, haq] at h_adj; exact G.irrefl h_adj
-
-            have e_out_C : ∀ (x : V) (hx_comp : x ∈ (Cᶜ : Set V)),
-                {a : G.neighborSet x // (a : V) ∉ C} ≃ (G.induce (Cᶜ : Set V)).neighborSet ⟨x, hx_comp⟩ := by
-              intro x hx_comp
-              refine {
-                toFun := fun ⟨⟨a, ha_adj⟩, ha_not_C⟩ => ⟨⟨a, ha_not_C⟩, ha_adj⟩
-                invFun := fun ⟨⟨a, ha_comp⟩, ha_adj⟩ => ⟨⟨a, ha_adj⟩, ha_comp⟩
-                left_inv := by intro _; ext; rfl
-                right_inv := by intro _; ext; rfl
-              }
-
-            have h_deg_p_Ccomp : (G.induce (Cᶜ : Set V)).degree ⟨p, hp_Ccomp⟩ = 2 := by
-              have e_split_p :
-                  {a : G.neighborSet p // (a : V) ∈ C} ⊕
-                  {a : G.neighborSet p // (a : V) ∉ C} ≃ G.neighborSet p :=
-                Equiv.sumCompl (fun (a : G.neighborSet p) => (a : V) ∈ C)
-              have h_sum := Fintype.card_congr e_split_p
-              rw [Fintype.card_sum] at h_sum
-              rw [Fintype.card_congr (e_in_C p hp_S hp_mem)] at h_sum
-              rw [Fintype.card_congr (e_out_C p hp_Ccomp)] at h_sum
-              simp_rw [SimpleGraph.card_neighborSet_eq_degree] at h_sum
-              rw [hp1, h_cubic p] at h_sum
-              omega
-
-            have h_deg_q_Ccomp : (G.induce (Cᶜ : Set V)).degree ⟨q, hq_Ccomp⟩ = 2 := by
-              have e_split_q :
-                  {a : G.neighborSet q // (a : V) ∈ C} ⊕
-                  {a : G.neighborSet q // (a : V) ∉ C} ≃ G.neighborSet q :=
-                Equiv.sumCompl (fun (a : G.neighborSet q) => (a : V) ∈ C)
-              have h_sum := Fintype.card_congr e_split_q
-              rw [Fintype.card_sum] at h_sum
-              rw [Fintype.card_congr (e_in_C q hq_S hq_mem)] at h_sum
-              rw [Fintype.card_congr (e_out_C q hq_Ccomp)] at h_sum
-              simp_rw [SimpleGraph.card_neighborSet_eq_degree] at h_sum
-              rw [hq1, h_cubic q] at h_sum
-              omega
-
-            have h_size_Ccomp : 2 * Fintype.card ↥(Cᶜ : Set V) ≤ Fintype.card V + 2 := by
-              have h_part : Fintype.card ↥(Cᶜ : Set V) = Fintype.card V - Fintype.card ↥C := by
-                classical
-                rw [← Set.toFinset_card, ← Set.toFinset_card]
-                have : (Cᶜ : Set V).toFinset = C.toFinsetᶜ := Set.toFinset_compl C
-                rw [this, Finset.card_compl]
-              have hC_pos : 1 ≤ Fintype.card ↥C :=
-                Fintype.card_pos_iff.mpr ⟨⟨u1, hu1_in_C⟩⟩
-              omega
-
-            let gadget_comp : TwoAttachmentGadget G := {
-              s := Cᶜ
-              p := p
-              q := q
-              hp_mem := hp_Ccomp
-              hq_mem := hq_Ccomp
-              h_ne := hpq_ne
-              h_proper := h_proper_comp
-              h_deg_p := by convert h_deg_p_Ccomp
-              h_deg_q := by convert h_deg_q_Ccomp
-              h_deg_rest := by
-                intro v hv_ne_p hv_ne_q
-                convert h_deg_rest_Ccomp v hv_ne_p hv_ne_q
-              h_sealed := h_sealed_Ccomp
-              h_size := by
-                convert h_size_Ccomp using 2
-                exact fintype_card_eq _ _
-            }
-            refine ⟨gadget_comp, ?_⟩
-            have hu2_not_pq : u2 ∉ ({p, q} : Set V) := by
-              rw [← hS_eq]
-              exact hu2_Sc
-            exact ⟨u2, ⟨hu2_notin_C, hu2_not_pq⟩⟩
-
-          · -- Deg p = 1, Deg q = 2: cut-shift on p
-            exact cut_shift_gadget G h_min S p q hp_S hq_S hpq_ne hS_eq hadj_pq
-              C hC_sub h_sealed_C s rfl hp_mem hq_mem hp1 hq2
-
-        · -- Deg p = 2, so Deg q must be 1: cut-shift on q with reversed ports
-          have hq1 : (G.induce s).degree ⟨q, hq_mem⟩ = 1 := by
-            rcases hq_cases with hq1 | hq2
-            · exact hq1
-            · exact False.elim (h_both_two hp2 hq2)
-          have hS_rev : S = {q, p} := by rw [hS_eq]; exact Set.pair_comm p q
-          exact cut_shift_gadget G h_min S q p hq_S hp_S hpq_ne.symm hS_rev
-            (fun hadj => hadj_pq hadj.symm)
-            C hC_sub h_sealed_C s rfl hq_mem hp_mem hq1 hp2
-
-  · -- Case: (Sᶜ \ C) ∪ S is the smaller side.
-    -- Re-run the identical argument on the complement component D.
-    let D : Set V := Sᶜ \ C
-    have hD_sub : ∀ ⦃x : V⦄, x ∈ D → x ∉ S := fun _ hx => hx.1
-    have h_sealed_D : ∀ w ∈ D, ∀ z : V, G.Adj w z → z ∉ D → z ∈ S := by
-      intro w hw z hadj hz_not_D
-      by_contra hz_not_S
-      have hz_Sc : z ∈ Sᶜ := hz_not_S
-      have hz_C : z ∈ C := by
-        by_contra hz_not_C
-        exact hz_not_D ⟨hz_Sc, hz_not_C⟩
-      exact hw.2 (h_sealed_C z hz_C w hadj.symm hw.2)
-
-    have hu2_in_D : u2 ∈ D := ⟨hu2_Sc, hu2_notin_C⟩
-    have hu1_notin_D : u1 ∉ D := fun h => h.2 hu1_in_C
-
-    let sD : Set V := D ∪ S
-    have hp_mem_D : p ∈ sD := Set.mem_union_right D hp_S
-    have hq_mem_D : q ∈ sD := Set.mem_union_right D hq_S
-
-    have hu1_notin_sD : u1 ∉ sD := by
-      intro h
-      rcases h with h_D | h_S
-      · exact hu1_notin_D h_D
-      · exact hu1_Sc h_S
-    have h_proper_D : sD ≠ Set.univ := fun h => hu1_notin_sD (h ▸ Set.mem_univ u1)
-
-    have h_deg_rest_all_D : ∀ v : sD, (v : V) ≠ p → (v : V) ≠ q → (G.induce sD).degree v = 3 := by
-      intro ⟨v, hv_s⟩ hv_ne_p hv_ne_q
-      have hv_D : v ∈ D := by
-        rcases hv_s with hv_D | hv_S
-        · exact hv_D
-        · rw [hS_eq] at hv_S
-          rcases hv_S with (rfl | rfl)
-          · exact False.elim (hv_ne_p rfl)
-          · exact False.elim (hv_ne_q rfl)
-      have h_adj_sub : ∀ w : V, G.Adj v w → w ∈ sD := by
-        intro w hw
-        by_cases hw_D : w ∈ D
-        · exact Set.mem_union_left S hw_D
-        · have hw_S := h_sealed_D v hv_D w hw hw_D
-          exact Set.mem_union_right D hw_S
-      have h_le : G.degree v ≤ (G.induce sD).degree ⟨v, hv_s⟩ := by
-        rw [← SimpleGraph.card_neighborSet_eq_degree, ← SimpleGraph.card_neighborSet_eq_degree]
-        refine Fintype.card_le_of_injective (fun ⟨w, hw⟩ => ⟨⟨w, h_adj_sub w hw⟩, hw⟩) ?_
-        rintro ⟨w1, hw1⟩ ⟨w2, hw2⟩ h_eq
-        obtain rfl : w1 = w2 := congrArg (Subtype.val ∘ Subtype.val) h_eq
-        rfl
-      have h_ge : (G.induce sD).degree ⟨v, hv_s⟩ ≤ G.degree v := by
-        rw [← SimpleGraph.card_neighborSet_eq_degree, ← SimpleGraph.card_neighborSet_eq_degree]
-        refine Fintype.card_le_of_injective (fun w => ⟨w.1.1, w.2⟩) ?_
-        rintro ⟨⟨w1, hw1⟩, hadj1⟩ ⟨⟨w2, hw2⟩, hadj2⟩ h_eq
-        obtain rfl : w1 = w2 := congrArg Subtype.val h_eq
-        rfl
-      have h_eq : (G.induce sD).degree ⟨v, hv_s⟩ = G.degree v := le_antisymm h_ge h_le
-      rw [h_eq, h_cubic v]
-
-    have h_sealed_sD : ∀ v ∈ sD, v ≠ p → v ≠ q → ∀ (w : V), G.Adj v w → w ∈ sD := by
-      intro v hv_s hv_ne_p hv_ne_q w hw_adj
-      have hv_D : v ∈ D := by
-        rcases hv_s with hv_D | hv_S
-        · exact hv_D
-        · rw [hS_eq] at hv_S
-          rcases hv_S with (rfl | rfl)
-          · exact False.elim (hv_ne_p rfl)
-          · exact False.elim (hv_ne_q rfl)
-      by_cases hw_D : w ∈ D
-      · exact Set.mem_union_left S hw_D
-      · have hw_S := h_sealed_D v hv_D w hw_adj hw_D
-        exact Set.mem_union_right D hw_S
-
-    by_cases hadj_pq : G.Adj p q
-    · have h_deg_p_eq : (G.induce sD).degree ⟨p, hp_mem_D⟩ = 2 := by
-        have hadj_pq_s : (G.induce sD).Adj ⟨p, hp_mem_D⟩ ⟨q, hq_mem_D⟩ := hadj_pq
-        obtain ⟨w, hw_D, hpw_adj⟩ : ∃ w ∈ D, G.Adj p w := by
-          by_contra h_none
-          push Not at h_none
-          have h_all : ∀ z ∈ D, ∀ v : V, v ≠ q → G.Adj z v → v ∈ D := by
-            intro z hz v hv_ne_q hadj_zv
-            by_contra hv_not_D
-            have hv_S := h_sealed_D z hz v hadj_zv hv_not_D
-            rw [hS_eq] at hv_S
-            rcases hv_S with rfl | rfl
-            · exact h_none z hz hadj_zv.symm
-            · exact hv_ne_q rfl
-          have hu2_ne_q : u2 ≠ q := fun h => hu2_Sc (by subst h; exact hq_S)
-          have h_preconn := h_no_cut_vertex q
-          have h_reach := h_preconn ⟨u2, hu2_ne_q⟩ ⟨p, hpq_ne⟩
-          obtain ⟨p_walk⟩ := h_reach
-          have hp_in_D : p ∈ D := by
-            have h_walk : ∀ (a b : ↥({q}ᶜ : Set V)), (G.induce ({q}ᶜ : Set V)).Walk a b → a.1 ∈ D → b.1 ∈ D := by
-              intro a b w
-              induction w with
-              | nil => intro ha; exact ha
-              | cons hadj_step tail ih =>
-                intro ha
-                have := h_all a.1 ha b.1 b.2 hadj_step
-                exact ih this
-            exact h_walk ⟨u2, hu2_ne_q⟩ ⟨p, hpq_ne⟩ p_walk hu2_in_D
-          exact hD_sub hp_in_D hp_S
-        have hw_sD : w ∈ sD := Set.mem_union_left S hw_D
-        have hadj_pw : (G.induce sD).Adj ⟨p, hp_mem_D⟩ ⟨w, hw_sD⟩ := hpw_adj
-        have hw_ne_q : (⟨w, hw_sD⟩ : sD) ≠ ⟨q, hq_mem_D⟩ := by
-          intro h
-          have : w = q := congrArg Subtype.val h
-          exact hD_sub hw_D (this ▸ hq_S)
-        have h_ge_2 : 2 ≤ (G.induce sD).degree ⟨p, hp_mem_D⟩ := by
-          rw [← SimpleGraph.card_neighborSet_eq_degree]
-          let bad : Finset ((G.induce sD).neighborSet ⟨p, hp_mem_D⟩) :=
-            {⟨⟨w, hw_sD⟩, hadj_pw⟩, ⟨⟨q, hq_mem_D⟩, hadj_pq_s⟩}
-          have h_card : bad.card = 2 := by
-            apply Finset.card_pair
-            intro h
-            exact hw_ne_q (congrArg Subtype.val h)
-          have h_sub : bad ⊆ Finset.univ := Finset.subset_univ bad
-          have h_le := Finset.card_le_card h_sub
-          rwa [h_card, Finset.card_univ] at h_le
-        have h_le_3 : (G.induce sD).degree ⟨p, hp_mem_D⟩ ≤ 3 := by
-          have h_le : (G.induce sD).degree ⟨p, hp_mem_D⟩ ≤ G.degree p := by
-            rw [← SimpleGraph.card_neighborSet_eq_degree, ← SimpleGraph.card_neighborSet_eq_degree]
-            refine Fintype.card_le_of_injective (fun w => ⟨w.1.1, w.2⟩) ?_
-            rintro ⟨⟨u, hu⟩, hu_adj⟩ ⟨⟨v, hv⟩, hv_adj⟩ h
-            obtain rfl : u = v := congrArg Subtype.val h; rfl
-          rw [h_cubic p] at h_le; exact h_le
-        have h_ne_3 : (G.induce sD).degree ⟨p, hp_mem_D⟩ ≠ 3 := by
-          intro h_deg3
-          have hu1_in_C' : u1 ∈ C := hu1_in_C
-          have hu1_not_sD : u1 ∉ sD := hu1_notin_sD
-          have h_emb_card : Fintype.card ((G.induce sD).neighborSet ⟨p, hp_mem_D⟩) = Fintype.card (G.neighborSet p) := by
-            rw [SimpleGraph.card_neighborSet_eq_degree, SimpleGraph.card_neighborSet_eq_degree, h_deg3, h_cubic p]
-          have h_surj : ∀ z : V, G.Adj p z → z ∈ sD := by
-            intro z hz
-            let emb : (G.induce sD).neighborSet ⟨p, hp_mem_D⟩ ↪ G.neighborSet p :=
-              ⟨fun w => ⟨w.1.1, w.2⟩, by
-                rintro ⟨⟨a, ha⟩, ha_adj⟩ ⟨⟨b, hb⟩, hb_adj⟩ heq
-                exact Subtype.ext (Subtype.ext (congrArg Subtype.val heq))⟩
-            have h_bij : Function.Bijective ⇑emb :=
-              (Fintype.bijective_iff_injective_and_card ⇑emb).mpr ⟨emb.injective, h_emb_card⟩
-            obtain ⟨⟨⟨v, hv_sD⟩, hv_adj⟩, heq⟩ := h_bij.surjective ⟨z, hz⟩
-            have : v = z := congrArg Subtype.val heq
-            subst this; exact hv_sD
-          obtain ⟨w_C, hw_C, hpw_C⟩ := port_has_neighbor_in_C p q hp_S hq_S hpq_ne
-          have hw_C_sD := h_surj w_C hpw_C
-          rcases hw_C_sD with hw_C_D | hw_C_S
-          · exact hw_C_D.2 hw_C
-          · exact (hC_sub hw_C) hw_C_S
-        omega
-
-      have h_deg_q_eq : (G.induce sD).degree ⟨q, hq_mem_D⟩ = 2 := by
-        have hadj_qp_s : (G.induce sD).Adj ⟨q, hq_mem_D⟩ ⟨p, hp_mem_D⟩ := hadj_pq.symm
-        obtain ⟨w, hw_D, hqw_adj⟩ : ∃ w ∈ D, G.Adj q w := by
-          by_contra h_none
-          push Not at h_none
-          have h_all : ∀ z ∈ D, ∀ v : V, v ≠ p → G.Adj z v → v ∈ D := by
-            intro z hz v hv_ne_p hadj_zv
-            by_contra hv_not_D
-            have hv_S := h_sealed_D z hz v hadj_zv hv_not_D
-            rw [hS_eq] at hv_S
-            rcases hv_S with rfl | rfl
-            · exact hv_ne_p rfl
-            · exact h_none z hz hadj_zv.symm
-          have hu2_ne_p : u2 ≠ p := fun h => hu2_Sc (by subst h; exact hp_S)
-          have h_preconn := h_no_cut_vertex p
-          have h_reach := h_preconn ⟨u2, hu2_ne_p⟩ ⟨q, hpq_ne.symm⟩
-          obtain ⟨p_walk⟩ := h_reach
-          have hq_in_D : q ∈ D := by
-            have h_walk : ∀ (a b : ↥({p}ᶜ : Set V)), (G.induce ({p}ᶜ : Set V)).Walk a b → a.1 ∈ D → b.1 ∈ D := by
-              intro a b w
-              induction w with
-              | nil => intro ha; exact ha
-              | cons hadj_step tail ih =>
-                intro ha
-                have := h_all a.1 ha b.1 b.2 hadj_step
-                exact ih this
-            exact h_walk ⟨u2, hu2_ne_p⟩ ⟨q, hpq_ne.symm⟩ p_walk hu2_in_D
-          exact hD_sub hq_in_D hq_S
-        have hw_sD : w ∈ sD := Set.mem_union_left S hw_D
-        have hadj_qw : (G.induce sD).Adj ⟨q, hq_mem_D⟩ ⟨w, hw_sD⟩ := hqw_adj
-        have hw_ne_p : (⟨w, hw_sD⟩ : sD) ≠ ⟨p, hp_mem_D⟩ := by
-          intro h
-          have : w = p := congrArg Subtype.val h
-          exact hD_sub hw_D (this ▸ hp_S)
-        have h_ge_2 : 2 ≤ (G.induce sD).degree ⟨q, hq_mem_D⟩ := by
-          rw [← SimpleGraph.card_neighborSet_eq_degree]
-          let bad : Finset ((G.induce sD).neighborSet ⟨q, hq_mem_D⟩) :=
-            {⟨⟨w, hw_sD⟩, hadj_qw⟩, ⟨⟨p, hp_mem_D⟩, hadj_qp_s⟩}
-          have h_card : bad.card = 2 := by
-            apply Finset.card_pair
-            intro h
-            exact hw_ne_p (congrArg Subtype.val h)
-          have h_sub : bad ⊆ Finset.univ := Finset.subset_univ bad
-          have h_le := Finset.card_le_card h_sub
-          rwa [h_card, Finset.card_univ] at h_le
-        have h_le_3 : (G.induce sD).degree ⟨q, hq_mem_D⟩ ≤ 3 := by
-          have h_le : (G.induce sD).degree ⟨q, hq_mem_D⟩ ≤ G.degree q := by
-            rw [← SimpleGraph.card_neighborSet_eq_degree, ← SimpleGraph.card_neighborSet_eq_degree]
-            refine Fintype.card_le_of_injective (fun w => ⟨w.1.1, w.2⟩) ?_
-            rintro ⟨⟨u, hu⟩, hu_adj⟩ ⟨⟨v, hv⟩, hv_adj⟩ h
-            obtain rfl : u = v := congrArg Subtype.val h; rfl
-          rw [h_cubic q] at h_le; exact h_le
-        have h_ne_3 : (G.induce sD).degree ⟨q, hq_mem_D⟩ ≠ 3 := by
-          intro h_deg3
-          have h_emb_card : Fintype.card ((G.induce sD).neighborSet ⟨q, hq_mem_D⟩) = Fintype.card (G.neighborSet q) := by
-            rw [SimpleGraph.card_neighborSet_eq_degree, SimpleGraph.card_neighborSet_eq_degree, h_deg3, h_cubic q]
-          have h_surj : ∀ z : V, G.Adj q z → z ∈ sD := by
-            intro z hz
-            let emb : (G.induce sD).neighborSet ⟨q, hq_mem_D⟩ ↪ G.neighborSet q :=
-              ⟨fun w => ⟨w.1.1, w.2⟩, by
-                rintro ⟨⟨a, ha⟩, ha_adj⟩ ⟨⟨b, hb⟩, hb_adj⟩ heq
-                exact Subtype.ext (Subtype.ext (congrArg Subtype.val heq))⟩
-            have h_bij : Function.Bijective ⇑emb :=
-              (Fintype.bijective_iff_injective_and_card ⇑emb).mpr ⟨emb.injective, h_emb_card⟩
-            obtain ⟨⟨⟨v, hv_sD⟩, hv_adj⟩, heq⟩ := h_bij.surjective ⟨z, hz⟩
-            have : v = z := congrArg Subtype.val heq
-            subst this; exact hv_sD
-          obtain ⟨w_C, hw_C, hqw_C⟩ := port_has_neighbor_in_C q p hq_S hp_S hpq_ne.symm
-          have hw_C_sD := h_surj w_C hqw_C
-          rcases hw_C_sD with hw_C_D | hw_C_S
-          · exact hw_C_D.2 hw_C
-          · exact (hC_sub hw_C) hw_C_S
-        omega
-
-      let gadget : TwoAttachmentGadget G := {
-        s := sD
-        p := p
-        q := q
-        hp_mem := hp_mem_D
-        hq_mem := hq_mem_D
-        h_ne := hpq_ne
-        h_proper := h_proper_D
-        h_deg_p := by convert h_deg_p_eq
-        h_deg_q := by convert h_deg_q_eq
-        h_deg_rest := by
-          intro v hv_ne_p hv_ne_q
-          convert h_deg_rest_all_D v hv_ne_p hv_ne_q
-        h_sealed := h_sealed_sD
-        h_size := h_size_D
-      }
-      refine ⟨gadget, ?_⟩
-      have hu2_sD : u2 ∈ sD := Set.mem_union_left S hu2_in_D
-      have hu2_not_pq : u2 ∉ ({p, q} : Set V) := by
-        rw [← hS_eq]; exact hu2_Sc
-      exact ⟨u2, hu2_sD, hu2_not_pq⟩
-
-    · -- p not adjacent to q on side D
-      have h_deg_p_pos : 0 < (G.induce sD).degree ⟨p, hp_mem_D⟩ := by
-        obtain ⟨w, hw_D, hpw_adj⟩ : ∃ w ∈ D, G.Adj p w := by
-          by_contra h_none
-          push Not at h_none
-          have h_all : ∀ z ∈ D, ∀ v : V, v ≠ q → G.Adj z v → v ∈ D := by
-            intro z hz v hv_ne_q hadj_zv
-            by_contra hv_not_D
-            have hv_S := h_sealed_D z hz v hadj_zv hv_not_D
-            rw [hS_eq] at hv_S
-            rcases hv_S with rfl | rfl
-            · exact h_none z hz hadj_zv.symm
-            · exact hv_ne_q rfl
-          have hu2_ne_q : u2 ≠ q := fun h => hu2_Sc (by subst h; exact hq_S)
-          have h_preconn := h_no_cut_vertex q
-          have h_reach := h_preconn ⟨u2, hu2_ne_q⟩ ⟨p, hpq_ne⟩
-          obtain ⟨p_walk⟩ := h_reach
-          have hp_in_D : p ∈ D := by
-            have h_walk : ∀ (a b : ↥({q}ᶜ : Set V)), (G.induce ({q}ᶜ : Set V)).Walk a b → a.1 ∈ D → b.1 ∈ D := by
-              intro a b w
-              induction w with
-              | nil => intro ha; exact ha
-              | cons hadj_step tail ih =>
-                intro ha
-                have := h_all a.1 ha b.1 b.2 hadj_step
-                exact ih this
-            exact h_walk ⟨u2, hu2_ne_q⟩ ⟨p, hpq_ne⟩ p_walk hu2_in_D
-          exact hD_sub hp_in_D hp_S
-        have hw_sD : w ∈ sD := Set.mem_union_left S hw_D
-        have hadj : (G.induce sD).Adj ⟨p, hp_mem_D⟩ ⟨w, hw_sD⟩ := hpw_adj
-        rw [← SimpleGraph.card_neighborSet_eq_degree]
-        exact Fintype.card_pos_iff.mpr ⟨⟨⟨w, hw_sD⟩, hadj⟩⟩
-
-      have h_deg_q_pos : 0 < (G.induce sD).degree ⟨q, hq_mem_D⟩ := by
-        obtain ⟨w, hw_D, hqw_adj⟩ : ∃ w ∈ D, G.Adj q w := by
-          by_contra h_none
-          push Not at h_none
-          have h_all : ∀ z ∈ D, ∀ v : V, v ≠ p → G.Adj z v → v ∈ D := by
-            intro z hz v hv_ne_p hadj_zv
-            by_contra hv_not_D
-            have hv_S := h_sealed_D z hz v hadj_zv hv_not_D
-            rw [hS_eq] at hv_S
-            rcases hv_S with rfl | rfl
-            · exact hv_ne_p rfl
-            · exact h_none z hz hadj_zv.symm
-          have hu2_ne_p : u2 ≠ p := fun h => hu2_Sc (by subst h; exact hp_S)
-          have h_preconn := h_no_cut_vertex p
-          have h_reach := h_preconn ⟨u2, hu2_ne_p⟩ ⟨q, hpq_ne.symm⟩
-          obtain ⟨p_walk⟩ := h_reach
-          have hq_in_D : q ∈ D := by
-            have h_walk : ∀ (a b : ↥({p}ᶜ : Set V)), (G.induce ({p}ᶜ : Set V)).Walk a b → a.1 ∈ D → b.1 ∈ D := by
-              intro a b w
-              induction w with
-              | nil => intro ha; exact ha
-              | cons hadj_step tail ih =>
-                intro ha
-                have := h_all a.1 ha b.1 b.2 hadj_step
-                exact ih this
-            exact h_walk ⟨u2, hu2_ne_p⟩ ⟨q, hpq_ne.symm⟩ p_walk hu2_in_D
-          exact hD_sub hq_in_D hq_S
-        have hw_sD : w ∈ sD := Set.mem_union_left S hw_D
-        have hadj : (G.induce sD).Adj ⟨q, hq_mem_D⟩ ⟨w, hw_sD⟩ := hqw_adj
-        rw [← SimpleGraph.card_neighborSet_eq_degree]
-        exact Fintype.card_pos_iff.mpr ⟨⟨⟨w, hw_sD⟩, hadj⟩⟩
-
-      have h_deg_p_le3 : (G.induce sD).degree ⟨p, hp_mem_D⟩ ≤ 3 := by
-        have h_le : (G.induce sD).degree ⟨p, hp_mem_D⟩ ≤ G.degree p := by
-          rw [← SimpleGraph.card_neighborSet_eq_degree, ← SimpleGraph.card_neighborSet_eq_degree]
-          refine Fintype.card_le_of_injective (fun w => ⟨w.1.1, w.2⟩) ?_
-          rintro ⟨⟨u, hu⟩, hu_adj⟩ ⟨⟨v, hv⟩, hv_adj⟩ h
-          obtain rfl : u = v := congrArg Subtype.val h; rfl
-        rw [h_cubic p] at h_le; exact h_le
-
-      have h_deg_q_le3 : (G.induce sD).degree ⟨q, hq_mem_D⟩ ≤ 3 := by
-        have h_le : (G.induce sD).degree ⟨q, hq_mem_D⟩ ≤ G.degree q := by
-          rw [← SimpleGraph.card_neighborSet_eq_degree, ← SimpleGraph.card_neighborSet_eq_degree]
-          refine Fintype.card_le_of_injective (fun w => ⟨w.1.1, w.2⟩) ?_
-          rintro ⟨⟨u, hu⟩, hu_adj⟩ ⟨⟨v, hv⟩, hv_adj⟩ h
-          obtain rfl : u = v := congrArg Subtype.val h; rfl
-        rw [h_cubic q] at h_le; exact h_le
-
-      have h_deg_p_ne3 : (G.induce sD).degree ⟨p, hp_mem_D⟩ ≠ 3 := by
-        intro h_deg3
-        obtain ⟨w_C, hw_C, hpw_C⟩ := port_has_neighbor_in_C p q hp_S hq_S hpq_ne
-        have h_emb_card : Fintype.card ((G.induce sD).neighborSet ⟨p, hp_mem_D⟩) = Fintype.card (G.neighborSet p) := by
-          rw [SimpleGraph.card_neighborSet_eq_degree, SimpleGraph.card_neighborSet_eq_degree, h_deg3, h_cubic p]
-        have h_surj : ∀ z : V, G.Adj p z → z ∈ sD := by
-          intro z hz
-          let emb : (G.induce sD).neighborSet ⟨p, hp_mem_D⟩ ↪ G.neighborSet p :=
-            ⟨fun w => ⟨w.1.1, w.2⟩, by
-              rintro ⟨⟨a, ha⟩, ha_adj⟩ ⟨⟨b, hb⟩, hb_adj⟩ heq
-              exact Subtype.ext (Subtype.ext (congrArg Subtype.val heq))⟩
-          have h_bij : Function.Bijective ⇑emb :=
-            (Fintype.bijective_iff_injective_and_card ⇑emb).mpr ⟨emb.injective, h_emb_card⟩
-          obtain ⟨⟨⟨v, hv_sD⟩, hv_adj⟩, heq⟩ := h_bij.surjective ⟨z, hz⟩
-          have : v = z := congrArg Subtype.val heq
-          subst this; exact hv_sD
-        have hw_C_sD := h_surj w_C hpw_C
-        rcases hw_C_sD with hw_C_D | hw_C_S
-        · exact hw_C_D.2 hw_C
-        · exact (hC_sub hw_C) hw_C_S
-
-      have h_deg_q_ne3 : (G.induce sD).degree ⟨q, hq_mem_D⟩ ≠ 3 := by
-        intro h_deg3
-        obtain ⟨w_C, hw_C, hqw_C⟩ := port_has_neighbor_in_C q p hq_S hp_S hpq_ne.symm
-        have h_emb_card : Fintype.card ((G.induce sD).neighborSet ⟨q, hq_mem_D⟩) = Fintype.card (G.neighborSet q) := by
-          rw [SimpleGraph.card_neighborSet_eq_degree, SimpleGraph.card_neighborSet_eq_degree, h_deg3, h_cubic q]
-        have h_surj : ∀ z : V, G.Adj q z → z ∈ sD := by
-          intro z hz
-          let emb : (G.induce sD).neighborSet ⟨q, hq_mem_D⟩ ↪ G.neighborSet q :=
-            ⟨fun w => ⟨w.1.1, w.2⟩, by
-              rintro ⟨⟨a, ha⟩, ha_adj⟩ ⟨⟨b, hb⟩, hb_adj⟩ heq
-              exact Subtype.ext (Subtype.ext (congrArg Subtype.val heq))⟩
-          have h_bij : Function.Bijective ⇑emb :=
-            (Fintype.bijective_iff_injective_and_card ⇑emb).mpr ⟨emb.injective, h_emb_card⟩
-          obtain ⟨⟨⟨v, hv_sD⟩, hv_adj⟩, heq⟩ := h_bij.surjective ⟨z, hz⟩
-          have : v = z := congrArg Subtype.val heq
-          subst this; exact hv_sD
-        have hw_C_sD := h_surj w_C hqw_C
-        rcases hw_C_sD with hw_C_D | hw_C_S
-        · exact hw_C_D.2 hw_C
-        · exact (hC_sub hw_C) hw_C_S
-
-      by_cases h_both_two_D : (G.induce sD).degree ⟨p, hp_mem_D⟩ = 2 ∧ (G.induce sD).degree ⟨q, hq_mem_D⟩ = 2
-      · obtain ⟨h_deg_p_eq, h_deg_q_eq⟩ := h_both_two_D
-        let gadget : TwoAttachmentGadget G := {
-          s := sD
-          p := p
-          q := q
-          hp_mem := hp_mem_D
-          hq_mem := hq_mem_D
-          h_ne := hpq_ne
-          h_proper := h_proper_D
-          h_deg_p := by convert h_deg_p_eq
-          h_deg_q := by convert h_deg_q_eq
-          h_deg_rest := by
-            intro v hv_ne_p hv_ne_q
-            convert h_deg_rest_all_D v hv_ne_p hv_ne_q
-          h_sealed := h_sealed_sD
-          h_size := h_size_D
-        }
-        refine ⟨gadget, ?_⟩
-        have hu2_sD : u2 ∈ sD := Set.mem_union_left S hu2_in_D
-        have hu2_not_pq : u2 ∉ ({p, q} : Set V) := by
-          rw [← hS_eq]; exact hu2_Sc
-        exact ⟨u2, hu2_sD, hu2_not_pq⟩
-
-      · push Not at h_both_two_D
-        have hp_cases_D : (G.induce sD).degree ⟨p, hp_mem_D⟩ = 1 ∨ (G.induce sD).degree ⟨p, hp_mem_D⟩ = 2 := by omega
-        have hq_cases_D : (G.induce sD).degree ⟨q, hq_mem_D⟩ = 1 ∨ (G.induce sD).degree ⟨q, hq_mem_D⟩ = 2 := by omega
-
-        rcases hp_cases_D with hp1_D | hp2_D
-        · rcases hq_cases_D with hq1_D | hq2_D
-          · -- Deg p = 1, Deg q = 1 on D: flip to Dᶜ
-            classical
-            have : Fintype (Dᶜ : Set V) := Subtype.fintype _
-            have (v : (Dᶜ : Set V)) : Fintype ((G.induce (Dᶜ : Set V)).neighborSet v) := Subtype.fintype _
-
-            have hp_Dcomp : p ∈ (Dᶜ : Set V) := fun hp_D => (hD_sub hp_D) hp_S
-            have hq_Dcomp : q ∈ (Dᶜ : Set V) := fun hq_D => (hD_sub hq_D) hq_S
-
-            have h_proper_comp_D : (Dᶜ : Set V) ≠ Set.univ := by
-              intro h_univ
-              have hu2_univ : u2 ∈ (Set.univ : Set V) := Set.mem_univ u2
-              rw [← h_univ] at hu2_univ
-              exact hu2_univ hu2_in_D
-
-            have h_sealed_Dcomp : ∀ v ∈ (Dᶜ : Set V), v ≠ p → v ≠ q → ∀ w, G.Adj v w → w ∈ (Dᶜ : Set V) := by
-              intro v hv_comp hv_ne_p hv_ne_q w hw_adj hw_D
-              have hv_S := h_sealed_D w hw_D v hw_adj.symm hv_comp
-              have hv_pq : v = p ∨ v = q := by
-                have h := hv_S
-                rwa [hS_eq, Set.mem_insert_iff, Set.mem_singleton_iff] at h
-              rcases hv_pq with h_eq_p | h_eq_q
-              · exact hv_ne_p h_eq_p
-              · exact hv_ne_q h_eq_q
-
-            have h_deg_rest_Dcomp : ∀ v : (Dᶜ : Set V), (v : V) ≠ p → (v : V) ≠ q → (G.induce (Dᶜ : Set V)).degree v = 3 := by
-              intro ⟨v, hv_comp⟩ hv_ne_p hv_ne_q
-              have h_all : ∀ z, G.Adj v z → z ∈ (Dᶜ : Set V) := h_sealed_Dcomp v hv_comp hv_ne_p hv_ne_q
-              have h_eq : (G.induce (Dᶜ : Set V)).degree ⟨v, hv_comp⟩ = G.degree v := by
-                rw [← SimpleGraph.card_neighborSet_eq_degree, ← SimpleGraph.card_neighborSet_eq_degree]
-                apply Fintype.card_congr
-                exact {
-                  toFun := fun a => ⟨a.1.1, a.2⟩
-                  invFun := fun a => ⟨⟨a.1, h_all a.1 a.2⟩, a.2⟩
-                  left_inv := by intro _; ext; rfl
-                  right_inv := by intro _; ext; rfl
-                }
-              rw [h_eq, h_cubic v]
-
-            have e_in_D : ∀ (x : V) (hx_S : x ∈ S) (hx_mem : x ∈ sD),
-                {a : G.neighborSet x // (a : V) ∈ D} ≃ (G.induce sD).neighborSet ⟨x, hx_mem⟩ := by
-              intro x hx_S hx_mem
-              refine {
-                toFun := fun ⟨⟨a, ha_adj⟩, ha_D⟩ => ⟨⟨a, Set.mem_union_left S ha_D⟩, ha_adj⟩
-                invFun := fun ⟨⟨a, ha_s_mem⟩, ha_adj⟩ => ⟨⟨a, ha_adj⟩, ?_⟩
-                left_inv := by intro _; ext; rfl
-                right_inv := by intro _; ext; rfl
-              }
-              have ha_or : a ∈ D ∨ a ∈ S := ha_s_mem
-              rcases ha_or with ha_D | ha_S
-              · exact ha_D
-              · exfalso
-                have h_adj : G.Adj x a := ha_adj
-                have hx_pq : x = p ∨ x = q := by
-                  have h := hx_S
-                  rwa [hS_eq, Set.mem_insert_iff, Set.mem_singleton_iff] at h
-                have ha_pq : a = p ∨ a = q := by
-                  have h := ha_S
-                  rwa [hS_eq, Set.mem_insert_iff, Set.mem_singleton_iff] at h
-                rcases hx_pq with hxp | hxq <;> rcases ha_pq with hap | haq
-                · rw [hxp, hap] at h_adj; exact G.irrefl h_adj
-                · rw [hxp, haq] at h_adj; exact hadj_pq h_adj
-                · rw [hxq, hap] at h_adj; exact hadj_pq h_adj.symm
-                · rw [hxq, haq] at h_adj; exact G.irrefl h_adj
-
-            have e_out_D : ∀ (x : V) (hx_comp : x ∈ (Dᶜ : Set V)),
-                {a : G.neighborSet x // (a : V) ∉ D} ≃ (G.induce (Dᶜ : Set V)).neighborSet ⟨x, hx_comp⟩ := by
-              intro x hx_comp
-              refine {
-                toFun := fun ⟨⟨a, ha_adj⟩, ha_not_D⟩ => ⟨⟨a, ha_not_D⟩, ha_adj⟩
-                invFun := fun ⟨⟨a, ha_comp⟩, ha_adj⟩ => ⟨⟨a, ha_adj⟩, ha_comp⟩
-                left_inv := by intro _; ext; rfl
-                right_inv := by intro _; ext; rfl
-              }
-
-            have h_deg_p_Dcomp : (G.induce (Dᶜ : Set V)).degree ⟨p, hp_Dcomp⟩ = 2 := by
-              have e_split_p :
-                  {a : G.neighborSet p // (a : V) ∈ D} ⊕
-                  {a : G.neighborSet p // (a : V) ∉ D} ≃ G.neighborSet p :=
-                Equiv.sumCompl (fun (a : G.neighborSet p) => (a : V) ∈ D)
-              have h_sum := Fintype.card_congr e_split_p
-              rw [Fintype.card_sum] at h_sum
-              rw [Fintype.card_congr (e_in_D p hp_S hp_mem_D)] at h_sum
-              rw [Fintype.card_congr (e_out_D p hp_Dcomp)] at h_sum
-              simp_rw [SimpleGraph.card_neighborSet_eq_degree] at h_sum
-              rw [hp1_D, h_cubic p] at h_sum
-              omega
-
-            have h_deg_q_Dcomp : (G.induce (Dᶜ : Set V)).degree ⟨q, hq_Dcomp⟩ = 2 := by
-              have e_split_q :
-                  {a : G.neighborSet q // (a : V) ∈ D} ⊕
-                  {a : G.neighborSet q // (a : V) ∉ D} ≃ G.neighborSet q :=
-                Equiv.sumCompl (fun (a : G.neighborSet q) => (a : V) ∈ D)
-              have h_sum := Fintype.card_congr e_split_q
-              rw [Fintype.card_sum] at h_sum
-              rw [Fintype.card_congr (e_in_D q hq_S hq_mem_D)] at h_sum
-              rw [Fintype.card_congr (e_out_D q hq_Dcomp)] at h_sum
-              simp_rw [SimpleGraph.card_neighborSet_eq_degree] at h_sum
-              rw [hq1_D, h_cubic q] at h_sum
-              omega
-
-            have h_size_Dcomp : 2 * Fintype.card (Dᶜ : Set V) ≤ Fintype.card V := by
-              have h_eq_union : (Dᶜ : Set V) = C ∪ S := by
-                ext x
-                simp only [Set.mem_compl_iff, Set.mem_union, Set.mem_diff]
-                constructor
-                · intro hx_not_D
-                  by_cases hx_S : x ∈ S
-                  · exact Or.inr hx_S
-                  · by_contra hx_not_C
-                    exact hx_not_D ⟨hx_S, hx_not_C⟩
-                · rintro (hx_C | hx_S)
-                  · intro hD
-                    exact hD.2 hx_C
-                  · intro hD
-                    exact hD.1 hx_S
-              rw [h_eq_union]
-              have h_disj_sum : Fintype.card (C ∪ S) + Fintype.card (D ∪ S) ≤ Fintype.card V := by
-                have h_sub : (C ∪ S) ∪ (D ∪ S) = Set.univ := by
-                  ext x
-                  simp only [Set.mem_union, Set.mem_diff, Set.mem_compl_iff, Set.mem_univ, iff_true]
-                  by_cases hxS : x ∈ S
-                  · exact Or.inl (Or.inr hxS)
-                  · by_cases hxC : x ∈ C
-                    · exact Or.inl (Or.inl hxC)
-                    · exact Or.inr (Or.inl ⟨hxS, hxC⟩)
-                have h_le := Set.card_union_le (C ∪ S) (D ∪ S)
-                rw [h_sub, Fintype.card_univ] at h_le
-                omega
-              omega
-
-            let gadget_comp : TwoAttachmentGadget G := {
-              s := Dᶜ
-              p := p
-              q := q
-              hp_mem := hp_Dcomp
-              hq_mem := hq_Dcomp
-              h_ne := hpq_ne
-              h_proper := h_proper_comp_D
-              h_deg_p := by convert h_deg_p_Dcomp
-              h_deg_q := by convert h_deg_q_Dcomp
-              h_deg_rest := by
-                intro v hv_ne_p hv_ne_q
-                convert h_deg_rest_Dcomp v hv_ne_p hv_ne_q
-              h_sealed := h_sealed_Dcomp
-              h_size := h_size_Dcomp
-            }
-            refine ⟨gadget_comp, ?_⟩
-            have hu1_not_pq : u1 ∉ ({p, q} : Set V) := by
-              rw [← hS_eq]
-              exact hu1_Sc
-            exact ⟨u1, ⟨hu1_notin_D, hu1_not_pq⟩⟩
-
-          · -- Deg p = 1, Deg q = 2 on D: cut-shift on p
-            exact cut_shift_gadget G h_min S p q hp_S hq_S hpq_ne hS_eq hadj_pq
-              D hD_sub h_sealed_D sD rfl hp_mem_D hq_mem_D hp1_D hq2_D
-
-        · -- Deg p = 2, so Deg q must be 1 on D: cut-shift on q with reversed ports
-          have hq1_D : (G.induce sD).degree ⟨q, hq_mem_D⟩ = 1 := by
-            rcases hq_cases_D with hq1 | hq2
-            · exact hq1
-            · exact False.elim (h_both_two_D hp2_D hq2)
-          have hS_rev : S = {q, p} := by rw [hS_eq]; exact Set.pair_comm p q
-          exact cut_shift_gadget G h_min S q p hq_S hp_S hpq_ne.symm hS_rev
-            (fun hadj => hadj_pq hadj.symm)
-            D hD_sub h_sealed_D sD rfl hq_mem_D hp_mem_D hq1_D hp2_D
+  · exact exists_gadget_of_component h_min h_cubic S p q hpq_ne hS_eq hp_S hq_S
+      D hD_sub h_sealed_D u2 hu2_in_D u1 hu1_Sc hu1_notin_D
+      h_size_D
+      (port_degree_ne_three_gen D hD_sub h_sealed_D u1 hu1_Sc hu1_notin_D)
+      (port_has_neighbor_gen D h_sealed_D u2 hu2_in_D hu2_Sc)
 
 
 

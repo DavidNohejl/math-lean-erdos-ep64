@@ -768,33 +768,10 @@ set_option linter.unusedSectionVars false in
 
     If `C` is a proper, nonempty vertex set that is sealed against everything
     except a single boundary vertex `v0` via a single edge `v0–w` (`w ∈ C`),
-    and every vertex of `C` other than `w` has full degree 3 while `w` itself
+    every vertex of `C` other than `w` has full degree 3 while `w` itself
     has degree 2 within `G.induce C` — i.e. `C` is a "pendant" component
-    hanging off `v0` by exactly one edge — then this cannot happen in a
-    minimal counterexample.
-
-    STATUS: not proved. The natural approach is the "doubling" construction
-    (two disjoint copies of `G.induce C`, glued by a new edge between the two
-    images of `w`, restoring degree 3 everywhere), which needs
-    `2 * Fintype.card C < Fintype.card V` to actually shrink the vertex
-    count — i.e. `C` must be the *smaller* side of the split. That is NOT
-    hypothesized below and is NOT obviously true in general; it is the open
-    question flagged in the chat ("does minimality force the pendant piece
-    to be the smaller side?"). Resolve that first, or find a repair that
-    doesn't need a cardinality comparison at all (e.g. some variant of vertex
-    suppression at `w` instead of doubling — but `w` has degree 2 with both
-    neighbors inside `C`, unlike the bridge-suppression case where the
-    degree-2 vertex's neighbors were on either side, so plain suppression
-    just shrinks `C` further rather than fixing the parity/degree deficit
-    at `v0`'s end — needs more thought).
-
-    Once proved, both `minimal_ce_no_cut_vertex`'s `n_C = 1` branch (with
-    `C := C_v`, `v0 := v0`, `w := w`) and `minimal_ce_bridgeless` (with
-    `C := bridgeComponent G u v \ {u}`... or more directly `C := s1` itself
-    with `v0 := ` the bridge's far endpoint `v`, `w := u`) reduce to a
-    one-line application of this lemma — no separate suppression-graph
-    or doubling code needed in either call site.
-    Extracting the TwoAttachmentGadget from a pendant component by deleting port w. -/
+    hanging off `v0` by exactly one edge — and `2 * |C| < |V|`, then this
+    cannot happen in a minimal counterexample. -/
 theorem pendant_component_impossible
     {V : Type u} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V)

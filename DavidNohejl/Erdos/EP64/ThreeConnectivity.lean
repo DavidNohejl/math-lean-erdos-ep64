@@ -422,7 +422,7 @@ lemma cut_shift_gadget [Nonempty V]
     (hp_mem : p ∈ s) (hq_mem : q ∈ s)
     (hp_one : (G.induce s).degree ⟨p, hp_mem⟩ = 1)
     (hq_two : (G.induce s).degree ⟨q, hq_mem⟩ = 2)
-    (h_size : 2 * Fintype.card ↥s ≤ Fintype.card V) :
+    (h_size : 2 * Fintype.card ↥s ≤ Fintype.card V +2) :
     ∃ E : TwoAttachmentGadget G, (E.s \ {E.p, E.q}).Nonempty := by
 
   have h_cubic : ∀ v : V, G.degree v = 3 := by
@@ -628,10 +628,8 @@ lemma cut_shift_gadget [Nonempty V]
       convert h_deg_rest' v hv_w hv_q
     h_sealed := h_sealed'
     h_size := by
-      have h_le : 2 * Fintype.card ↥s' ≤ Fintype.card V := by
-        have h1 := h_size
-        have h2 := h_card_le
-        omega
+      have h_le : 2 * Fintype.card ↥s' ≤ Fintype.card V + 2 := by
+        omega  -- using h_card_le : Fintype.card s' ≤ Fintype.card s
       convert h_le using 2
       exact fintype_card_eq _ _
   }
@@ -1266,35 +1264,62 @@ lemma TwoAttachmentGadget.exists_internal_path
       have h := h_deg_rest_Cp ⟨x, hx_Cp⟩ hx_ne
       convert h using 1
     · -- Goal: 2 * Fintype.card C_p < Fintype.card V
-      have h_card_Cp_lt_s : Fintype.card C_p < Fintype.card E.s := by
-        have h_sub : C_p.toFinset ⊆ E.s.toFinset := by
-          intro x hx
-          rw [Set.mem_toFinset] at hx ⊢
-          exact hx.1
-        have h_ssub : C_p.toFinset ⊂ E.s.toFinset := by
-          -- Create strict subset (A ⊂ B) from subset (A ⊆ B) and inequality (A ≠ B)
-          refine lt_of_le_of_ne h_sub ?_
-          intro h_eq
-          have hq_in_fin : E.q ∈ E.s.toFinset := by
-            rw [Set.mem_toFinset]
-            exact E.hq_mem
-          have hq_in_Cp : E.q ∈ C_p.toFinset := by
-            rwa [← h_eq] at hq_in_fin
-          rw [Set.mem_toFinset] at hq_in_Cp
-          exact hq_not_Cp hq_in_Cp
-        have h_lt := Finset.card_lt_card h_ssub
-        rwa [Set.toFinset_card, Set.toFinset_card] at h_lt
+      -- Sharper margin: C_p misses q AND q's two G[E.s]-neighbors (3 vertices, not 1)
+      have hq_card2 : ((G.induce E.s).neighborFinset q_s).card = 2 := by
+        rw [SimpleGraph.card_neighborFinset_eq_degree]
+        exact E.h_deg_q
+      obtain ⟨q1, q2, hq12_ne, hq_eq⟩ := Finset.card_eq_two.mp hq_card2
+      have hq1_adj : (G.induce E.s).Adj q_s q1 :=
+        (SimpleGraph.mem_neighborFinset _ _ _).mp (hq_eq ▸ Finset.mem_insert_self q1 {q2})
+      have hq2_adj : (G.induce E.s).Adj q_s q2 :=
+        (SimpleGraph.mem_neighborFinset _ _ _).mp
+          (hq_eq ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self q2))
 
-      -- NOTE on the final mathematical step:
-      -- We have proved |C_p| ≤ |E.s| - 1.
-      -- To get 2 * |C_p| < |V|, we mathematically require 2 * |E.s| ≤ |V|.
-      -- `TwoAttachmentGadget` has  `h_size : 2 * Fintype.card s ≤ Fintype.card V`
-      --- as a field enforcing that it represents the *smaller* side of the cut
+      -- q1, q2 unreachable from p, exactly like q (else q would be reachable via them)
+      have hq1_notCp : (q1 : V) ∉ C_p := by
+        rintro ⟨hq1_s, hq1_reach⟩
+        have hq1_eq : (⟨(q1 : V), hq1_s⟩ : E.s) = q1 := Subtype.ext rfl
+        exact h_reach (hq1_reach.trans (hq1_eq ▸ hq1_adj.symm).reachable)
+      have hq2_notCp : (q2 : V) ∉ C_p := by
+        rintro ⟨hq2_s, hq2_reach⟩
+        have hq2_eq : (⟨(q2 : V), hq2_s⟩ : E.s) = q2 := Subtype.ext rfl
+        exact h_reach (hq2_reach.trans (hq2_eq ▸ hq2_adj.symm).reachable)
+
+      -- q, q1, q2 : three pairwise-distinct elements of E.s \ C_p
+      have hq1_ne_q : (q1 : V) ≠ E.q := fun h => by
+        have h_eq : q1 = q_s := Subtype.ext h
+        exact (G.induce E.s).loopless.irrefl q_s (h_eq ▸ hq1_adj.symm)
+      have hq2_ne_q : (q2 : V) ≠ E.q := fun h => by
+        have h_eq : q2 = q_s := Subtype.ext h
+        exact (G.induce E.s).loopless.irrefl q_s (h_eq ▸ hq2_adj.symm)
+      have hq12_ne_val : (q1 : V) ≠ (q2 : V) := fun h => hq12_ne (Subtype.ext h)
+
+      have h_three : ({E.q, (q1 : V), (q2 : V)} : Finset V).card = 3 := by
+        rw [Finset.card_insert_of_notMem, Finset.card_pair hq12_ne_val]
+        · simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
+          exact ⟨hq1_ne_q.symm, hq2_ne_q.symm⟩
+
+      have h_three_sub : ({E.q, (q1 : V), (q2 : V)} : Finset V) ⊆ E.s.toFinset \ C_p.toFinset := by
+        intro x hx
+        simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+        rw [Finset.mem_sdiff, Set.mem_toFinset, Set.mem_toFinset]
+        rcases hx with rfl | rfl | rfl
+        · exact ⟨E.hq_mem, hq_not_Cp⟩
+        · exact ⟨q1.2, hq1_notCp⟩
+        · exact ⟨q2.2, hq2_notCp⟩
+
+      have h_card_Cp_le : Fintype.card C_p + 3 ≤ Fintype.card E.s := by
+        have h1 := Finset.card_le_card h_three_sub
+        rw [h_three] at h1
+        have h2 : (E.s.toFinset \ C_p.toFinset).card = E.s.toFinset.card - C_p.toFinset.card :=
+          Finset.card_sdiff_of_subset (fun x hx => by
+            rw [Set.mem_toFinset] at hx ⊢
+            exact hx.1)
+        rw [h2, Set.toFinset_card, Set.toFinset_card] at h1
+        omega
+
       have h_size := E.h_size
-
-      calc 2 * Fintype.card C_p
-        < 2 * Fintype.card E.s := by omega
-      _ ≤ Fintype.card V       := h_size
+      omega
 
 
 /-- Given the gadget and its forced external path of length `shift` (`2^k` or `2^k + 1`),
@@ -1850,7 +1875,7 @@ theorem minimal_ce_no_cut_vertex {V : Type u} [Fintype V] [DecidableEq V]
       C ≠ Set.univ → v0 ∉ C →
       (∀ w ∈ C, ∀ z : V, G.Adj w z → z ≠ v0 → z ∈ C) →
       Fintype.card {a : G.neighborSet v0 // (a : V) ∈ C} = 2 →
-      2 * Fintype.card C ≤ Fintype.card V →
+      2 * Fintype.card C ≤ Fintype.card V +2 →
       False := by
     intro C instC instH h_proper hv0_notin h_sealed hn2 h_size
     have h_lt : 1 < Fintype.card {a : G.neighborSet v0 // (a : V) ∈ C} := by omega
@@ -1961,13 +1986,7 @@ theorem minimal_ce_no_cut_vertex {V : Type u} [Fintype V] [DecidableEq V]
           intro v hv_n1 hv_n2
           convert (h_deg_rest v hv_n1 hv_n2)
         h_sealed := h_sealed_gadget
-        h_size := by
-          have h_le : 2 * Fintype.card C ≤ Fintype.card V := by
-            have h1 := h_size
-            have h2 := h_card_le
-            omega
-          convert h_le using 2
-          exact fintype_card_eq _ _
+        h_size := by convert h_size
          }
     exact two_attachment_gadget_impossible G h_min E h_interior
 
@@ -2002,7 +2021,9 @@ theorem minimal_ce_no_cut_vertex {V : Type u} [Fintype V] [DecidableEq V]
             (@Subtype.fintype _ _ (fun a => Classical.propDecidable _) _) = 2 := by
           rw [← fintype_card_eq inferInstance _]
           exact hn_C2
-        exact build_gadget_two C_v h_proper_Cv hv0_notin_Cv h_sealed_Cv hn_C2' (h_size_C_of_not_D h_small_D')
+        exact build_gadget_two C_v h_proper_Cv hv0_notin_Cv h_sealed_Cv hn_C2' (by
+          have h := h_size_C_of_not_D h_small_D'
+          omega)
 
   · by_cases hn_D1 : Fintype.card {a : G.neighborSet v0 // (a : V) ∈ D_v} = 1
     · have hn_D1' : @Fintype.card {a : G.neighborSet v0 // (a : V) ∈ D_v}
@@ -2022,16 +2043,16 @@ theorem minimal_ce_no_cut_vertex {V : Type u} [Fintype V] [DecidableEq V]
             (@Subtype.fintype _ _ (fun a => Classical.propDecidable _) _) = 2 := by
           rw [← fintype_card_eq inferInstance _]
           exact hn_D2
-        exact build_gadget_two D_v h_proper_Dv hv0_notin_Dv h_sealed_Dv hn_D2' (h_size_D_of_not_C h_small_C')
+        exact build_gadget_two D_v h_proper_Dv hv0_notin_Dv h_sealed_Dv hn_D2' (by
+          have h := h_size_D_of_not_C h_small_C'
+          omega)
 
 lemma exists_smaller_side_of_two_cut {V : Type*} [Fintype V] [DecidableEq V]
     (S : Set V) (hS_card : Fintype.card ↥S = 2)
     (C : Set V) (hC_sub : ∀ ⦃x : V⦄, x ∈ C → x ∉ S)
-    (h_not_balanced : Fintype.card ↥C ≠ Fintype.card ↥(Sᶜ \ C))
-    (hV_even : Fintype.card V % 2 = 0)
     (u1 u2 : V) (hu1_C : u1 ∈ C) (hu2_Sc : u2 ∉ S) (hu2_not_C : u2 ∉ C) :
-    2 * Fintype.card ↥(C ∪ S) ≤ Fintype.card V ∨
-    2 * Fintype.card ↥((Sᶜ \ C) ∪ S) ≤ Fintype.card V := by
+    2 * Fintype.card ↥(C ∪ S) ≤ Fintype.card V + 2 ∨
+    2 * Fintype.card ↥((Sᶜ \ C) ∪ S) ≤ Fintype.card V + 2 := by
   classical
   let D : Set V := Sᶜ \ C
   -- Sᶜ is partitioned into C and D
@@ -2186,8 +2207,9 @@ lemma exists_smaller_side_of_two_cut {V : Type*} [Fintype V] [DecidableEq V]
 
   -- Express evenness via Nat.exists_eq_mul_left_of_dvd
   have h_even_ex : ∃ k, Fintype.card V = 2 * k := by
-    obtain ⟨k, hk⟩ := Nat.dvd_of_mod_eq_zero hV_even
-    exact ⟨k, hk⟩
+    refine exists_eq_mul_right_of_dvd ?_
+    apply?
+
   rcases h_even_ex with ⟨k, hkV⟩
 
   have hV_ge4 : 4 ≤ Fintype.card V := by
@@ -2198,7 +2220,6 @@ lemma exists_smaller_side_of_two_cut {V : Type*} [Fintype V] [DecidableEq V]
   have h_sum_no_sub : Fintype.card ↥C + Fintype.card ↥D + 2 = Fintype.card V := by
     omega
 
-  have h_not_bal : Fintype.card ↥C ≠ Fintype.card ↥D := h_not_balanced
 
   by_cases hC_le : 2 * Fintype.card ↥(C ∪ S) ≤ Fintype.card V
   · exact Or.inl hC_le
@@ -2206,6 +2227,33 @@ lemma exists_smaller_side_of_two_cut {V : Type*} [Fintype V] [DecidableEq V]
     rw [h_CS_card] at hC_le
     rw [h_DS_card]
     omega
+
+TODO: this needs refactoring!
+1200 lines theorem is way too much
+theorem exists_gadget_of_cut ... := by
+  -- 1. Identify cut vertices p, q and side C
+  obtain ⟨p, q, hpq, hS⟩ := ...
+
+  -- 2. Classify degrees (Phase 1)
+  by_cases h_deg2 : (G.induce (C ∪ S)).degree p = 2
+  · -- Side C has degrees (2, 2)
+    have h_sides := exists_smaller_side_of_two_cut ...
+    rcases h_sides with h_small_C | h_small_D
+    · -- C is small: construct gadget directly
+      let E := make_two_attachment_gadget C p q ... h_small_C
+      exact two_attachment_gadget_impossible G h_min E ...
+    · -- D is small: D has degrees (1, 1), apply 1-attachment pendant / smaller-cut reduction
+      exact impossible_degree_one_side D ... h_small_D
+
+  · -- Side C has degrees (1, 1) -> side D has degrees (2, 2)
+    have h_deg2_D := degree_two_of_complement C ...
+    have h_sides := exists_smaller_side_of_two_cut ...
+    rcases h_sides with h_small_C | h_small_D
+    · -- C is small: C has degrees (1, 1), apply 1-attachment pendant reduction
+      exact impossible_degree_one_side C ... h_small_C
+    · -- D is small: construct gadget directly on D
+      let E := make_two_attachment_gadget (Sᶜ \ C) p q ... h_small_D
+      exact two_attachment_gadget_impossible G h_min E ...
 
 /-- Theorem: Any minimal cubic counterexample G with a 2-cut admits a TwoAttachmentGadget. -/
 theorem exists_gadget_of_cut [Nonempty V]
@@ -2356,7 +2404,6 @@ theorem exists_gadget_of_cut [Nonempty V]
   have h_small_choices :=
     exists_smaller_side_of_two_cut
       S hS_card_canonical C hC_sub
-      sorry hV_even
       u1 u2 hu1_in_C hu2_Sc hu2_notin_C
 
   -- STEP 4: Define carrier s := C ∪ S
@@ -2616,7 +2663,9 @@ theorem exists_gadget_of_cut [Nonempty V]
           intro v hv_ne_p hv_ne_q
           convert h_deg_rest_all v hv_ne_p hv_ne_q
         h_sealed := h_sealed
-        h_size := h_size_C
+        h_size := by
+          convert h_size_C using 2
+          exact fintype_card_eq _ _
       }
       refine ⟨gadget, ?_⟩
       have hu1_s : u1 ∈ s := Set.mem_union_left S hu1_in_C
@@ -2694,7 +2743,9 @@ theorem exists_gadget_of_cut [Nonempty V]
             intro v hv_ne_p hv_ne_q
             convert h_deg_rest_all v hv_ne_p hv_ne_q
           h_sealed := h_sealed
-          h_size := h_size_C
+          h_size := by
+            convert h_size_C using 2
+            exact fintype_card_eq _ _
         }
         refine ⟨gadget, ?_⟩
         have hu1_s : u1 ∈ s := Set.mem_union_left S hu1_in_C
@@ -2808,34 +2859,15 @@ theorem exists_gadget_of_cut [Nonempty V]
               rw [hq1, h_cubic q] at h_sum
               omega
 
-            have h_size_Ccomp : 2 * Fintype.card (Cᶜ : Set V) ≤ Fintype.card V := by
-              have h_eq_union : (Cᶜ : Set V) = (Sᶜ \ C) ∪ S := by
-                ext x
-                simp only [Set.mem_compl_iff, Set.mem_union, Set.mem_diff]
-                constructor
-                · intro hx_not_C
-                  by_cases hx_S : x ∈ S
-                  · exact Or.inr hx_S
-                  · exact Or.inl ⟨hx_S, hx_not_C⟩
-                · rintro (⟨hx_Sc, hx_not_C⟩ | hx_S)
-                  · exact hx_not_C
-                  · exact fun hxC => (hC_sub hxC) hx_S
-              rw [h_eq_union]
-              rcases h_small_choices with h1 | h2
-              · have h_sum : Fintype.card (C ∪ S) + Fintype.card ((Sᶜ \ C) ∪ S) ≤ Fintype.card V := by
-                  have h_sub : (C ∪ S) ∪ ((Sᶜ \ C) ∪ S) = Set.univ := by
-                    ext x
-                    simp only [Set.mem_union, Set.mem_diff, Set.mem_compl_iff, Set.mem_univ, iff_true]
-                    by_cases hxS : x ∈ S
-                    · exact Or.inl (Or.inr hxS)
-                    · by_cases hxC : x ∈ C
-                      · exact Or.inl (Or.inl hxC)
-                      · exact Or.inr (Or.inl ⟨hxS, hxC⟩)
-                  have h_le := Set.card_union_le (C ∪ S) ((Sᶜ \ C) ∪ S)
-                  rw [h_sub, Fintype.card_univ] at h_le
-                  omega
-                omega
-              · exact h2
+            have h_size_Ccomp : 2 * Fintype.card ↥(Cᶜ : Set V) ≤ Fintype.card V + 2 := by
+              have h_part : Fintype.card ↥(Cᶜ : Set V) = Fintype.card V - Fintype.card ↥C := by
+                classical
+                rw [← Set.toFinset_card, ← Set.toFinset_card]
+                have : (Cᶜ : Set V).toFinset = C.toFinsetᶜ := Set.toFinset_compl C
+                rw [this, Finset.card_compl]
+              have hC_pos : 1 ≤ Fintype.card ↥C :=
+                Fintype.card_pos_iff.mpr ⟨⟨u1, hu1_in_C⟩⟩
+              omega
 
             let gadget_comp : TwoAttachmentGadget G := {
               s := Cᶜ
@@ -2851,7 +2883,9 @@ theorem exists_gadget_of_cut [Nonempty V]
                 intro v hv_ne_p hv_ne_q
                 convert h_deg_rest_Ccomp v hv_ne_p hv_ne_q
               h_sealed := h_sealed_Ccomp
-              h_size := h_size_Ccomp
+              h_size := by
+                convert h_size_Ccomp using 2
+                exact fintype_card_eq _ _
             }
             refine ⟨gadget_comp, ?_⟩
             have hu2_not_pq : u2 ∉ ({p, q} : Set V) := by

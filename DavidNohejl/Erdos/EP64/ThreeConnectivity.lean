@@ -3165,5 +3165,6 @@ theorem minimal_counterexample_is_three_connected [Nonempty V]
   exact two_attachment_gadget_impossible G h_min E h_nonempty
 
 #print axioms minimal_counterexample_is_three_connected
+#print axioms minimal_ce_no_cut_vertex
 
 end DavidNohejl.Erdos.EP64

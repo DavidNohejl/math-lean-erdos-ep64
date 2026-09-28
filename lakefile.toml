@@ -13,7 +13,9 @@ rev = "main"
 
 [[require]]
 name = "mathlib"
-scope = "leanprover-community"[[require]]
+scope = "leanprover-community"
+
+[[require]]
 name = "checkdecls"
 git = "https://github.com/PatrickMassot/checkdecls.git"
 [[require]]

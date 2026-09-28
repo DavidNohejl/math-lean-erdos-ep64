@@ -5,3 +5,19 @@
 % If you want to split the blueprint content into several files then
 % the current file can be a simple sequence of \input. Otherwise It
 % can start with a \section or \chapter for instance.
+
+\chapter{Gadget Reductions}
+
+\begin{definition}[Two-Attachment Gadget]
+\label{def:gadget}
+\lean{TwoAttachmentGadget}
+\leanok
+A gadget consists of an induced subgraph with two attachment ports.
+\end{definition}
+
+\begin{theorem}[Cut Gadget Existence]
+\label{thm:exists_gadget}
+\lean{exists_gadget_of_cut2}
+\uses{def:gadget}
+Every minimal cubic counterexample admits a two-attachment gadget.
+\end{theorem}

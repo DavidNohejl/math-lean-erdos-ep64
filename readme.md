@@ -16,3 +16,11 @@ Remove-Item -Recurse -Force .lake\packages\erdos-basic -ErrorAction SilentlyCont
 
 # 3. Create a junction pointing to your local basic project
 New-Item -ItemType Junction -Path .lake\packages\erdos-basic -Target ..\erdos-basic
+
+
+lake env leanblueprint
+
+Then workflow is
+lake build
+leanblueprint web
+lake exe checkdecls blueprint/lean_decls

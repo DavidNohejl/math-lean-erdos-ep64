@@ -25,3 +25,21 @@ desktop.ini
 
 # Work in progress that doesnt even compile
 *.tmp.lean
+
+# Blueprint generated output
+blueprint/web/
+blueprint/print/
+blueprint/src/web.paux
+blueprint/src/web.bbl
+
+# LaTeX build artifacts
+*.aux
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.paux
+*.bbl
+*.blg

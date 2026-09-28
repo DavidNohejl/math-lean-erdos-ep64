@@ -3017,28 +3017,131 @@ theorem exists_gadget_of_cut [Nonempty V]
       (u_other : V) (hu_other_Sc : u_other ∈ Sᶜ) (hu_other_not_K : u_other ∉ K)
       (x y : V) (hx_S : x ∈ S) (hy_S : y ∈ S) (hxy : x ≠ y)
       (hx : x ∈ K ∪ S), (G.induce (K ∪ S)).degree ⟨x, hx⟩ ≠ 3 := by
-    -- 70-line block unchanged from monolith
-    sorry
+    intro K hK_sub h_sealed u_other hu_other_Sc hu_other_not_K x y hx_S hy_S hxy hx h_deg3
+    let sK : Set V := K ∪ S
+    let emb : (G.induce sK).neighborSet ⟨x, hx⟩ ↪ G.neighborSet x :=
+      ⟨fun w => ⟨w.1.1, w.2⟩, by
+        rintro ⟨⟨u, hu⟩, hu_adj⟩ ⟨⟨v, hv⟩, hv_adj⟩ h
+        have huv : u = v := congrArg Subtype.val h
+        ext; exact huv⟩
+    have h_card_s : Fintype.card ((G.induce sK).neighborSet ⟨x, hx⟩) = 3 := by
+      rwa [card_neighborSet_eq_degree_explicit]
+    have h_card_G : Fintype.card (G.neighborSet x) = 3 := by
+      rw [SimpleGraph.card_neighborSet_eq_degree, h_cubic x]
+    have h_bij : Function.Bijective ⇑emb :=
+      (Fintype.bijective_iff_injective_and_card ⇑emb).mpr ⟨emb.injective, by rw [h_card_s, h_card_G]⟩
+    have h_all_in_s : ∀ w : V, G.Adj x w → w ∈ sK := by
+      intro w hadj
+      obtain ⟨⟨⟨v, hv⟩, _⟩, heq⟩ := h_bij.surjective ⟨w, hadj⟩
+      have : v = w := congrArg Subtype.val heq
+      subst this; exact hv
 
-  have port_has_neighbor_gen : ∀ (K : Set V) (h_sealed : ∀ w ∈ K, ∀ z : V, G.Adj w z → z ∉ K → z ∈ S)
+    let D : Set V := Sᶜ \ K
+    have hu_other_D : u_other ∈ D := ⟨hu_other_Sc, hu_other_not_K⟩
+
+    have h_no_adj_D : ∀ w ∈ D, ¬ G.Adj w x := by
+      intro w hw hadj
+      have hw_s := h_all_in_s w hadj.symm
+      rcases hw_s with (hw_K | hw_S)
+      · exact hw.2 hw_K
+      · exact hw.1 hw_S
+
+    have h_closed_in_D : ∀ w ∈ D, ∀ z : V, z ≠ y → G.Adj w z → z ∈ D := by
+      intro w hw z hz_ne_y hadj
+      by_contra hz_not_D
+      by_cases hz_S : z ∈ S
+      · rw [hS_eq] at hz_S hx_S hy_S
+        have hz_eq_x : z = x := by
+          rcases hz_S with (rfl | rfl) <;> rcases hy_S with (rfl | rfl) <;> rcases hx_S with (rfl | rfl)
+          all_goals first | contradiction | rfl
+        subst hz_eq_x
+        exact h_no_adj_D w hw hadj
+      · have hz_Sc : z ∈ Sᶜ := hz_S
+        have hz_K : z ∈ K := by
+          by_contra h_not_K
+          exact hz_not_D ⟨hz_Sc, h_not_K⟩
+        have hw_Sc : w ∈ Sᶜ := hw.1
+        have hw_in_K : w ∈ K := by
+          by_contra hw_not_K
+          exact hw_Sc (h_sealed z hz_K w hadj.symm hw_not_K)
+        exact hw.2 hw_in_K
+
+    have hu_other_ne_y : u_other ≠ y := fun h => hu_other_D.1 (h ▸ hy_S)
+
+    have h_walk_in_D : ∀ (a b : ↥({y}ᶜ : Set V)),
+        (G.induce ({y}ᶜ : Set V)).Walk a b → a.1 ∈ D → b.1 ∈ D := by
+      intro a b p_walk
+      induction p_walk with
+      | nil => intro ha; exact ha
+      | @cons u v w hadj _ ih =>
+        intro ha
+        have hadj_G : G.Adj u.1 v.1 := hadj
+        have hv_ne : v.1 ≠ y := v.2
+        have hv_D : v.1 ∈ D := h_closed_in_D u.1 ha v.1 hv_ne hadj_G
+        exact ih hv_D
+
+    have h_reach_in_D : ∀ (v : ↥({y}ᶜ : Set V)),
+        (G.induce ({y}ᶜ : Set V)).Reachable ⟨u_other, hu_other_ne_y⟩ v → v.1 ∈ D := by
+      rintro ⟨v, hv_ne⟩ ⟨p_walk⟩
+      exact h_walk_in_D ⟨u_other, hu_other_ne_y⟩ ⟨v, hv_ne⟩ p_walk hu_other_D
+
+    have hx_ne_y : (x : V) ≠ y := hxy
+    have hx_not_D : x ∉ D := fun hx_D => hx_D.1 hx_S
+    have h_preconn : (G.induce ({y}ᶜ : Set V)).Preconnected := h_no_cut_vertex y
+    have h_reach := h_preconn ⟨u_other, hu_other_ne_y⟩ ⟨x, hx_ne_y⟩
+    have hx_in_D : x ∈ D := h_reach_in_D ⟨x, hx_ne_y⟩ h_reach
+    exact hx_not_D hx_in_D
+
+  have port_has_neighbor_gen : ∀ (K : Set V) (hK_sub : ∀ ⦃x : V⦄, x ∈ K → x ∉ S)
+      (h_sealed : ∀ w ∈ K, ∀ z : V, G.Adj w z → z ∉ K → z ∈ S)
       (u_in : V) (hu_in : u_in ∈ K) (hu_in_Sc : u_in ∈ Sᶜ)
       (x y : V) (hx_S : x ∈ S) (hy_S : y ∈ S) (hxy : x ≠ y),
       ∃ w ∈ K, G.Adj x w := by
-    -- 30-line block unchanged from monolith
-    sorry
+    intro K hK_sub h_sealed u_in hu_in hu_in_Sc x y hx_S hy_S hxy
+    by_contra h_none
+    push Not at h_none
+    have h_closed : ∀ z ∈ K, ∀ v : V, v ≠ y → G.Adj z v → v ∈ K := by
+      intro z hz v hv_ne_y hadj_zv
+      by_contra hv_not_K
+      have hv_S := h_sealed z hz v hadj_zv hv_not_K
+      rw [hS_eq] at hv_S hx_S hy_S
+      have hz_eq_x : v = x := by
+        rcases hv_S with (rfl | rfl) <;> rcases hy_S with (rfl | rfl) <;> rcases hx_S with (rfl | rfl)
+        all_goals first | contradiction | rfl
+      subst hz_eq_x
+      exact h_none z hz hadj_zv.symm
+    have hu_in_ne_y : u_in ≠ y := fun h => hu_in_Sc (h ▸ hy_S)
+    have h_walk : ∀ (a b : ↥({y}ᶜ : Set V)),
+        (G.induce ({y}ᶜ : Set V)).Walk a b → a.1 ∈ K → b.1 ∈ K := by
+      intro a b p_walk
+      induction p_walk with
+      | nil => intro ha; exact ha
+      | @cons u v w hadj _ ih =>
+        intro ha
+        have hadj_G : G.Adj u.1 v.1 := hadj
+        have hv_ne : v.1 ≠ y := v.2
+        have hv_K : v.1 ∈ K := h_closed u.1 ha v.1 hv_ne hadj_G
+        exact ih hv_K
+    have hx_ne_y : x ≠ y := hxy
+    have hx_not_K : x ∉ K := fun hx_K => (hK_sub hx_K) hx_S
+    have h_preconn : (G.induce ({y}ᶜ : Set V)).Preconnected := h_no_cut_vertex y
+    have h_reach := h_preconn ⟨u_in, hu_in_ne_y⟩ ⟨x, hx_ne_y⟩
+    obtain ⟨p_walk⟩ := h_reach
+    have hx_in_K : x ∈ K := h_walk ⟨u_in, hu_in_ne_y⟩ ⟨x, hx_ne_y⟩ p_walk hu_in
+    exact hx_not_K hx_in_K
 
   rcases h_small_choices with h_size_C | h_size_D
   · exact exists_gadget_of_component h_min h_cubic S p q hpq_ne hS_eq hp_S hq_S
       C hC_sub h_sealed_C u1 hu1_in_C u2 hu2_Sc hu2_notin_C
       (by convert h_size_C using 2; exact fintype_card_eq _ _)
       (port_degree_ne_three_gen C hC_sub h_sealed_C u2 hu2_Sc hu2_notin_C)
-      (port_has_neighbor_gen C h_sealed_C u1 hu1_in_C hu1_Sc)
+      (port_has_neighbor_gen C hC_sub h_sealed_C u1 hu1_in_C hu1_Sc)
 
   · exact exists_gadget_of_component h_min h_cubic S p q hpq_ne hS_eq hp_S hq_S
       D hD_sub h_sealed_D u2 hu2_in_D u1 hu1_Sc hu1_notin_D
       (by convert h_size_D using 2; exact fintype_card_eq _ _)
       (port_degree_ne_three_gen D hD_sub h_sealed_D u1 hu1_Sc hu1_notin_D)
-      (port_has_neighbor_gen D h_sealed_D u2 hu2_in_D hu2_Sc)
+      (port_has_neighbor_gen D hD_sub h_sealed_D u2 hu2_in_D hu2_Sc)
 
 
 

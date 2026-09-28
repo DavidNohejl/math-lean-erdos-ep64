@@ -2717,7 +2717,26 @@ lemma exists_gadget_of_component
             K hK_sub h_sealed_K s rfl hp_mem hq_mem hp1 hq2 h_size_K
 
       · -- Subcase: deg q = 2
-        sorry
+        rcases hq_cases with hq1 | hq2
+        · -- deg q = 1, deg p = 2: cut-shift on q, roles swapped
+          have : Nonempty V := ⟨p⟩
+          have hS_eq' : S = {q, p} := by rw [hS_eq]; exact Set.pair_comm p q
+          exact cut_shift_gadget G h_min S q p hq_S hp_S hpq_ne.symm hS_eq'
+            (fun h => hadj_pq h.symm) K hK_sub h_sealed_K s rfl
+            hq_mem hp_mem hq1 hp2 h_size_K
+        · -- both degree 2: contradicts h_both_two
+          exfalso
+          have hp2' : (G.induce s_target).degree ⟨p, hp_mem'⟩ = 2 := by
+            calc (G.induce s_target).degree ⟨p, hp_mem'⟩
+                = (G.induce s).degree ⟨p, hp_mem⟩ := by
+                  convert degree_induce_congr G hs_eq.symm p hp_mem' hp_mem
+              _ = 2 := by convert hp2
+          have hq2' : (G.induce s_target).degree ⟨q, hq_mem'⟩ = 2 := by
+            calc (G.induce s_target).degree ⟨q, hq_mem'⟩
+                = (G.induce s).degree ⟨q, hq_mem⟩ := by
+                  convert degree_induce_congr G hs_eq.symm q hq_mem' hq_mem
+              _ = 2 := by convert hq2
+          exact h_both_two hp2' hq2'
 
 theorem exists_gadget_of_cut [Nonempty V]
     (h_min : IsCubicMinimalCounterExample G)
@@ -2848,7 +2867,7 @@ theorem exists_gadget_of_cut [Nonempty V]
 
   · exact exists_gadget_of_component h_min h_cubic S p q hpq_ne hS_eq hp_S hq_S
       D hD_sub h_sealed_D u2 hu2_in_D u1 hu1_Sc hu1_notin_D
-      h_size_D
+      (by convert h_size_D using 2; exact fintype_card_eq _ _)
       (port_degree_ne_three_gen D hD_sub h_sealed_D u1 hu1_Sc hu1_notin_D)
       (port_has_neighbor_gen D h_sealed_D u2 hu2_in_D hu2_Sc)
 

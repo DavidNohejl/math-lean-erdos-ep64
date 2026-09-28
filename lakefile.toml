@@ -11,10 +11,16 @@ name = "erdos-basic"
 git = "https://github.com/davidnohejl/math-lean-erdos-basic.git"
 rev = "main"
 
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"[[require]]
+name = "checkdecls"
+git = "https://github.com/PatrickMassot/checkdecls.git"
+[[require]]
+name = "«doc-gen4»"
+git = "https://github.com/leanprover/doc-gen4"
+rev = "main"
 [[lean_lib]]
 name = "ErdosEP64Lib"
 roots = ["DavidNohejl.Erdos.EP64"]
 
-[[require]]
-name = "mathlib"
-scope = "leanprover-community"

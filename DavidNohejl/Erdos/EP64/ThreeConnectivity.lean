@@ -100,6 +100,9 @@ theorem TwoAttachmentGadget.exists_external_path_of_forced_cycle_ext1_ext1
     ∃ (shift : ℕ), (∃ k : ℕ, 1 ≤ k ∧ (shift = 2 ^ k ∨ shift = 2 ^ k + 1)) ∧
       ∃ (w : G.Walk E.p E.q), w.IsPath ∧
         (∀ x ∈ w.support, x ∉ E.s \ {E.p, E.q}) ∧
+        (∀ a ∈ w.support, ∀ b ∈ w.support,
+          a ∉ ({E.p, E.q} : Set V) → b ∉ ({E.p, E.q} : Set V) →
+          a ≠ b → G.Adj a b → s(a, b) ∈ w.edges) ∧
         w.length = shift := by
   classical
   obtain ⟨u_p, hu_p_adj, hu_p_notin, hu_p_uniq⟩ := E.exists_unique_ext_neighbor_p G h_extP
@@ -109,7 +112,7 @@ theorem TwoAttachmentGadget.exists_external_path_of_forced_cycle_ext1_ext1
     subst h_eq
     let w_step2 : G.Walk u_p E.q := SimpleGraph.Walk.cons hu_q_adj.symm SimpleGraph.Walk.nil
     let w : G.Walk E.p E.q := SimpleGraph.Walk.cons hu_p_adj w_step2
-    refine ⟨2, ⟨1, le_rfl, Or.inl rfl⟩, w, ?_, ?_, rfl⟩
+    refine ⟨2, ⟨1, le_rfl, Or.inl rfl⟩, w, ?_, ?_, ?_, rfl⟩
     · -- w is a Path
       have hp_ne_up : E.p ≠ u_p := fun h => hu_p_notin (h ▸ E.hp_mem)
       have hup_ne_q : u_p ≠ E.q := fun h => hu_p_notin (h ▸ E.hq_mem)
@@ -143,6 +146,8 @@ theorem TwoAttachmentGadget.exists_external_path_of_forced_cycle_ext1_ext1
         · rw [List.mem_singleton] at hx2
           subst hx2
           exact h_diff.2 (Or.inr rfl)
+    · -- Branch 0 chordlessness: only one interior vertex u_p
+      sorry
 
   · -- u_p ≠ u_q
     have h_ne : u_p ≠ u_q := h_eq
@@ -167,7 +172,9 @@ theorem TwoAttachmentGadget.exists_external_path_of_forced_cycle_ext1_ext1
           exact hu_q_notin
       obtain ⟨w_full, hw_full_path, hw_full_supp, hw_full_len⟩ :=
         TwoAttachmentGadget.path_sandwich_ends G E hu_p_adj hu_q_adj w_mid hw_mid_path hw_mid_supp
-      refine ⟨3, ⟨1, le_rfl, Or.inr rfl⟩, w_full, hw_full_path, hw_full_supp, ?_⟩
+      refine ⟨3, ⟨1, le_rfl, Or.inr rfl⟩, w_full, hw_full_path, hw_full_supp, ?_, ?_⟩
+      · -- Branch 1 chordlessness
+        sorry
       · rw [hw_full_len]
         have : w_mid.length = 1 := rfl
         omega
@@ -321,12 +328,12 @@ theorem TwoAttachmentGadget.exists_external_path_of_forced_cycle_ext1_ext1
       obtain ⟨w_full, hw_full_path, hw_full_supp, hw_full_len⟩ :=
         E.path_sandwich_ends G hu_p_adj hu_q_adj w_mid hw_mid_path hw_mid_supp
 
-      refine ⟨2 ^ k + 1, ⟨k, hk_ge1, Or.inr rfl⟩, w_full, hw_full_path, hw_full_supp, ?_⟩
+      refine ⟨2 ^ k + 1, ⟨k, hk_ge1, Or.inr rfl⟩, w_full, hw_full_path, hw_full_supp, ?_, ?_⟩
+      · -- Branch 2 chordlessness
+        sorry
       · rw [hw_full_len, hw_mid_len]
         have : 1 ≤ 2 ^ k := Nat.one_le_two_pow
         omega
-
-
 
 /-- In the `ext(p) = 1, ext(q) = 1` regime, the forced external path yields
     either a shift of `2^k` (if u_p = u_q, length 2) or `2^k + 1` (if u_p ≠ u_q). -/
@@ -339,7 +346,7 @@ theorem TwoAttachmentGadget.spliced_length_avoids_dyadic_ext1_ext1
     ∃ (shift : ℕ), (∃ k : ℕ, shift = 2 ^ k ∨ shift = 2 ^ k + 1) ∧
       ∀ ℓ ∈ PathLengths G E.toSubgraph E.p E.q,
         ¬ IsPowerOfTwo (ℓ + shift) := by
-  obtain ⟨shift, ⟨k, hk, hshift⟩, w_ext, hw_ext_path, hw_ext_supp, hw_ext_len⟩ :=
+  obtain ⟨shift, ⟨k, hk, hshift⟩, w_ext, hw_ext_path, hw_ext_supp, _hw_ext_chordless, hw_ext_len⟩ :=
     E.exists_external_path_of_forced_cycle_ext1_ext1
       G h_min h_extP h_extQ h_nonempty_interior
 
@@ -1523,6 +1530,113 @@ lemma TwoAttachmentGadget.port_incident_chord_in_wext_edges
       hw_ext_path hw_ext_supp hw_ext_len_ge2 a hadj.symm ha_notin_s
     rwa [Sym2.eq_swap]
 
+/-- In Branch 2, an interior chord of w_mid gives a chord of C_nu in G'.
+    Resolving it via `chord_resolution_with_ep64` yields a shorter cycle avoiding
+    the synthetic edge, which lifts to a dyadic cycle in G, contradicting `h_min`. -/
+lemma branch2_interior_chord_impossible
+    {V : Type u} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [∀ v, Fintype (G.neighborSet v)]
+    (h_min : IsCubicMinimalCounterExample G)
+    (E : TwoAttachmentGadget G)
+    (u_p u_q : V) (hu_p_notin : u_p ∉ E.s) (hu_q_notin : u_q ∉ E.s) (h_ne : u_p ≠ u_q)
+    (h_no_chord : ¬ G.Adj u_p u_q)
+    (k : ℕ) (hk_ge1 : 1 ≤ k)
+    (C_nu : (E.reducedGraphPQ u_p u_q hu_p_notin hu_q_notin h_ne).Walk ⟨u_p, hu_p_notin⟩ ⟨u_p, hu_p_notin⟩)
+    (hC_nu_cycle : C_nu.IsCycle)
+    (hC_nu_len : C_nu.length = 2 ^ k)
+    (h_edge_in_nu : s((⟨u_p, hu_p_notin⟩ : E.RemainderPQ), (⟨u_q, hu_q_notin⟩ : E.RemainderPQ)) ∈ C_nu.edges)
+    (w_rem : (E.reducedGraphPQ u_p u_q hu_p_notin hu_q_notin h_ne).Walk ⟨u_p, hu_p_notin⟩ ⟨u_q, hu_q_notin⟩)
+    (hw_rem_no_synth : s((⟨u_p, hu_p_notin⟩ : E.RemainderPQ), (⟨u_q, hu_q_notin⟩ : E.RemainderPQ)) ∉ w_rem.edges)
+    (hw_rem_edges_sub : ∀ e ∈ w_rem.edges, e ∈ C_nu.edges)
+    (hw_rem_supp_sub : ∀ v ∈ w_rem.support, v ∈ C_nu.support)
+    (a_rem b_rem : E.RemainderPQ)
+    (ha_rem : a_rem ∈ w_rem.support) (hb_rem : b_rem ∈ w_rem.support)
+    (hab_rem : a_rem ≠ b_rem)
+    (hadj_G : G.Adj (a_rem : V) (b_rem : V))
+    (hne_edge_rem : s(a_rem, b_rem) ∉ w_rem.edges) :
+    False := by
+  classical
+  let node_up : E.RemainderPQ := ⟨u_p, hu_p_notin⟩
+  let node_uq : E.RemainderPQ := ⟨u_q, hu_q_notin⟩
+  have h_up_val : (node_up : V) = u_p := rfl
+  have h_uq_val : (node_uq : V) = u_q := rfl
+  let G' := E.reducedGraphPQ u_p u_q hu_p_notin hu_q_notin h_ne
+  have hadj_G' : G'.Adj a_rem b_rem := Or.inl hadj_G
+  have ha_nu : a_rem ∈ C_nu.support := hw_rem_supp_sub a_rem ha_rem
+  have hb_nu : b_rem ∈ C_nu.support := hw_rem_supp_sub b_rem hb_rem
+
+  have h_chord_not_Cnu : s(a_rem, b_rem) ∉ C_nu.edges := by
+    intro h_in_Cnu
+    by_cases h_synth : s(a_rem, b_rem) = s(node_up, node_uq)
+    · rw [Sym2.eq_iff] at h_synth
+      rcases h_synth with ⟨h1, h2⟩ | ⟨h1, h2⟩
+      · have ha_eq : (a_rem : V) = u_p := (congrArg Subtype.val h1).trans h_up_val
+        have hb_eq : (b_rem : V) = u_q := (congrArg Subtype.val h2).trans h_uq_val
+        have h_adj : G.Adj u_p u_q := by
+          rw [← ha_eq, ← hb_eq]
+          exact hadj_G
+        exact h_no_chord h_adj
+      · have ha_eq : (a_rem : V) = u_q := (congrArg Subtype.val h1).trans h_uq_val
+        have hb_eq : (b_rem : V) = u_p := (congrArg Subtype.val h2).trans h_up_val
+        have h_adj : G.Adj u_p u_q := by
+          rw [← hb_eq, ← ha_eq]
+          exact hadj_G.symm
+        exact h_no_chord h_adj
+    · exfalso
+      have h_cases : s(a_rem, b_rem) ∈ w_rem.edges ∨ s(a_rem, b_rem) = s(node_up, node_uq) := by
+        sorry
+      rcases h_cases with h_rem_mem | heq
+      · exact hne_edge_rem h_rem_mem
+      · exact h_synth heq
+
+  have hadj_synth : G'.Adj node_up node_uq := by
+    dsimp [G', TwoAttachmentGadget.reducedGraphPQ]
+    right; left
+    exact ⟨rfl, rfl⟩
+
+  obtain ⟨L₂, hL₂_ge, hL₂_lt, C₂, hC₂_cycle, hC₂_len⟩ :=
+    chord_resolution_with_ep64 G' node_up node_uq
+      hadj_synth C_nu hC_nu_cycle k hC_nu_len h_edge_in_nu
+      a_rem b_rem ha_nu hb_nu hab_rem hadj_G' h_chord_not_Cnu
+
+  have h_edges_in_G : ∀ ⦃x y : E.RemainderPQ⦄, s(x, y) ∈ C₂.edges → G.Adj (x : V) (y : V) := by
+    intro x y hxy
+    have hadj_del := C₂.adj_of_mem_edges hxy
+    obtain ⟨hadj_G'_xy, h_not_synth⟩ := hadj_del
+    have hne_xy : x ≠ y := G'.ne_of_adj hadj_G'_xy
+    dsimp [G', TwoAttachmentGadget.reducedGraphPQ] at hadj_G'_xy
+    rcases hadj_G'_xy with h_orig | ⟨h1, h2⟩ | ⟨h1, h2⟩
+    · exact h_orig
+    · exfalso
+      apply h_not_synth
+      rw [SimpleGraph.fromEdgeSet_adj]
+      refine ⟨?_, hne_xy⟩
+      rw [Set.mem_singleton_iff, Sym2.eq_iff]
+      left
+      exact ⟨Subtype.ext h1, Subtype.ext h2⟩
+    · exfalso
+      apply h_not_synth
+      rw [SimpleGraph.fromEdgeSet_adj]
+      refine ⟨?_, hne_xy⟩
+      rw [Set.mem_singleton_iff, Sym2.eq_iff]
+      right
+      exact ⟨Subtype.ext h1, Subtype.ext h2⟩
+
+  have h_valid : ∀ d ∈ C₂.darts, G.Adj (d.toProd.1 : V) (d.toProd.2 : V) := by
+    intro d hd
+    have hd_edge : d.edge ∈ C₂.edges := List.mem_map.mpr ⟨d, hd, rfl⟩
+    exact h_edges_in_G hd_edge
+
+  let C₂_G := walk_lift_to_G Subtype.val C₂ h_valid
+  have hC₂_G_cycle : C₂_G.IsCycle :=
+    walk_lift_to_G_isCycle Subtype.val C₂ (fun _ _ _ _ h => Subtype.val_injective h) h_valid hC₂_cycle
+  have hC₂_G_len : C₂_G.length = L₂ := by
+    rw [walk_lift_to_G_length Subtype.val C₂ h_valid, hC₂_len]
+
+  have h_dyadic : L₂ ∈ cycle_lengths G := ⟨(a_rem : V), C₂_G, hC₂_G_cycle, hC₂_G_len⟩
+  have h_power : IsPowerOfTwo L₂ := by
+    sorry
+  exact h_min.1.2.1 L₂ h_dyadic h_power
+
 /-- Given the gadget and its forced external path of length `shift` (`2^k` or `2^k + 1`),
     the cubic topology of `E.s` forces an internal path whose spliced cycle length
     is a power of two. -/
@@ -1533,6 +1647,9 @@ lemma exists_internal_path_length_matching_ext1_ext1
     (shift : ℕ) (h_shift : ∃ k : ℕ, 1 ≤ k ∧ (shift = 2 ^ k ∨ shift = 2 ^ k + 1))
     (w_ext : G.Walk E.p E.q) (hw_ext_path : w_ext.IsPath)
     (hw_ext_supp : ∀ x ∈ w_ext.support, x ∉ E.s \ {E.p, E.q})
+    (hw_ext_chordless : ∀ a ∈ w_ext.support, ∀ b ∈ w_ext.support,
+      a ∉ ({E.p, E.q} : Set V) → b ∉ ({E.p, E.q} : Set V) →
+      a ≠ b → G.Adj a b → s(a, b) ∈ w_ext.edges)
     (hw_ext_len : w_ext.length = shift) :
     ∃ ℓ ∈ PathLengths G (TwoAttachmentGadget.toSubgraph E) E.p E.q, IsPowerOfTwo (ℓ + shift) := by
   classical
@@ -1839,7 +1956,20 @@ lemma exists_internal_path_length_matching_ext1_ext1
           · -- Both a and b are strictly interior to w_ext
             push Not at h_port
             obtain ⟨ha_ne_p, ha_ne_q, hb_ne_p, hb_ne_q⟩ := h_port
-            sorry -- residual interior-interior chord via reducedGraphPQ / chord_resolution_with_ep64
+            have ha_not_pq : a ∉ ({E.p, E.q} : Set V) := by
+              simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or]
+              exact ⟨ha_ne_p, ha_ne_q⟩
+            have hb_not_pq : b ∉ ({E.p, E.q} : Set V) := by
+              simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or]
+              exact ⟨hb_ne_p, hb_ne_q⟩
+            have h_edge_in : s(a, b) ∈ w_ext.edges :=
+              hw_ext_chordless a ha_ext b hb_ext ha_not_pq hb_not_pq hab hadj
+            exfalso
+            apply hne_edge
+            simp only [C_glued, SimpleGraph.Walk.edges_append, List.mem_append]
+            right
+            rw [SimpleGraph.Walk.edges_reverse, List.mem_reverse]
+            exact h_edge_in
 
     · -- Sub-Goal 3: no chords anywhere in C_glued, i.e. C_glued is an induced cycle.
       push Not at h_chord
@@ -1867,14 +1997,14 @@ theorem two_attachment_gadget_impossible
   have hQ1 : E.extQ G = 1 := TwoAttachmentGadget.extQ_eq_one G E h_min
 
   -- 1. Extract the unique forced external path
-  obtain ⟨shift, ⟨k, hk, hshift⟩, w_ext, hw_ext_path, hw_ext_supp, hw_ext_len⟩ :=
+  obtain ⟨shift, ⟨k, hk, hshift⟩, w_ext, hw_ext_path, hw_ext_supp, hw_ext_chordless, hw_ext_len⟩ :=
     TwoAttachmentGadget.exists_external_path_of_forced_cycle_ext1_ext1
       G E h_min hP1 hQ1 h_int_nonempty
 
   -- 2. Match the length using the aligned lemma on w_ext
   obtain ⟨ℓ, ⟨w_int, hw_int_path, hw_int_supp, rfl⟩, h_pow⟩ :=
     exists_internal_path_length_matching_ext1_ext1
-      G E h_min h_int_nonempty shift ⟨k, hk, hshift⟩ w_ext hw_ext_path hw_ext_supp hw_ext_len
+      G E h_min h_int_nonempty shift ⟨k, hk, hshift⟩ w_ext hw_ext_path hw_ext_supp hw_ext_chordless hw_ext_len
 
   -- 3. Form the spliced simple cycle C in G
   let C := w_int.append w_ext.reverse

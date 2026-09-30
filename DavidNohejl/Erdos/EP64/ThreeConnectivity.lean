@@ -1614,17 +1614,25 @@ lemma exists_internal_path_length_matching_ext1_ext1
               E.exists_unique_ext_neighbor_q G hQ1
             have hb_eq_uq : b = u_q := hu_q_uniq b hadj hb_notin_s
             -- Symmetrically, the last edge of w_ext is incident to q and must be to u_q
-            have h_last_edge : s(b, E.q) ∈ w_ext.edges := by
-              -- b is the unique external neighbor u_q, which is the predecessor to q along w_ext
-              sorry -- extraction of last edge of w_ext incident to q
+            have h_wext_ge2 : 2 ≤ w_ext.length := by
+              rw [hw_ext_len]
+              obtain ⟨k, hk, rfl | rfl⟩ := h_shift
+              · have : 2 ^ 1 ≤ 2 ^ k := Nat.pow_le_pow_right (by omega) hk
+                omega
+              · have : 1 ≤ 2 ^ k := Nat.one_le_two_pow
+                omega
+
+            have h_edge_in : s(E.q, b) ∈ w_ext.edges :=
+              TwoAttachmentGadget.port_q_external_chord_in_wext_edges G E h_min w_ext hw_ext_path hw_ext_supp h_wext_ge2 b hadj hb_notin_s
+
             exfalso
             apply hne_edge
             simp only [C_glued, SimpleGraph.Walk.edges_append, List.mem_append]
             right
             rw [SimpleGraph.Walk.edges_reverse, List.mem_reverse]
-            -- s(E.q, b) = s(b, E.q) ∈ w_ext.edges
-            rw [Sym2.eq_swap]
-            exact h_last_edge
+            -- At this point, the goal is s(E.q, b) ∈ w_ext.edges (or s(b, E.q) ∈ w_ext.edges)
+            -- Use `Sym2.eq_swap` directly on the term if needed:
+            exact Sym2.eq_swap ▸ h_edge_in
 
         · -- Case 2 in the Guide: a ∉ {p, q}
           push Not at ha_pq
@@ -1638,7 +1646,17 @@ lemma exists_internal_path_length_matching_ext1_ext1
             exact hb_not_diff ⟨hb_in_s, hb_not_pq⟩
           -- Take the subpath of w_int' between p and a, then attach the chord edge (a, b)
           -- This strictly shortens w_int' and recurses on path length.
-          sorry -- induction/well-founded recursion step on w_int.length
+          -- Combined with hw_ext_supp, b must be in {p, q}
+          have hb_not_diff := hw_ext_supp b hb_ext
+          have hb_pq : b = E.p ∨ b = E.q := by
+            by_contra hb_not_pq
+            exact hb_not_diff ⟨hb_in_s, hb_not_pq⟩
+          -- But both E.p and E.q belong to w_int'.support!
+          have hb_in_int : b ∈ w_int'.support := by
+            rcases hb_pq with rfl | rfl
+            · exact SimpleGraph.Walk.start_mem_support w_int'
+            · exact SimpleGraph.Walk.end_mem_support w_int'
+          exact False.elim (h_not_both_int ⟨ha_int, hb_in_int⟩)
       · rcases h_split b hb with hb_int | hb_ext
         · -- b ∈ w_int', a ∈ w_ext — crossing chord, symmetric to the case above
           have hb_s : b ∈ E.s := hw_int_supp' b hb_int

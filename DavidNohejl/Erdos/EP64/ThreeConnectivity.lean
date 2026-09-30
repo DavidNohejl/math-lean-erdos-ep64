@@ -308,18 +308,16 @@ theorem TwoAttachmentGadget.exists_external_path_of_forced_cycle_ext1_ext1
         rcases ha with rfl | rfl <;> rcases hb with rfl | rfl
         · exact absurd rfl hab
         · rfl
-        · rw [Sym2.eq_swap]
+        · exact Sym2.eq_swap
         · exact absurd rfl hab
-
-      obtain ⟨w_full, hw_full_path, hw_full_supp, hw_full_len, hw_mid_chordless⟩ :=
-        TwoAttachmentGadget.path_sandwich_ends G E hu_p_adj hu_q_adj w_mid hw_mid_path hw_mid_supp hw_mid_chordless
-
-      refine ⟨3, ⟨1, le_rfl, Or.inr rfl⟩, w_full, hw_full_path, hw_full_supp, ?_, ?_⟩
-      · -- Branch 1 chordlessness
-        sorry
-      · rw [hw_full_len]
-        have : w_mid.length = 1 := rfl
-        omega
+      obtain ⟨w_full, hw_full_path, hw_full_supp, hw_full_len, hw_full_chordless⟩ :=
+        TwoAttachmentGadget.path_sandwich_ends G E hu_p_adj hu_q_adj w_mid hw_mid_path
+          hw_mid_supp hw_mid_chordless
+      refine ⟨3, ⟨1, le_rfl, Or.inr rfl⟩, w_full, hw_full_path, hw_full_supp,
+        hw_full_chordless, ?_⟩
+      rw [hw_full_len]
+      have : w_mid.length = 1 := rfl
+      omega
 
     · -- Branch 2: Double-suppressed graph reduction
       have h_no_chord : ¬ G.Adj u_p u_q := h_chord

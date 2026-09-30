@@ -1452,6 +1452,77 @@ lemma TwoAttachmentGadget.port_q_external_chord_in_wext_edges
   rw [SimpleGraph.Walk.edges_reverse, List.mem_reverse] at h_first_edge
   exact h_first_edge
 
+/-- A chord on `w_ext` incident to an attachment port must already belong to `w_ext.edges`. -/
+lemma TwoAttachmentGadget.port_incident_chord_in_wext_edges
+    (E : TwoAttachmentGadget G)
+    (h_min : IsCubicMinimalCounterExample G)
+    (w_ext : G.Walk E.p E.q) (hw_ext_path : w_ext.IsPath)
+    (hw_ext_supp : ∀ x ∈ w_ext.support, x ∉ E.s \ {E.p, E.q})
+    (hw_ext_len_ge2 : 2 ≤ w_ext.length)
+    (a b : V) (ha_ext : a ∈ w_ext.support) (hb_ext : b ∈ w_ext.support)
+    (hab : a ≠ b) (hadj : G.Adj a b)
+    (h_not_pq : ¬ (a = E.p ∧ b = E.q ∨ a = E.q ∧ b = E.p))
+    (h_port : a = E.p ∨ a = E.q ∨ b = E.p ∨ b = E.q) :
+    s(a, b) ∈ w_ext.edges := by
+  rcases h_port with rfl | rfl | rfl | rfl
+  · -- a = E.p
+    have hb_ne_q : b ≠ E.q := by
+      intro hb_q
+      exact h_not_pq (Or.inl ⟨rfl, hb_q⟩)
+    have hb_notin_s : b ∉ E.s := by
+      intro hb_s
+      have hb_diff : b ∈ E.s \ {E.p, E.q} := by
+        refine ⟨hb_s, ?_⟩
+        simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or]
+        exact ⟨hab.symm, hb_ne_q⟩
+      exact hw_ext_supp b hb_ext hb_diff
+    exact TwoAttachmentGadget.port_external_chord_in_wext_edges G E h_min w_ext
+      hw_ext_path hw_ext_supp hw_ext_len_ge2 b hadj hb_notin_s
+
+  · -- a = E.q
+    have hb_ne_p : b ≠ E.p := by
+      intro hb_p
+      exact h_not_pq (Or.inr ⟨rfl, hb_p⟩)
+    have hb_notin_s : b ∉ E.s := by
+      intro hb_s
+      have hb_diff : b ∈ E.s \ {E.p, E.q} := by
+        refine ⟨hb_s, ?_⟩
+        simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or]
+        exact ⟨hb_ne_p, hab.symm⟩
+      exact hw_ext_supp b hb_ext hb_diff
+    exact TwoAttachmentGadget.port_q_external_chord_in_wext_edges G E h_min w_ext
+      hw_ext_path hw_ext_supp hw_ext_len_ge2 b hadj hb_notin_s
+
+  · -- b = E.p
+    have ha_ne_q : a ≠ E.q := by
+      intro ha_q
+      exact h_not_pq (Or.inr ⟨ha_q, rfl⟩)
+    have ha_notin_s : a ∉ E.s := by
+      intro ha_s
+      have ha_diff : a ∈ E.s \ {E.p, E.q} := by
+        refine ⟨ha_s, ?_⟩
+        simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or]
+        exact ⟨hab, ha_ne_q⟩
+      exact hw_ext_supp a ha_ext ha_diff
+    have h_edge := TwoAttachmentGadget.port_external_chord_in_wext_edges G E h_min w_ext
+      hw_ext_path hw_ext_supp hw_ext_len_ge2 a hadj.symm ha_notin_s
+    rwa [Sym2.eq_swap]
+
+  · -- b = E.q
+    have ha_ne_p : a ≠ E.p := by
+      intro ha_p
+      exact h_not_pq (Or.inl ⟨ha_p, rfl⟩)
+    have ha_notin_s : a ∉ E.s := by
+      intro ha_s
+      have ha_diff : a ∈ E.s \ {E.p, E.q} := by
+        refine ⟨ha_s, ?_⟩
+        simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or]
+        exact ⟨ha_ne_p, hab⟩
+      exact hw_ext_supp a ha_ext ha_diff
+    have h_edge := TwoAttachmentGadget.port_q_external_chord_in_wext_edges G E h_min w_ext
+      hw_ext_path hw_ext_supp hw_ext_len_ge2 a hadj.symm ha_notin_s
+    rwa [Sym2.eq_swap]
+
 /-- Given the gadget and its forced external path of length `shift` (`2^k` or `2^k + 1`),
     the cubic topology of `E.s` forces an internal path whose spliced cycle length
     is a power of two. -/
@@ -1740,7 +1811,35 @@ lemma exists_internal_path_length_matching_ext1_ext1
               · exact SimpleGraph.Walk.end_mem_support w_int'
             exact False.elim (h_not_both_int ⟨ha_in_int, hb_int⟩)
         · -- both a, b ∈ w_ext.support — chord lies entirely on the external path
-          sorry -- chord_resolution_with_ep64, purely-external case
+          have h_wext_ge2 : 2 ≤ w_ext.length := by
+            rw [hw_ext_len]
+            obtain ⟨k, hk, rfl | rfl⟩ := h_shift
+            · have : 2 ^ 1 ≤ 2 ^ k := Nat.pow_le_pow_right (by omega) hk
+              omega
+            · have : 1 ≤ 2 ^ k := Nat.one_le_two_pow
+              omega
+
+          have h_not_pq : ¬ (a = E.p ∧ b = E.q ∨ a = E.q ∧ b = E.p) := by
+            rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
+            · exact h_not_both_int ⟨SimpleGraph.Walk.start_mem_support w_int',
+                                   SimpleGraph.Walk.end_mem_support w_int'⟩
+            · exact h_not_both_int ⟨SimpleGraph.Walk.end_mem_support w_int',
+                                   SimpleGraph.Walk.start_mem_support w_int'⟩
+
+          by_cases h_port : a = E.p ∨ a = E.q ∨ b = E.p ∨ b = E.q
+          · have h_edge_in : s(a, b) ∈ w_ext.edges :=
+              TwoAttachmentGadget.port_incident_chord_in_wext_edges G E h_min w_ext
+                hw_ext_path hw_ext_supp h_wext_ge2 a b ha_ext hb_ext hab hadj h_not_pq h_port
+            exfalso
+            apply hne_edge
+            simp only [C_glued, SimpleGraph.Walk.edges_append, List.mem_append]
+            right
+            rw [SimpleGraph.Walk.edges_reverse, List.mem_reverse]
+            exact h_edge_in
+          · -- Both a and b are strictly interior to w_ext
+            push Not at h_port
+            obtain ⟨ha_ne_p, ha_ne_q, hb_ne_p, hb_ne_q⟩ := h_port
+            sorry -- residual interior-interior chord via reducedGraphPQ / chord_resolution_with_ep64
 
     · -- Sub-Goal 3: no chords anywhere in C_glued, i.e. C_glued is an induced cycle.
       push Not at h_chord

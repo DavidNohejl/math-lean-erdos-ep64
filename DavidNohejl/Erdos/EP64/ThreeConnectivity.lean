@@ -1734,7 +1734,11 @@ lemma exists_internal_path_length_matching_ext1_ext1
             have ha_pq : a = E.p ∨ a = E.q := by
               by_contra ha_not_pq
               exact ha_not_diff ⟨ha_in_s, ha_not_pq⟩
-            sorry -- recursive internal shortening step
+            have ha_in_int : a ∈ w_int'.support := by
+              rcases ha_pq with rfl | rfl
+              · exact SimpleGraph.Walk.start_mem_support w_int'
+              · exact SimpleGraph.Walk.end_mem_support w_int'
+            exact False.elim (h_not_both_int ⟨ha_in_int, hb_int⟩)
         · -- both a, b ∈ w_ext.support — chord lies entirely on the external path
           sorry -- chord_resolution_with_ep64, purely-external case
 

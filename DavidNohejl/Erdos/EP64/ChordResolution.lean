@@ -98,9 +98,36 @@ lemma cycle_split_edges_complete {V : Type*} [DecidableEq V] {G : SimpleGraph V}
     rw [SimpleGraph.Walk.edges_reverse, List.mem_reverse]
     exact he_w2
 
+lemma cycle_split_w1_support_subset {V : Type*} [DecidableEq V] {G : SimpleGraph V}
+    {root : V} {C : G.Walk root root} (hC : C.IsCycle) {a b : V}
+    (ha : a ∈ C.support) (hb : b ∈ C.support) (hab : a ≠ b) :
+    ∀ v ∈ (cycle_split C hC a b ha hb hab).w1.support, v ∈ C.support := by
+  intro v hv
+  let rotated := C.rotate a ha
+  have hv_rot : b ∈ rotated.support := by
+    rw [SimpleGraph.Walk.mem_support_rotate_iff]; exact hb
+  have hv_in_rotated : v ∈ rotated.support :=
+    SimpleGraph.Walk.support_takeUntil_subset rotated hv_rot hv
+  rwa [SimpleGraph.Walk.mem_support_rotate_iff] at hv_in_rotated
+
+lemma cycle_split_w2_support_subset {V : Type*} [DecidableEq V] {G : SimpleGraph V}
+    {root : V} {C : G.Walk root root} (hC : C.IsCycle) {a b : V}
+    (ha : a ∈ C.support) (hb : b ∈ C.support) (hab : a ≠ b) :
+    ∀ v ∈ (cycle_split C hC a b ha hb hab).w2.support, v ∈ C.support := by
+  intro v hv
+  let rotated := C.rotate a ha
+  have hv_rot : b ∈ rotated.support := by
+    rw [SimpleGraph.Walk.mem_support_rotate_iff]; exact hb
+  dsimp [cycle_split] at hv
+  rw [SimpleGraph.Walk.support_reverse, List.mem_reverse] at hv
+  have hv_in_rotated : v ∈ rotated.support :=
+    SimpleGraph.Walk.support_dropUntil_subset rotated hv_rot hv
+  rwa [SimpleGraph.Walk.mem_support_rotate_iff] at hv_in_rotated
+
+
 
 lemma cycle_split_at_edge_generic
-    {α : Type*} [DecidableEq α] (H : SimpleGraph α)
+    {α : Type*} [DecidableEq α] [Fintype α] (H : SimpleGraph α)
     {a b : α} (hab : a ≠ b)
     (k : ℕ) (_hk : 1 ≤ k)
     (C : H.Walk a a)
@@ -111,7 +138,9 @@ lemma cycle_split_at_edge_generic
       w_rem.IsPath ∧
       w_rem.length = 2 ^ k - 1 ∧
       s(a, b) ∉ w_rem.edges ∧
-      (∀ e ∈ C.edges, e = s(a, b) ∨ e ∈ w_rem.edges) := by
+      (∀ e ∈ C.edges, e = s(a, b) ∨ e ∈ w_rem.edges) ∧
+      (∀ e ∈ w_rem.edges, e ∈ C.edges) ∧
+      (∀ v ∈ w_rem.support, v ∈ C.support) := by
   classical
   have ha_mem : a ∈ C.support := C.start_mem_support
   have hb_mem : b ∈ C.support :=
@@ -141,7 +170,7 @@ lemma cycle_split_at_edge_generic
   · rw [hd₀_edge] at hd₀_w1
     have h1_len : split.w1.length = 1 :=
       SimpleGraph.Walk.IsPath.length_eq_one_of_edge_endpoints split.hp1 hd₀_w1
-    refine ⟨split.w2, split.hp2, ?_, ?_, ?_⟩
+    refine ⟨split.w2, split.hp2, ?_, ?_, ?_, ?_, ?_⟩
     · have := split.length_sum
       rw [hC_len, h1_len] at this
       omega
@@ -155,12 +184,14 @@ lemma cycle_split_at_edge_generic
       omega
     · intro e he
       rcases h_complete e he with he_w1 | he_w2
-      · left; exact h_len1_unique split.w1 h1_len e he_w1 (s(a,b)) hd₀_w1
+      · left; exact h_len1_unique split.w1 h1_len e he_w1 (s(a, b)) hd₀_w1
       · right; exact he_w2
+    · exact cycle_split_w2_edges_subset hC_cycle ha_mem hb_mem hab
+    · exact cycle_split_w2_support_subset hC_cycle ha_mem hb_mem hab
   · rw [hd₀_edge] at hd₀_w2
     have h2_len : split.w2.length = 1 :=
       SimpleGraph.Walk.IsPath.length_eq_one_of_edge_endpoints split.hp2 hd₀_w2
-    refine ⟨split.w1, split.hp1, ?_, ?_, ?_⟩
+    refine ⟨split.w1, split.hp1, ?_, ?_, ?_, ?_, ?_⟩
     · have := split.length_sum
       rw [hC_len, h2_len] at this
       omega
@@ -175,7 +206,9 @@ lemma cycle_split_at_edge_generic
     · intro e he
       rcases h_complete e he with he_w1 | he_w2
       · right; exact he_w1
-      · left; exact h_len1_unique split.w2 h2_len e he_w2 (s(a,b)) hd₀_w2
+      · left; exact h_len1_unique split.w2 h2_len e he_w2 (s(a, b)) hd₀_w2
+    · exact cycle_split_w1_edges_subset hC_cycle ha_mem hb_mem hab
+    · exact cycle_split_w1_support_subset hC_cycle ha_mem hb_mem hab
 
 set_option linter.unusedSectionVars false
 /-- Chord Resolution Lemma:

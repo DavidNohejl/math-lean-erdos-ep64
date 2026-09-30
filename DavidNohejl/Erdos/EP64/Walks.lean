@@ -18,6 +18,7 @@ namespace DavidNohejl.Erdos.EP64
 open DavidNohejl.Erdos.Basic
 open DavidNohejl.Erdos.EP64.Basic
 
+
 -- Helper Lemma: If a walk on the reduced graph never uses the synthetic edge,
 -- it can be lifted directly to a walk in the original graph G.
 -- We use 'def' because we are constructing Data (a Walk), not proving a Prop.
@@ -367,62 +368,6 @@ lemma _root_.SimpleGraph.Walk.IsPath.length_eq_one_of_edge_endpoints
       have h_nodup := hp.support_nodup
       rw [h_support_eq, List.nodup_cons] at h_nodup
       exact h_nodup.1 hu_mem
-
-/-- Generic cycle surgery: in ANY graph H where a cycle of length 2^k contains
-    the edge s(a, b), the cycle decomposes into that edge and an a–b path of
-    length 2^k - 1 avoiding the edge s(a, b). -/
-lemma cycle_split_at_edge_generic
-    {α : Type*} [DecidableEq α] (H : SimpleGraph α)
-    {a b : α} (hab : a ≠ b)
-    (k : ℕ) (_hk : 1 ≤ k)
-    (C : H.Walk a a)
-    (hC_cycle : C.IsCycle)
-    (hC_len : C.length = 2 ^ k)
-    (h_contains_edge : s(a, b) ∈ C.edges) :
-    ∃ (w_rem : H.Walk a b),
-      w_rem.IsPath ∧
-      w_rem.length = 2 ^ k - 1 ∧
-      s(a, b) ∉ w_rem.edges := by
-  classical
-  have ha_mem : a ∈ C.support := C.start_mem_support
-  have hb_mem : b ∈ C.support :=
-    SimpleGraph.Walk.snd_mem_support_of_mem_edges C h_contains_edge
-
-  let split := cycle_split C hC_cycle a b ha_mem hb_mem hab
-  obtain ⟨d₀, hd₀_mem, hd₀_edge⟩ := List.mem_map.mp h_contains_edge
-  have hd₀_in := split.darts_mem d₀ hd₀_mem
-
-  rcases hd₀_in with hd₀_w1 | hd₀_w2
-  · rw [hd₀_edge] at hd₀_w1
-    have h1_len : split.w1.length = 1 :=
-      SimpleGraph.Walk.IsPath.length_eq_one_of_edge_endpoints split.hp1 hd₀_w1
-    refine ⟨split.w2, split.hp2, ?_, ?_⟩
-    · have := split.length_sum
-      rw [hC_len, h1_len] at this
-      omega
-    · intro h_mem
-      have h2_len : split.w2.length = 1 :=
-        SimpleGraph.Walk.IsPath.length_eq_one_of_edge_endpoints split.hp2 h_mem
-      have h_sum := split.length_sum
-      rw [hC_len, h1_len, h2_len] at h_sum
-      have hC_ge_3 := hC_cycle.three_le_length
-      rw [hC_len] at hC_ge_3
-      omega
-  · rw [hd₀_edge] at hd₀_w2
-    have h2_len : split.w2.length = 1 :=
-      SimpleGraph.Walk.IsPath.length_eq_one_of_edge_endpoints split.hp2 hd₀_w2
-    refine ⟨split.w1, split.hp1, ?_, ?_⟩
-    · have := split.length_sum
-      rw [hC_len, h2_len] at this
-      omega
-    · intro h_mem
-      have h1_len : split.w1.length = 1 :=
-        SimpleGraph.Walk.IsPath.length_eq_one_of_edge_endpoints split.hp1 h_mem
-      have h_sum := split.length_sum
-      rw [hC_len, h1_len, h2_len] at h_sum
-      have hC_ge_3 := hC_cycle.three_le_length
-      rw [hC_len] at hC_ge_3
-      omega
 
 
 end DavidNohejl.Erdos.EP64

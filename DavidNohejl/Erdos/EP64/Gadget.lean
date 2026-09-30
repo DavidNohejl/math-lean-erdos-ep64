@@ -617,19 +617,22 @@ lemma TwoAttachmentGadget.path_sandwich_ends
     {u_p u_q : V}
     (hu_p_adj : G.Adj E.p u_p) (hu_q_adj : G.Adj E.q u_q)
     (w : G.Walk u_p u_q) (hw_path : w.IsPath)
-    (hw_supp : ∀ x ∈ w.support, x ∉ E.s) :
+    (hw_supp : ∀ x ∈ w.support, x ∉ E.s)
+    (hw_chordless : ∀ a ∈ w.support, ∀ b ∈ w.support,
+      a ≠ b → G.Adj a b → s(a, b) ∈ w.edges) :
     ∃ (w_full : G.Walk E.p E.q),
       w_full.IsPath ∧
       (∀ x ∈ w_full.support, x ∉ E.s \ {E.p, E.q}) ∧
-      w_full.length = w.length + 2 := by
+      w_full.length = w.length + 2 ∧
+      (∀ a ∈ w_full.support, ∀ b ∈ w_full.support,
+        a ∉ ({E.p, E.q} : Set V) → b ∉ ({E.p, E.q} : Set V) →
+        a ≠ b → G.Adj a b → s(a, b) ∈ w_full.edges) := by
   have hp_notin_w : E.p ∉ w.support := fun hp => hw_supp E.p hp E.hp_mem
   have hq_notin_w : E.q ∉ w.support := fun hq => hw_supp E.q hq E.hq_mem
 
-  -- 1. Prepend the edge (p, u_p)
   have hw_p_path : (SimpleGraph.Walk.cons hu_p_adj w).IsPath :=
     TwoAttachmentGadget.walk_cons_isPath_of_not_mem G hu_p_adj w hw_path hp_notin_w
 
-  -- 2. Append the edge (u_q, q) via concat
   let w_full : G.Walk E.p E.q := (SimpleGraph.Walk.cons hu_p_adj w).concat hu_q_adj.symm
 
   have hq_notin_cons : E.q ∉ (SimpleGraph.Walk.cons hu_p_adj w).support := by
@@ -654,7 +657,7 @@ lemma TwoAttachmentGadget.path_sandwich_ends
       subst hy hxy
       exact hq_notin_cons hx
 
-  refine ⟨w_full, hw_full_path, ?_, ?_⟩
+  refine ⟨w_full, hw_full_path, ?_, ?_, ?_⟩
   · intro x hx h_diff
     rw [SimpleGraph.Walk.support_concat, List.mem_append] at hx
     rcases hx with hx_cons | hx_q
@@ -668,6 +671,32 @@ lemma TwoAttachmentGadget.path_sandwich_ends
   · show w_full.length = w.length + 2
     change ((SimpleGraph.Walk.cons hu_p_adj w).concat hu_q_adj.symm).length = w.length + 2
     rw [SimpleGraph.Walk.length_concat, SimpleGraph.Walk.length_cons]
+  · -- NEW: chordlessness of w_full, given chordlessness of w
+    intro a ha b hb ha_pq hb_pq hab hadj
+    rw [SimpleGraph.Walk.support_concat, List.mem_append] at ha hb
+    have ha_w : a ∈ w.support := by
+      rcases ha with ha_cons | ha_q
+      · rw [SimpleGraph.Walk.support_cons, List.mem_cons] at ha_cons
+        rcases ha_cons with rfl | ha_w
+        · exact absurd (Or.inl rfl) ha_pq
+        · exact ha_w
+      · rw [List.mem_singleton] at ha_q
+        exact absurd (Or.inr ha_q) ha_pq
+    have hb_w : b ∈ w.support := by
+      rcases hb with hb_cons | hb_q
+      · rw [SimpleGraph.Walk.support_cons, List.mem_cons] at hb_cons
+        rcases hb_cons with rfl | hb_w
+        · exact absurd (Or.inl rfl) hb_pq
+        · exact hb_w
+      · rw [List.mem_singleton] at hb_q
+        exact absurd (Or.inr hb_q) hb_pq
+    have h_e_in_w : s(a, b) ∈ w.edges := hw_chordless a ha_w b hb_w hab hadj
+    show s(a, b) ∈ w_full.edges
+    rw [SimpleGraph.Walk.edges_concat, List.concat_eq_append, List.mem_append]
+    left
+    rw [SimpleGraph.Walk.edges_cons, List.mem_cons]
+    right
+    exact h_e_in_w
 
 
 end Gadget

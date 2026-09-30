@@ -68,6 +68,115 @@ lemma cycle_split_w2_edges_subset {V : Type*} [Fintype V] [DecidableEq V] {G : S
   rw [h_C_edges, List.mem_append]
   exact he_rot
 
+lemma cycle_split_edges_complete {V : Type*} [DecidableEq V] {G : SimpleGraph V}
+    {root : V} {C : G.Walk root root} (hC : C.IsCycle) (a b : V)
+    (ha : a ∈ C.support) (hb : b ∈ C.support) (hab : a ≠ b) :
+    ∀ e ∈ C.edges, e ∈ (cycle_split C hC a b ha hb hab).w1.edges ∨
+                    e ∈ (cycle_split C hC a b ha hb hab).w2.edges := by
+  intro e he
+  let rotated := C.rotate a ha
+  have hv_rot : b ∈ rotated.support := by
+    rw [SimpleGraph.Walk.mem_support_rotate_iff]; exact hb
+  have h_take := SimpleGraph.Walk.take_spec rotated hv_rot
+  have h_edges_rot :
+      rotated.edges = (rotated.takeUntil b hv_rot).edges ++ (rotated.dropUntil b hv_rot).edges := by
+    have h := congrArg SimpleGraph.Walk.edges h_take.symm
+    rwa [SimpleGraph.Walk.edges_append] at h
+  have he_rot : e ∈ rotated.edges := by
+    dsimp [rotated, SimpleGraph.Walk.rotate]
+    rw [SimpleGraph.Walk.edges_append, List.mem_append, or_comm]
+    have h_C_take := SimpleGraph.Walk.take_spec C ha
+    have h_C_edges := congrArg SimpleGraph.Walk.edges h_C_take.symm
+    rw [SimpleGraph.Walk.edges_append] at h_C_edges
+    rw [h_C_edges, List.mem_append] at he
+    exact he
+  rw [h_edges_rot, List.mem_append] at he_rot
+  rcases he_rot with he_w1 | he_w2
+  · left; exact he_w1
+  · right
+    dsimp [cycle_split]
+    rw [SimpleGraph.Walk.edges_reverse, List.mem_reverse]
+    exact he_w2
+
+
+lemma cycle_split_at_edge_generic
+    {α : Type*} [DecidableEq α] (H : SimpleGraph α)
+    {a b : α} (hab : a ≠ b)
+    (k : ℕ) (_hk : 1 ≤ k)
+    (C : H.Walk a a)
+    (hC_cycle : C.IsCycle)
+    (hC_len : C.length = 2 ^ k)
+    (h_contains_edge : s(a, b) ∈ C.edges) :
+    ∃ (w_rem : H.Walk a b),
+      w_rem.IsPath ∧
+      w_rem.length = 2 ^ k - 1 ∧
+      s(a, b) ∉ w_rem.edges ∧
+      (∀ e ∈ C.edges, e = s(a, b) ∨ e ∈ w_rem.edges) := by
+  classical
+  have ha_mem : a ∈ C.support := C.start_mem_support
+  have hb_mem : b ∈ C.support :=
+    SimpleGraph.Walk.snd_mem_support_of_mem_edges C h_contains_edge
+
+  let split := cycle_split C hC_cycle a b ha_mem hb_mem hab
+  obtain ⟨d₀, hd₀_mem, hd₀_edge⟩ := List.mem_map.mp h_contains_edge
+  have hd₀_in := split.darts_mem d₀ hd₀_mem
+  have h_complete := cycle_split_edges_complete hC_cycle a b ha_mem hb_mem hab
+
+  -- A length-1 path has exactly one edge.
+  have h_len1_unique : ∀ {x y : α} (w : H.Walk x y), w.length = 1 →
+      ∀ e ∈ w.edges, ∀ e' ∈ w.edges, e = e' := by
+    intro x y w hlen e he e' he'
+    cases w with
+    | nil => simp [SimpleGraph.Walk.length] at hlen
+    | cons hadj t =>
+      cases t with
+      | nil =>
+        simp only [SimpleGraph.Walk.edges_cons, SimpleGraph.Walk.edges_nil,
+          List.mem_singleton] at he he'
+        rw [he, he']
+      | cons hadj2 t2 =>
+        simp [SimpleGraph.Walk.length] at hlen
+
+  rcases hd₀_in with hd₀_w1 | hd₀_w2
+  · rw [hd₀_edge] at hd₀_w1
+    have h1_len : split.w1.length = 1 :=
+      SimpleGraph.Walk.IsPath.length_eq_one_of_edge_endpoints split.hp1 hd₀_w1
+    refine ⟨split.w2, split.hp2, ?_, ?_, ?_⟩
+    · have := split.length_sum
+      rw [hC_len, h1_len] at this
+      omega
+    · intro h_mem
+      have h2_len : split.w2.length = 1 :=
+        SimpleGraph.Walk.IsPath.length_eq_one_of_edge_endpoints split.hp2 h_mem
+      have h_sum := split.length_sum
+      rw [hC_len, h1_len, h2_len] at h_sum
+      have hC_ge_3 := hC_cycle.three_le_length
+      rw [hC_len] at hC_ge_3
+      omega
+    · intro e he
+      rcases h_complete e he with he_w1 | he_w2
+      · left; exact h_len1_unique split.w1 h1_len e he_w1 (s(a,b)) hd₀_w1
+      · right; exact he_w2
+  · rw [hd₀_edge] at hd₀_w2
+    have h2_len : split.w2.length = 1 :=
+      SimpleGraph.Walk.IsPath.length_eq_one_of_edge_endpoints split.hp2 hd₀_w2
+    refine ⟨split.w1, split.hp1, ?_, ?_, ?_⟩
+    · have := split.length_sum
+      rw [hC_len, h2_len] at this
+      omega
+    · intro h_mem
+      have h1_len : split.w1.length = 1 :=
+        SimpleGraph.Walk.IsPath.length_eq_one_of_edge_endpoints split.hp1 h_mem
+      have h_sum := split.length_sum
+      rw [hC_len, h1_len, h2_len] at h_sum
+      have hC_ge_3 := hC_cycle.three_le_length
+      rw [hC_len] at hC_ge_3
+      omega
+    · intro e he
+      rcases h_complete e he with he_w1 | he_w2
+      · right; exact he_w1
+      · left; exact h_len1_unique split.w2 h2_len e he_w2 (s(a,b)) hd₀_w2
+
 set_option linter.unusedSectionVars false
 /-- Chord Resolution Lemma:
     If a dyadic cycle C contains e = s(u, v) and has a chord c = s(a, b),

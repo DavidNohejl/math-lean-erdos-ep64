@@ -1298,6 +1298,159 @@ lemma TwoAttachmentGadget.exists_internal_path
       have h_size := E.h_size
       omega
 
+/-- In the ext = 1 regime, any chord from an attachment port `p` to an external vertex `b`
+    must already be the very first edge of `w_ext`. -/
+
+lemma TwoAttachmentGadget.port_external_chord_in_wext_edges
+    (E : TwoAttachmentGadget G)
+    (h_min : IsCubicMinimalCounterExample G)
+    (w_ext : G.Walk E.p E.q) (hw_ext_path : w_ext.IsPath)
+    (hw_ext_supp : ∀ x ∈ w_ext.support, x ∉ E.s \ {E.p, E.q})
+    (hw_ext_len_ge2 : 2 ≤ w_ext.length)
+    (b : V) (hadj : G.Adj E.p b) (hb_notin_s : b ∉ E.s) :
+    s(E.p, b) ∈ w_ext.edges := by
+  have hP1 : E.extP G = 1 := TwoAttachmentGadget.extP_eq_one G E h_min
+  obtain ⟨u_p, hu_p_adj, hu_p_notin, hu_p_uniq⟩ :=
+    E.exists_unique_ext_neighbor_p G hP1
+  have hb_eq_up : b = u_p := hu_p_uniq b hadj hb_notin_s
+
+  have h_decomp :
+      ∀ {x y : V} (w : G.Walk x y), 1 ≤ w.length →
+        ∃ (v : V) (hadj : G.Adj x v) (tail : G.Walk v y), w = SimpleGraph.Walk.cons hadj tail := by
+    intro x y w
+    cases w with
+    | nil =>
+      intro h_len
+      dsimp [SimpleGraph.Walk.length] at h_len
+      omega
+    | cons hadj tail =>
+      intro _
+      exact ⟨_, hadj, tail, rfl⟩
+
+  obtain ⟨v, hadj_pv, tail, hw_cons⟩ := h_decomp w_ext (by omega)
+
+  have h_first_edge : s(E.p, v) ∈ w_ext.edges := by
+    subst hw_cons
+    rw [SimpleGraph.Walk.edges_cons]
+    exact List.mem_cons_self ..
+
+  have hv_in_supp : v ∈ w_ext.support := by
+    subst hw_cons
+    rw [SimpleGraph.Walk.support_cons]
+    exact List.mem_cons_of_mem _ (SimpleGraph.Walk.start_mem_support tail)
+
+  have hv_notin_s : v ∉ E.s := by
+    intro hv_s
+    have hv_diff := hw_ext_supp v hv_in_supp
+    refine hv_diff ⟨hv_s, ?_⟩
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or]
+    refine ⟨hadj_pv.ne.symm, ?_⟩
+    intro heq
+    subst heq
+    -- v = E.q, so tail goes from E.q to E.q.
+    -- Path property forces tail to be nil (no duplicate vertices).
+    have h_tail_len_zero : tail.length = 0 := by
+      subst hw_cons
+      have h_nodup := hw_ext_path.support_nodup
+      rw [SimpleGraph.Walk.support_cons] at h_nodup
+      cases tail with
+      | nil => rfl
+      | cons hadj_q_w rest =>
+        exfalso
+        rw [SimpleGraph.Walk.support_cons] at h_nodup
+        have h_nodup_tail := (List.nodup_cons.mp h_nodup).2
+        have hq_not_in_rest := (List.nodup_cons.mp h_nodup_tail).1
+        have hq_in_rest : E.q ∈ rest.support := SimpleGraph.Walk.end_mem_support rest
+        exact hq_not_in_rest hq_in_rest
+    have h_len1 : w_ext.length = 1 := by
+      subst hw_cons
+      dsimp [SimpleGraph.Walk.length]
+      omega
+    omega
+
+  have hv_eq_up : v = u_p := hu_p_uniq v hadj_pv hv_notin_s
+  rw [hb_eq_up, ← hv_eq_up]
+  exact h_first_edge
+
+/-- Symmetrically, any chord from attachment port `q` to an external vertex `a`
+    must already be the last edge of `w_ext`. -/
+lemma TwoAttachmentGadget.port_q_external_chord_in_wext_edges
+    (E : TwoAttachmentGadget G)
+    (h_min : IsCubicMinimalCounterExample G)
+    (w_ext : G.Walk E.p E.q) (hw_ext_path : w_ext.IsPath)
+    (hw_ext_supp : ∀ x ∈ w_ext.support, x ∉ E.s \ {E.p, E.q})
+    (hw_ext_len_ge2 : 2 ≤ w_ext.length)
+    (a : V) (hadj : G.Adj E.q a) (ha_notin_s : a ∉ E.s) :
+    s(E.q, a) ∈ w_ext.edges := by
+  have hQ1 : E.extQ G = 1 := TwoAttachmentGadget.extQ_eq_one G E h_min
+  obtain ⟨u_q, hu_q_adj, hu_q_notin, hu_q_uniq⟩ :=
+    E.exists_unique_ext_neighbor_q G hQ1
+  have ha_eq_uq : a = u_q := hu_q_uniq a hadj ha_notin_s
+
+  have h_decomp :
+      ∀ {x y : V} (w : G.Walk x y), 1 ≤ w.length →
+        ∃ (v : V) (hadj : G.Adj x v) (tail : G.Walk v y), w = SimpleGraph.Walk.cons hadj tail := by
+    intro x y w
+    cases w with
+    | nil => intro h; dsimp [SimpleGraph.Walk.length] at h; omega
+    | cons hadj tail => intro _; exact ⟨_, hadj, tail, rfl⟩
+
+  have h_rev_len : 1 ≤ w_ext.reverse.length := by
+    rw [SimpleGraph.Walk.length_reverse]
+    omega
+
+  let w_rev := w_ext.reverse
+  have hw_rev_path : w_rev.IsPath := hw_ext_path.reverse
+
+  obtain ⟨v, hadj_qv, tail, hw_cons⟩ := h_decomp w_rev h_rev_len
+
+  have h_first_edge : s(E.q, v) ∈ w_rev.edges := by
+    rw [hw_cons, SimpleGraph.Walk.edges_cons]
+    exact List.mem_cons_self ..
+
+  have hv_in_supp : v ∈ w_ext.support := by
+    have : v ∈ w_rev.support := by
+      rw [hw_cons, SimpleGraph.Walk.support_cons]
+      exact List.mem_cons_of_mem _ (SimpleGraph.Walk.start_mem_support tail)
+    change v ∈ w_ext.reverse.support at this
+    rwa [SimpleGraph.Walk.support_reverse, List.mem_reverse] at this
+
+  have hv_notin_s : v ∉ E.s := by
+    intro hv_s
+    have hv_diff := hw_ext_supp v hv_in_supp
+    refine hv_diff ⟨hv_s, ?_⟩
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or]
+    refine ⟨?_, hadj_qv.ne.symm⟩
+    intro heq
+    subst heq
+    -- v = E.p, so tail in w_rev goes from E.p to E.p.
+    -- Path property forces tail to be nil.
+    have h_tail_len_zero : tail.length = 0 := by
+      have h_nodup : w_rev.support.Nodup := hw_rev_path.2
+      rw [hw_cons, SimpleGraph.Walk.support_cons] at h_nodup
+      cases tail with
+      | nil => rfl
+      | cons hadj_p_w rest =>
+        exfalso
+        rw [SimpleGraph.Walk.support_cons] at h_nodup
+        have h_nodup_tail := (List.nodup_cons.mp h_nodup).2
+        have hp_not_in_rest := (List.nodup_cons.mp h_nodup_tail).1
+        have hp_in_rest : E.p ∈ rest.support := SimpleGraph.Walk.end_mem_support rest
+        exact hp_not_in_rest hp_in_rest
+    have h_len1 : w_rev.length = 1 := by
+      rw [hw_cons]
+      dsimp [SimpleGraph.Walk.length]
+      omega
+    have : w_ext.length = 1 := by
+      change w_ext.reverse.length = 1 at h_len1
+      rwa [SimpleGraph.Walk.length_reverse] at h_len1
+    omega
+
+  have hv_eq_uq : v = u_q := hu_q_uniq v hadj_qv hv_notin_s
+  rw [ha_eq_uq, ← hv_eq_uq]
+  change s(E.q, v) ∈ w_ext.reverse.edges at h_first_edge
+  rw [SimpleGraph.Walk.edges_reverse, List.mem_reverse] at h_first_edge
+  exact h_first_edge
 
 /-- Given the gadget and its forced external path of length `shift` (`2^k` or `2^k + 1`),
     the cubic topology of `E.s` forces an internal path whose spliced cycle length
@@ -1410,10 +1563,160 @@ lemma exists_internal_path_length_matching_ext1_ext1
           · exact absurd ⟨ha_int, hb_int⟩ h_not_both_int
           · exact hb_ext
         -- crossing chord: a ∈ w_int'.support, b ∈ w_ext.support
-        sorry -- chord_resolution_with_ep64, crossing case (internal endpoint = a)
+        have ha_s : a ∈ E.s := hw_int_supp' a ha_int
+        by_cases ha_pq : a = E.p ∨ a = E.q
+        · -- Case 3 in the Guide: a ∈ {p, q}
+          rcases ha_pq with rfl | rfl
+          · -- a = E.p
+            have hb_notin_s : b ∉ E.s := by
+              intro hb_s
+              by_cases hb_q : b = E.q
+              · subst hb_q
+                exact h_not_both_int ⟨SimpleGraph.Walk.start_mem_support w_int',
+                                     SimpleGraph.Walk.end_mem_support w_int'⟩
+              · have hb_in_diff : b ∈ E.s \ {E.p, E.q} := by
+                  refine ⟨hb_s, ?_⟩
+                  simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or]
+                  exact ⟨hadj.ne.symm, hb_q⟩
+                exact hw_ext_supp b hb_ext hb_in_diff
+
+            have h_wext_ge2 : 2 ≤ w_ext.length := by
+              rw [hw_ext_len]
+              obtain ⟨k, hk, rfl | rfl⟩ := h_shift
+              · have : 2 ^ 1 ≤ 2 ^ k := Nat.pow_le_pow_right (by omega) hk
+                omega
+              · have : 1 ≤ 2 ^ k := Nat.one_le_two_pow
+                omega
+
+            have h_edge_in : s(E.p, b) ∈ w_ext.edges :=
+              E.port_external_chord_in_wext_edges G h_min w_ext hw_ext_path hw_ext_supp h_wext_ge2 b hadj hb_notin_s
+
+            exfalso
+            apply hne_edge
+            simp only [C_glued, SimpleGraph.Walk.edges_append, List.mem_append]
+            right
+            rw [SimpleGraph.Walk.edges_reverse, List.mem_reverse]
+            exact h_edge_in
+          · -- a = E.q (completely symmetric via extQ_eq_one)
+            have hb_notin_s : b ∉ E.s := by
+              intro hb_s
+              by_cases hb_p : b = E.p
+              · subst hb_p
+                exact h_not_both_int ⟨SimpleGraph.Walk.end_mem_support w_int',
+                                     SimpleGraph.Walk.start_mem_support w_int'⟩
+              · have hb_in_diff : b ∈ E.s \ {E.p, E.q} := by
+                  refine ⟨hb_s, ?_⟩
+                  simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or]
+                  exact ⟨hb_p, hadj.ne.symm⟩
+                exact hw_ext_supp b hb_ext hb_in_diff
+            have hQ1 : E.extQ G = 1 := TwoAttachmentGadget.extQ_eq_one G E h_min
+            obtain ⟨u_q, hu_q_adj, hu_q_notin, hu_q_uniq⟩ :=
+              E.exists_unique_ext_neighbor_q G hQ1
+            have hb_eq_uq : b = u_q := hu_q_uniq b hadj hb_notin_s
+            -- Symmetrically, the last edge of w_ext is incident to q and must be to u_q
+            have h_last_edge : s(b, E.q) ∈ w_ext.edges := by
+              -- b is the unique external neighbor u_q, which is the predecessor to q along w_ext
+              sorry -- extraction of last edge of w_ext incident to q
+            exfalso
+            apply hne_edge
+            simp only [C_glued, SimpleGraph.Walk.edges_append, List.mem_append]
+            right
+            rw [SimpleGraph.Walk.edges_reverse, List.mem_reverse]
+            -- s(E.q, b) = s(b, E.q) ∈ w_ext.edges
+            rw [Sym2.eq_swap]
+            exact h_last_edge
+
+        · -- Case 2 in the Guide: a ∉ {p, q}
+          push Not at ha_pq
+          obtain ⟨ha_ne_p, ha_ne_q⟩ := ha_pq
+          -- Since a is in the interior, E.h_sealed forces all neighbors of a to be in E.s
+          have hb_in_s : b ∈ E.s := E.h_sealed a ha_s ha_ne_p ha_ne_q b hadj
+          -- Combined with hw_ext_supp, b must be in {p, q}
+          have hb_not_diff := hw_ext_supp b hb_ext
+          have hb_pq : b = E.p ∨ b = E.q := by
+            by_contra hb_not_pq
+            exact hb_not_diff ⟨hb_in_s, hb_not_pq⟩
+          -- Take the subpath of w_int' between p and a, then attach the chord edge (a, b)
+          -- This strictly shortens w_int' and recurses on path length.
+          sorry -- induction/well-founded recursion step on w_int.length
       · rcases h_split b hb with hb_int | hb_ext
         · -- b ∈ w_int', a ∈ w_ext — crossing chord, symmetric to the case above
-          sorry -- chord_resolution_with_ep64, crossing case (internal endpoint = b)
+          have hb_s : b ∈ E.s := hw_int_supp' b hb_int
+          by_cases hb_pq : b = E.p ∨ b = E.q
+          · rcases hb_pq with rfl | rfl
+            · -- b = E.p: external neighbor of p
+              have ha_notin_s : a ∉ E.s := by
+                intro ha_s
+                by_cases ha_q : a = E.q
+                · subst ha_q
+                  exact h_not_both_int ⟨SimpleGraph.Walk.end_mem_support w_int',
+                     SimpleGraph.Walk.start_mem_support w_int'⟩
+                · have ha_in_diff : a ∈ E.s \ {E.p, E.q} := by
+                    refine ⟨ha_s, ?_⟩
+                    simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or]
+                    exact ⟨hadj.ne, ha_q⟩
+                  exact hw_ext_supp a ha_ext ha_in_diff
+
+              have h_wext_ge2 : 2 ≤ w_ext.length := by
+                rw [hw_ext_len]
+                obtain ⟨k, hk, rfl | rfl⟩ := h_shift
+                · have : 2 ^ 1 ≤ 2 ^ k := Nat.pow_le_pow_right (by omega) hk
+                  omega
+                · have : 1 ≤ 2 ^ k := Nat.one_le_two_pow
+                  omega
+
+              have h_edge_in : s(E.p, a) ∈ w_ext.edges :=
+                TwoAttachmentGadget.port_external_chord_in_wext_edges G E h_min w_ext hw_ext_path hw_ext_supp h_wext_ge2 a hadj.symm ha_notin_s
+
+              exfalso
+              apply hne_edge
+              simp only [C_glued, SimpleGraph.Walk.edges_append, List.mem_append]
+              right
+              rw [SimpleGraph.Walk.edges_reverse, List.mem_reverse]
+              rw [Sym2.eq_swap]
+              exact h_edge_in
+
+            · -- b = E.q: external neighbor of q
+              have ha_notin_s : a ∉ E.s := by
+                intro ha_s
+                by_cases ha_p : a = E.p
+                · subst ha_p
+                  exact h_not_both_int ⟨SimpleGraph.Walk.start_mem_support w_int',
+                                       SimpleGraph.Walk.end_mem_support w_int'⟩
+                · have ha_in_diff : a ∈ E.s \ {E.p, E.q} := by
+                    refine ⟨ha_s, ?_⟩
+                    simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or]
+                    exact ⟨ha_p, hadj.ne⟩
+                  exact hw_ext_supp a ha_ext ha_in_diff
+
+              have h_wext_ge2 : 2 ≤ w_ext.length := by
+                rw [hw_ext_len]
+                obtain ⟨k, hk, rfl | rfl⟩ := h_shift
+                · have : 2 ^ 1 ≤ 2 ^ k := Nat.pow_le_pow_right (by omega) hk
+                  omega
+                · have : 1 ≤ 2 ^ k := Nat.one_le_two_pow
+                  omega
+
+              have h_edge_in : s(E.q, a) ∈ w_ext.edges :=
+                TwoAttachmentGadget.port_q_external_chord_in_wext_edges G E h_min w_ext hw_ext_path hw_ext_supp h_wext_ge2 a hadj.symm ha_notin_s
+
+              exfalso
+              apply hne_edge
+              simp only [C_glued, SimpleGraph.Walk.edges_append, List.mem_append]
+              right
+              rw [SimpleGraph.Walk.edges_reverse, List.mem_reverse]
+              rw [Sym2.eq_swap]
+              exact h_edge_in
+
+          · -- Case b ∉ {p, q}: interior vertex sealed inside E.s
+            push Not at hb_pq
+            obtain ⟨hb_ne_p, hb_ne_q⟩ := hb_pq
+            have ha_in_s : a ∈ E.s := E.h_sealed b hb_s hb_ne_p hb_ne_q a hadj.symm
+            have ha_not_diff := hw_ext_supp a ha_ext
+            have ha_pq : a = E.p ∨ a = E.q := by
+              by_contra ha_not_pq
+              exact ha_not_diff ⟨ha_in_s, ha_not_pq⟩
+            sorry -- recursive internal shortening step
         · -- both a, b ∈ w_ext.support — chord lies entirely on the external path
           sorry -- chord_resolution_with_ep64, purely-external case
 

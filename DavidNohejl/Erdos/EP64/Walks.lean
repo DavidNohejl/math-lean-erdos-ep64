@@ -172,6 +172,7 @@ structure CycleSplit {V : Type*} {G : SimpleGraph V} {root : V}
   h_subset : ∀ x, x ∈ w1.support ∨ x ∈ w2.support → x ∈ cycle.support
   length_sum : cycle.length = w1.length + w2.length
   darts_mem : ∀ d ∈ cycle.darts, d.edge ∈ w1.edges ∨ d.edge ∈ w2.edges
+  edges_subset : ∀ e, e ∈ w1.edges ∨ e ∈ w2.edges → e ∈ cycle.edges
 
 /-- A cycle can always be split into two internally disjoint paths
     between any two distinct vertices on the cycle. -/
@@ -207,7 +208,8 @@ noncomputable def cycle_split {V : Type*} {G : SimpleGraph V} {root : V}
       hd12 := ?_
       h_subset := ?_
       length_sum := ?_
-      darts_mem := ?_ }
+      darts_mem := ?_
+      edges_subset := ?_ }
 
   · -- Internally disjoint paths
     intro x hx1 hx2
@@ -294,6 +296,40 @@ noncomputable def cycle_split {V : Type*} {G : SimpleGraph V} {root : V}
       rw [Walk.edges_reverse, List.mem_reverse]
       exact h2
 
+  · -- edges_subset
+    rintro e (he1 | he2)
+    · have h_take := Walk.take_spec rotated hv_rot
+      have he_rot : e ∈ rotated.edges := by
+        have h : rotated.edges = w1.edges ++ w2_raw.edges := by
+          have ht := congrArg Walk.edges h_take.symm
+          rwa [Walk.edges_append] at ht
+        rw [h, List.mem_append]
+        exact Or.inl he1
+      have h_rot_edges : rotated.edges = (cycle.dropUntil u hu).edges ++ (cycle.takeUntil u hu).edges := by
+        dsimp [rotated, Walk.rotate]; rw [Walk.edges_append]
+      have h_cycle_edges : cycle.edges = (cycle.takeUntil u hu).edges ++ (cycle.dropUntil u hu).edges := by
+        have ht := congrArg Walk.edges (Walk.take_spec cycle hu).symm
+        rwa [Walk.edges_append] at ht
+      rw [h_rot_edges, List.mem_append, or_comm] at he_rot
+      rw [h_cycle_edges, List.mem_append]
+      exact he_rot
+    · have h_take := Walk.take_spec rotated hv_rot
+      have he_rot : e ∈ rotated.edges := by
+        have h : rotated.edges = w1.edges ++ w2_raw.edges := by
+          have ht := congrArg Walk.edges h_take.symm
+          rwa [Walk.edges_append] at ht
+        rw [h, List.mem_append]
+        right
+        dsimp [w2] at he2
+        rwa [Walk.edges_reverse, List.mem_reverse] at he2
+      have h_rot_edges : rotated.edges = (cycle.dropUntil u hu).edges ++ (cycle.takeUntil u hu).edges := by
+        dsimp [rotated, Walk.rotate]; rw [Walk.edges_append]
+      have h_cycle_edges : cycle.edges = (cycle.takeUntil u hu).edges ++ (cycle.dropUntil u hu).edges := by
+        have ht := congrArg Walk.edges (Walk.take_spec cycle hu).symm
+        rwa [Walk.edges_append] at ht
+      rw [h_rot_edges, List.mem_append, or_comm] at he_rot
+      rw [h_cycle_edges, List.mem_append]
+      exact he_rot
 
 -- =====================================================================
 -- 4. PATH LENGTH REDUCTION VIA ENDPOINT EDGE

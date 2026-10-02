@@ -10,121 +10,41 @@ open SimpleGraph
 open DavidNohejl.Erdos.Basic
 open DavidNohejl.Erdos.EP64.Basic
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
-variable (G : SimpleGraph V) [∀ v, Fintype (G.neighborSet v)]
+open scoped Classical
 
-lemma cycle_split_w1_edges_subset {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
-    {root : V} {C : G.Walk root root} (hC : C.IsCycle) {a b : V}
+variable {V : Type*}
+variable (G : SimpleGraph V)
+
+lemma cycle_split_w1_edges_subset {root : V} {C : G.Walk root root} (hC : C.IsCycle) {a b : V}
     (ha : a ∈ C.support) (hb : b ∈ C.support) (hab : a ≠ b) :
-    ∀ e ∈ (cycle_split C hC a b ha hb hab).w1.edges, e ∈ C.edges := by
-  intro e he
-  let rotated := C.rotate a ha
-  have hv_rot : b ∈ rotated.support := by
-    rw [SimpleGraph.Walk.mem_support_rotate_iff]
-    exact hb
-  -- w1 is rotated.takeUntil b hv_rot
-  have h_take := SimpleGraph.Walk.take_spec rotated hv_rot
-  have h_edges_rot : rotated.edges = (rotated.takeUntil b hv_rot).edges ++ (rotated.dropUntil b hv_rot).edges := by
-    have h := congrArg SimpleGraph.Walk.edges h_take.symm
-    rw [SimpleGraph.Walk.edges_append] at h
-    exact h
-  have he_rot : e ∈ rotated.edges := by
-    rw [h_edges_rot, List.mem_append]
-    exact Or.inl he
-  -- Edges of rotated walk are a permutation of C.edges
-  dsimp [rotated, SimpleGraph.Walk.rotate] at he_rot
-  rw [SimpleGraph.Walk.edges_append, List.mem_append, or_comm] at he_rot
-  have h_C_take := SimpleGraph.Walk.take_spec C ha
-  have h_C_edges := congrArg SimpleGraph.Walk.edges h_C_take.symm
-  rw [SimpleGraph.Walk.edges_append] at h_C_edges
-  rw [h_C_edges, List.mem_append]
-  exact he_rot
+    ∀ e ∈ (cycle_split C hC a b ha hb hab).w1.edges, e ∈ C.edges :=
+  fun e he => (cycle_split C hC a b ha hb hab).edges_subset e (Or.inl he)
 
-lemma cycle_split_w2_edges_subset {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
-    {root : V} {C : G.Walk root root} (hC : C.IsCycle) {a b : V}
+lemma cycle_split_w2_edges_subset {root : V} {C : G.Walk root root} (hC : C.IsCycle) {a b : V}
     (ha : a ∈ C.support) (hb : b ∈ C.support) (hab : a ≠ b) :
-    ∀ e ∈ (cycle_split C hC a b ha hb hab).w2.edges, e ∈ C.edges := by
-  intro e he
-  let rotated := C.rotate a ha
-  have hv_rot : b ∈ rotated.support := by
-    rw [SimpleGraph.Walk.mem_support_rotate_iff]
-    exact hb
-  -- w2 is (rotated.dropUntil b hv_rot).reverse
-  dsimp [cycle_split] at he
-  rw [SimpleGraph.Walk.edges_reverse, List.mem_reverse] at he
-  have h_take := SimpleGraph.Walk.take_spec rotated hv_rot
-  have h_edges_rot : rotated.edges = (rotated.takeUntil b hv_rot).edges ++ (rotated.dropUntil b hv_rot).edges := by
-    have h := congrArg SimpleGraph.Walk.edges h_take.symm
-    rw [SimpleGraph.Walk.edges_append] at h
-    exact h
-  have he_rot : e ∈ rotated.edges := by
-    rw [h_edges_rot, List.mem_append]
-    exact Or.inr he
-  dsimp [rotated, SimpleGraph.Walk.rotate] at he_rot
-  rw [SimpleGraph.Walk.edges_append, List.mem_append, or_comm] at he_rot
-  have h_C_take := SimpleGraph.Walk.take_spec C ha
-  have h_C_edges := congrArg SimpleGraph.Walk.edges h_C_take.symm
-  rw [SimpleGraph.Walk.edges_append] at h_C_edges
-  rw [h_C_edges, List.mem_append]
-  exact he_rot
+    ∀ e ∈ (cycle_split C hC a b ha hb hab).w2.edges, e ∈ C.edges :=
+  fun e he => (cycle_split C hC a b ha hb hab).edges_subset e (Or.inr he)
 
-lemma cycle_split_edges_complete {V : Type*} [DecidableEq V] {G : SimpleGraph V}
+lemma cycle_split_edges_complete
     {root : V} {C : G.Walk root root} (hC : C.IsCycle) (a b : V)
     (ha : a ∈ C.support) (hb : b ∈ C.support) (hab : a ≠ b) :
     ∀ e ∈ C.edges, e ∈ (cycle_split C hC a b ha hb hab).w1.edges ∨
                     e ∈ (cycle_split C hC a b ha hb hab).w2.edges := by
   intro e he
-  let rotated := C.rotate a ha
-  have hv_rot : b ∈ rotated.support := by
-    rw [SimpleGraph.Walk.mem_support_rotate_iff]; exact hb
-  have h_take := SimpleGraph.Walk.take_spec rotated hv_rot
-  have h_edges_rot :
-      rotated.edges = (rotated.takeUntil b hv_rot).edges ++ (rotated.dropUntil b hv_rot).edges := by
-    have h := congrArg SimpleGraph.Walk.edges h_take.symm
-    rwa [SimpleGraph.Walk.edges_append] at h
-  have he_rot : e ∈ rotated.edges := by
-    dsimp [rotated, SimpleGraph.Walk.rotate]
-    rw [SimpleGraph.Walk.edges_append, List.mem_append, or_comm]
-    have h_C_take := SimpleGraph.Walk.take_spec C ha
-    have h_C_edges := congrArg SimpleGraph.Walk.edges h_C_take.symm
-    rw [SimpleGraph.Walk.edges_append] at h_C_edges
-    rw [h_C_edges, List.mem_append] at he
-    exact he
-  rw [h_edges_rot, List.mem_append] at he_rot
-  rcases he_rot with he_w1 | he_w2
-  · left; exact he_w1
-  · right
-    dsimp [cycle_split]
-    rw [SimpleGraph.Walk.edges_reverse, List.mem_reverse]
-    exact he_w2
+  obtain ⟨d, hd, rfl⟩ := List.mem_map.mp he
+  exact (cycle_split C hC a b ha hb hab).darts_mem d hd
 
-lemma cycle_split_w1_support_subset {V : Type*} [DecidableEq V] {G : SimpleGraph V}
+lemma cycle_split_w1_support_subset
     {root : V} {C : G.Walk root root} (hC : C.IsCycle) {a b : V}
     (ha : a ∈ C.support) (hb : b ∈ C.support) (hab : a ≠ b) :
-    ∀ v ∈ (cycle_split C hC a b ha hb hab).w1.support, v ∈ C.support := by
-  intro v hv
-  let rotated := C.rotate a ha
-  have hv_rot : b ∈ rotated.support := by
-    rw [SimpleGraph.Walk.mem_support_rotate_iff]; exact hb
-  have hv_in_rotated : v ∈ rotated.support :=
-    SimpleGraph.Walk.support_takeUntil_subset rotated hv_rot hv
-  rwa [SimpleGraph.Walk.mem_support_rotate_iff] at hv_in_rotated
+    ∀ v ∈ (cycle_split C hC a b ha hb hab).w1.support, v ∈ C.support :=
+  fun v hv => (cycle_split C hC a b ha hb hab).h_subset v (Or.inl hv)
 
-lemma cycle_split_w2_support_subset {V : Type*} [DecidableEq V] {G : SimpleGraph V}
+lemma cycle_split_w2_support_subset
     {root : V} {C : G.Walk root root} (hC : C.IsCycle) {a b : V}
     (ha : a ∈ C.support) (hb : b ∈ C.support) (hab : a ≠ b) :
-    ∀ v ∈ (cycle_split C hC a b ha hb hab).w2.support, v ∈ C.support := by
-  intro v hv
-  let rotated := C.rotate a ha
-  have hv_rot : b ∈ rotated.support := by
-    rw [SimpleGraph.Walk.mem_support_rotate_iff]; exact hb
-  dsimp [cycle_split] at hv
-  rw [SimpleGraph.Walk.support_reverse, List.mem_reverse] at hv
-  have hv_in_rotated : v ∈ rotated.support :=
-    SimpleGraph.Walk.support_dropUntil_subset rotated hv_rot hv
-  rwa [SimpleGraph.Walk.mem_support_rotate_iff] at hv_in_rotated
-
-
+    ∀ v ∈ (cycle_split C hC a b ha hb hab).w2.support, v ∈ C.support :=
+  fun v hv => (cycle_split C hC a b ha hb hab).h_subset v (Or.inr hv)
 
 lemma cycle_split_at_edge_generic
     {α : Type*} [DecidableEq α] [Fintype α] (H : SimpleGraph α)
@@ -141,7 +61,6 @@ lemma cycle_split_at_edge_generic
       (∀ e ∈ C.edges, e = s(a, b) ∨ e ∈ w_rem.edges) ∧
       (∀ e ∈ w_rem.edges, e ∈ C.edges) ∧
       (∀ v ∈ w_rem.support, v ∈ C.support) := by
-  classical
   have ha_mem : a ∈ C.support := C.start_mem_support
   have hb_mem : b ∈ C.support :=
     SimpleGraph.Walk.snd_mem_support_of_mem_edges C h_contains_edge
@@ -149,7 +68,7 @@ lemma cycle_split_at_edge_generic
   let split := cycle_split C hC_cycle a b ha_mem hb_mem hab
   obtain ⟨d₀, hd₀_mem, hd₀_edge⟩ := List.mem_map.mp h_contains_edge
   have hd₀_in := split.darts_mem d₀ hd₀_mem
-  have h_complete := cycle_split_edges_complete hC_cycle a b ha_mem hb_mem hab
+  have h_complete := cycle_split_edges_complete H hC_cycle a b ha_mem hb_mem hab
 
   -- A length-1 path has exactly one edge.
   have h_len1_unique : ∀ {x y : α} (w : H.Walk x y), w.length = 1 →
@@ -186,8 +105,8 @@ lemma cycle_split_at_edge_generic
       rcases h_complete e he with he_w1 | he_w2
       · left; exact h_len1_unique split.w1 h1_len e he_w1 (s(a, b)) hd₀_w1
       · right; exact he_w2
-    · exact cycle_split_w2_edges_subset hC_cycle ha_mem hb_mem hab
-    · exact cycle_split_w2_support_subset hC_cycle ha_mem hb_mem hab
+    · exact cycle_split_w2_edges_subset H hC_cycle ha_mem hb_mem hab
+    · exact cycle_split_w2_support_subset H hC_cycle ha_mem hb_mem hab
   · rw [hd₀_edge] at hd₀_w2
     have h2_len : split.w2.length = 1 :=
       SimpleGraph.Walk.IsPath.length_eq_one_of_edge_endpoints split.hp2 hd₀_w2
@@ -207,10 +126,9 @@ lemma cycle_split_at_edge_generic
       rcases h_complete e he with he_w1 | he_w2
       · right; exact he_w1
       · left; exact h_len1_unique split.w2 h2_len e he_w2 (s(a, b)) hd₀_w2
-    · exact cycle_split_w1_edges_subset hC_cycle ha_mem hb_mem hab
-    · exact cycle_split_w1_support_subset hC_cycle ha_mem hb_mem hab
+    · exact cycle_split_w1_edges_subset H hC_cycle ha_mem hb_mem hab
+    · exact cycle_split_w1_support_subset H hC_cycle ha_mem hb_mem hab
 
-set_option linter.unusedSectionVars false
 /-- Chord Resolution Lemma:
     If a dyadic cycle C contains e = s(u, v) and has a chord c = s(a, b),
     then G \ {e} contains an edge-avoiding cycle C₂ of strictly smaller length. -/
@@ -224,8 +142,6 @@ theorem chord_resolution_with_ep64
     (h_chord_not_C : s(a, b) ∉ C.edges) :
     ∃ (L₂ : ℕ), 3 ≤ L₂ ∧ L₂ < 2 ^ k ∧
       ∃ (C₂ : (G.deleteEdges {s(u, v)}).Walk a a), C₂.IsCycle ∧ C₂.length = L₂ := by
-  classical
-
   let split := cycle_split C hC_cycle a b ha hb hab
 
   have hw1_len_pos : 1 ≤ split.w1.length := by
@@ -259,7 +175,7 @@ theorem chord_resolution_with_ep64
             omega
           omega
     have h_in_C : s(a, b) ∈ C.edges :=
-      cycle_split_w1_edges_subset hC_cycle ha hb hab (s(a, b)) h_edge
+      cycle_split_w1_edges_subset G hC_cycle ha hb hab (s(a, b)) h_edge
     exact h_chord_not_C h_in_C
 
   have hw2_len_ne1 : split.w2.length ≠ 1 := by
@@ -283,7 +199,7 @@ theorem chord_resolution_with_ep64
             omega
           omega
     have h_in_C : s(a, b) ∈ C.edges :=
-      cycle_split_w2_edges_subset hC_cycle ha hb hab (s(a, b)) h_edge
+      cycle_split_w2_edges_subset G hC_cycle ha hb hab (s(a, b)) h_edge
     exact h_chord_not_C h_in_C
 
   have hw1_len_ge2 : 2 ≤ split.w1.length := by omega
@@ -328,7 +244,7 @@ theorem chord_resolution_with_ep64
         have h_in_C : s(u, v) ∈ C.edges := h_contains_e
         rw [h_edge_eq] at h_in_C
         exact h_chord_not_C h_in_C
-      · exact cycle_split_w2_edges_subset hC_cycle ha hb hab
+      · exact cycle_split_w2_edges_subset G hC_cycle ha hb hab
     · refine ⟨split.w1, split.hp1, ?_, hw1_len_ge2, ?_, ?_⟩
       · have h_sum := split.length_sum
         rw [hC_len] at h_sum
@@ -357,7 +273,7 @@ theorem chord_resolution_with_ep64
         have h_in_C : s(u, v) ∈ C.edges := h_contains_e
         rw [h_edge_eq] at h_in_C
         exact h_chord_not_C h_in_C
-      · exact cycle_split_w1_edges_subset hC_cycle ha hb hab
+      · exact cycle_split_w1_edges_subset G hC_cycle ha hb hab
 
   obtain ⟨w_avoid, hw_path, h_len_lt, h_len_ge2, h_no_e, hw_edges_sub⟩ := h_w_choice
 
@@ -443,20 +359,16 @@ theorem chord_resolution_with_ep64
       subst ht hzt
       exact h_nodup.1 hz_tail
 
-
-set_option linter.unusedSectionVars false in
 /-- Cutting a path across a chord `a`–`b` (with `a` occurring before `b`) produces a
     strictly shorter path with the same endpoints, staying inside `s`. -/
-lemma chord_gives_shortcut {V : Type*} [DecidableEq V]
-    (G : SimpleGraph V) {s : Set V} {p q : V}
+lemma chord_gives_shortcut
+    {s : Set V} {p q : V}
     (w : G.Walk p q) (hpath : w.IsPath)
     (hsupp : ∀ x ∈ w.support, x ∈ s)
     (a b : V) (ha : a ∈ w.support) (hb : b ∈ w.support)
     (hlt : w.support.idxOf a < w.support.idxOf b)
     (hadj : G.Adj a b) (hne_edge : s(a, b) ∉ w.edges) :
     ∃ w2 : G.Walk p q, w2.IsPath ∧ (∀ x ∈ w2.support, x ∈ s) ∧ w2.length < w.length := by
-  classical
-
   let w1 : G.Walk p a := w.takeUntil a ha
   let w3 : G.Walk b q := w.dropUntil b hb
   let edge : G.Walk a b :=
@@ -702,9 +614,7 @@ lemma chord_gives_shortcut {V : Type*} [DecidableEq V]
     rw [hw_len_b]
     omega
 
-
 -- The main induction, repeatedly applying the helper until no chord remains:
-set_option linter.unusedSectionVars false in
 theorem exists_chordless_path {s : Set V} {p q : V}
     (w : G.Walk p q) (hpath : w.IsPath)
     (hsupp : ∀ x ∈ w.support, x ∈ s) :
@@ -712,8 +622,6 @@ theorem exists_chordless_path {s : Set V} {p q : V}
       w'.length ≤ w.length ∧
       ∀ a ∈ w'.support, ∀ b ∈ w'.support,
         a ≠ b → G.Adj a b → s(a, b) ∈ w'.edges := by
-  classical
-
   suffices H :
       ∀ n, ∀ (w : G.Walk p q), w.IsPath →
         (∀ x ∈ w.support, x ∈ s) →
@@ -738,20 +646,16 @@ theorem exists_chordless_path {s : Set V} {p q : V}
     have hidx_ne :
         w.support.idxOf a ≠ w.support.idxOf b := by
       intro heq
-
       have h_get_a :
           w.support[w.support.idxOf a]'(List.idxOf_lt_length_iff.mpr ha) = a :=
         List.getElem_idxOf (List.idxOf_lt_length_iff.mpr ha)
-
       have h_get_b :
           w.support[w.support.idxOf b]'(List.idxOf_lt_length_iff.mpr hb) = b :=
         List.getElem_idxOf (List.idxOf_lt_length_iff.mpr hb)
-
       have h_same :
           w.support[w.support.idxOf a]'(List.idxOf_lt_length_iff.mpr ha) =
           w.support[w.support.idxOf b]'(List.idxOf_lt_length_iff.mpr hb) := by
         congr 1
-
       exact hab (h_get_a.symm.trans (h_same.trans h_get_b))
 
     by_cases hlt : w.support.idxOf a < w.support.idxOf b
@@ -808,4 +712,5 @@ theorem exists_chordless_path {s : Set V} {p q : V}
 
   · push Not at hchord
     exact ⟨w, hpath, hsupp, le_rfl, hchord⟩
+
 end DavidNohejl.Erdos.EP64

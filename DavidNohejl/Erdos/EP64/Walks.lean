@@ -21,7 +21,8 @@ open scoped Classical
 -- =====================================================================
 
 /-- Lift a walk in a graph `H` on vertex type `S` into `G` on vertex type `V`
-    via a mapping `val : S → V` that preserves the edges of `W`. -/
+    via a mapping `val : S → V` that preserves the edges of `W`.
+    We use 'def' because we are constructing Data (a Walk), not proving a Prop. -/
 def walk_lift_to_G {V S : Type*} {G : SimpleGraph V} (val : S → V)
     {H : SimpleGraph S} {u v : S} (W : H.Walk u v)
     (h_valid : ∀ d ∈ W.darts, G.Adj (val d.toProd.1) (val d.toProd.2)) :
@@ -77,36 +78,44 @@ lemma walk_lift_to_G_isCycle {V S : Type*} {G : SimpleGraph V} (val : S → V)
     (h_valid : ∀ d ∈ W.darts, G.Adj (val d.toProd.1) (val d.toProd.2))
     (hW_cycle : W.IsCycle) :
     (walk_lift_to_G val W h_valid).IsCycle := by
-  refine ⟨⟨?_, ?_⟩, ?_⟩
-  · -- isTrail
-    rw [Walk.isTrail_def, walk_lift_to_G_edges]
-    apply List.Nodup.map_on _ hW_cycle.edges_nodup
-    intro e1 he1 e2 he2 heq
-    induction e1 using Sym2.ind with | _ a b =>
-    induction e2 using Sym2.ind with | _ c d =>
-    have ha : a ∈ W.support := Walk.fst_mem_support_of_mem_edges W he1
-    have hb : b ∈ W.support := Walk.snd_mem_support_of_mem_edges W he1
-    have hc : c ∈ W.support := Walk.fst_mem_support_of_mem_edges W he2
-    have hd : d ∈ W.support := Walk.snd_mem_support_of_mem_edges W he2
-    change s(val a, val b) = s(val c, val d) at heq
-    rw [Sym2.eq_iff] at heq
-    rcases heq with ⟨hac, hbd⟩ | ⟨had, hbc⟩
-    · rw [Sym2.eq_iff]; left; exact ⟨hval_inj a ha c hc hac, hval_inj b hb d hd hbd⟩
-    · rw [Sym2.eq_iff]; right; exact ⟨hval_inj a ha d hd had, hval_inj b hb c hc hbc⟩
-  · -- ne_nil
-    intro h_nil
-    have h_zero : (walk_lift_to_G val W h_valid).length = 0 := by rw [h_nil]; rfl
-    rw [walk_lift_to_G_length] at h_zero
-    cases W with
-    | nil => exact hW_cycle.ne_nil rfl
-    | cons _ _ => contradiction
-  · -- support_nodup
+  constructor
+  · -- 1. IsCircuit
+    constructor
+    · -- a. isTrail
+      rw [Walk.isTrail_def, walk_lift_to_G_edges]
+      apply List.Nodup.map_on _ hW_cycle.edges_nodup
+      intro e1 he1 e2 he2 heq
+      induction e1 using Sym2.ind with | _ a b =>
+      induction e2 using Sym2.ind with | _ c d =>
+      have ha : a ∈ W.support := Walk.fst_mem_support_of_mem_edges W he1
+      have hb : b ∈ W.support := Walk.snd_mem_support_of_mem_edges W he1
+      have hc : c ∈ W.support := Walk.fst_mem_support_of_mem_edges W he2
+      have hd : d ∈ W.support := Walk.snd_mem_support_of_mem_edges W he2
+      change s(val a, val b) = s(val c, val d) at heq
+      rw [Sym2.eq_iff] at heq
+      rcases heq with ⟨hac, hbd⟩ | ⟨had, hbc⟩
+      · rw [Sym2.eq_iff]; left; exact ⟨hval_inj a ha c hc hac, hval_inj b hb d hd hbd⟩
+      · rw [Sym2.eq_iff]; right; exact ⟨hval_inj a ha d hd had, hval_inj b hb c hc hbc⟩
+
+    · -- b. ne_nil
+      intro h_nil
+      have h_zero : (walk_lift_to_G val W h_valid).length = 0 := by rw [h_nil]; rfl
+      rw [walk_lift_to_G_length] at h_zero
+      cases W with
+      | nil => exact hW_cycle.ne_nil rfl
+      | cons _ _ => contradiction
+
+  · -- 2. support_nodup
     rw [walk_lift_to_G_support_tail]
     apply List.Nodup.map_on _ hW_cycle.support_nodup
     intro x hx y hy heq
-    exact hval_inj x (List.mem_of_mem_tail hx) y (List.mem_of_mem_tail hy) heq
+    have hx_supp : x ∈ W.support := List.mem_of_mem_tail hx
+    have hy_supp : y ∈ W.support := List.mem_of_mem_tail hy
+    exact hval_inj x hx_supp y hy_supp heq
 
-/-- If a walk in `G ⊔ {s(p, q)}` avoids the synthetic edge, it lifts to a walk in `G`. -/
+/-- Helper Lemma: If a walk on the reduced graph never uses the synthetic edge,
+    it can be lifted directly to a walk in the original graph G.
+    We use 'def' because we are constructing Data (a Walk), not proving a Prop. -/
 noncomputable def walk_lift_of_no_synthetic {V : Type*} {G : SimpleGraph V} {p q u v : V}
     (W : (G ⊔ SimpleGraph.fromEdgeSet {s(p, q)}).Walk u v)
     (h_no_synth : ∀ d ∈ W.darts, ¬(d.toProd.1 = p ∧ d.toProd.2 = q) ∧ ¬(d.toProd.1 = q ∧ d.toProd.2 = p)) :
@@ -133,6 +142,7 @@ lemma dart_fst_mem_support_native {V : Type*} {H : SimpleGraph V} {u v : V}
   induction p with
   | nil => cases hd
   | cons h_adj p_tail ih =>
+    -- Using Lean 4's native structured cases on the List.Mem inductive type
     cases hd with
     | head => exact Walk.start_mem_support _
     | tail _ hd_tail => exact List.mem_cons_of_mem _ (ih hd_tail)
@@ -151,7 +161,7 @@ lemma dart_snd_mem_support_native {V : Type*} {H : SimpleGraph V} {u v : V}
 -- 3. CYCLE SPLITTING INTO TWO INTERNALLY DISJOINT PATHS
 -- =====================================================================
 
-/-- The physical data extracted from splitting a cycle into two internally disjoint paths. -/
+/-- The physical data extracted from splitting a cycle. -/
 structure CycleSplit {V : Type*} {G : SimpleGraph V} {root : V}
     (cycle : G.Walk root root) (u v : V) where
   w1 : G.Walk u v
@@ -199,7 +209,7 @@ noncomputable def cycle_split {V : Type*} {G : SimpleGraph V} {root : V}
       length_sum := ?_
       darts_mem := ?_ }
 
-  · -- Internally disjoint
+  · -- Internally disjoint paths
     intro x hx1 hx2
     by_cases hxu : x = u
     · exact Or.inl hxu
@@ -239,7 +249,7 @@ noncomputable def cycle_split {V : Type*} {G : SimpleGraph V} {root : V}
       rw [Walk.mem_support_rotate_iff] at hx_rot
       exact hx_rot
 
-  · -- Length sum
+  · -- length_sum
     have h_take := Walk.take_spec rotated hv_rot
     have h_len_rot : rotated.length = w1.length + w2.length := by
       have h_len_append := congrArg Walk.length h_take.symm
@@ -256,7 +266,7 @@ noncomputable def cycle_split {V : Type*} {G : SimpleGraph V} {root : V}
       exact h_rot_len.symm
     rw [h_cycle_rot_len, h_len_rot]
 
-  · -- Darts membership
+  · -- darts_mem
     intro d hd
     have hd_edge : d.edge ∈ cycle.edges := List.mem_map.mpr ⟨d, hd, rfl⟩
     have h_cycle_take := Walk.take_spec cycle hu
@@ -291,7 +301,7 @@ noncomputable def cycle_split {V : Type*} {G : SimpleGraph V} {root : V}
 
 /-- If a path from `u` to `v` uses the edge `{u, v}` directly, it must be *only*
     that edge — nodup support rules out the edge appearing anywhere but as the
-    sole step. -/
+    sole step, and rules out anything coming after it. -/
 lemma _root_.SimpleGraph.Walk.IsPath.length_eq_one_of_edge_endpoints
     {V : Type*} {G : SimpleGraph V}
     {u v : V} {p : G.Walk u v} (hp : p.IsPath) (he : s(u, v) ∈ p.edges) :
@@ -301,8 +311,10 @@ lemma _root_.SimpleGraph.Walk.IsPath.length_eq_one_of_edge_endpoints
   | cons h_adj p_tail =>
     rw [Walk.edges_cons, List.mem_cons] at he
     rcases he with h_first | h_rest
-    · rcases Sym2.eq_iff.mp h_first with ⟨-, rfl⟩ | ⟨hu, -⟩
-      · have h_support_eq := Walk.support_cons h_adj p_tail
+    · -- The very first edge is `s(u,v)` itself: forces the middle vertex to be `v`.
+      rcases Sym2.eq_iff.mp h_first with ⟨-, rfl⟩ | ⟨hu, -⟩
+      · -- `p_tail : G'.Walk v v` must be nil, else `v` repeats in the support.
+        have h_support_eq := Walk.support_cons h_adj p_tail
         have h_nodup := hp.support_nodup
         rw [h_support_eq, List.nodup_cons] at h_nodup
         have h_tail_nil : p_tail = Walk.nil := by
@@ -316,7 +328,8 @@ lemma _root_.SimpleGraph.Walk.IsPath.length_eq_one_of_edge_endpoints
             exact h_nodup.2.1 hv_mem
         rw [h_tail_nil]; rfl
       · exact absurd hu h_adj.ne
-    · exfalso
+    · -- The edge occurs later: then `u` reappears in `p_tail.support`, contradicting nodup.
+      exfalso
       obtain ⟨d, hd_mem, hd_edge⟩ := List.mem_map.mp h_rest
       have hd_pair : s(d.toProd.1, d.toProd.2) = s(u, v) := by rw [← hd_edge]; rfl
       have hu_or : d.toProd.1 = u ∨ d.toProd.2 = u := by

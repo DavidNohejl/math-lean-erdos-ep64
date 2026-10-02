@@ -6,23 +6,16 @@ namespace DavidNohejl.Erdos.EP64
 
 open DavidNohejl.Erdos.Basic
 open DavidNohejl.Erdos.EP64.Basic
-
-/-
-TODO move all lemmas regarding TwoAttachmentGadget from Basic here
- -/
-
+open SimpleGraph
 
 universe u
 variable {V : Type u} [Fintype V] [DecidableEq V]
-variable (G : SimpleGraph V) [∀ v, Fintype (G.neighborSet v)]
+variable (G : SimpleGraph V)
 
 open scoped Classical
 
-
-
 section GraphBoundedness
 
--- 1. Add [Fintype V] so IsTwoAttachmentGadget can be synthesized
 variable {V : Type*} [Fintype V]
 variable (G : SimpleGraph V)
 
@@ -38,25 +31,22 @@ structure TwoAttachmentGadget where
   hq_mem : q ∈ s
   h_ne : p ≠ q
   h_proper : s ≠ Set.univ
-  h_deg_p : (G.induce s).degree (⟨p, hp_mem⟩ : s) = 2
-  h_deg_q : (G.induce s).degree (⟨q, hq_mem⟩ : s) = 2
-  h_deg_rest : ∀ v : s, (v : V) ≠ p → (v : V) ≠ q → (G.induce s).degree v = 3
+  h_deg_p : (G.induce s).deg ⟨p, hp_mem⟩ = 2
+  h_deg_q : (G.induce s).deg ⟨q, hq_mem⟩ = 2
+  h_deg_rest : ∀ v : s, (v : V) ≠ p → (v : V) ≠ q → (G.induce s).deg v = 3
   h_sealed : ∀ v ∈ s, v ≠ p → v ≠ q → ∀ w, G.Adj v w → w ∈ s
   h_size : 2 * Fintype.card s ≤ Fintype.card V + 2
-
 
 /-- The gadget shape as a subgraph: exactly two attachments of internal degree 2,
     everything else inside the subgraph has internal degree 3. -/
 structure IsTwoAttachmentGadget
-    {V : Type*} [Fintype V] (G : SimpleGraph V) (H : G.Subgraph) (p q : V) : Prop where
+    {V : Type*} (G : SimpleGraph V) (H : G.Subgraph) (p q : V) : Prop where
   hp_in      : p ∈ H.verts
   hq_in      : q ∈ H.verts
   h_ne       : p ≠ q
-  h_deg_p    : H.degree p = 2
-  h_deg_q    : H.degree q = 2
-  h_deg_rest : ∀ v ∈ H.verts, v ≠ p → v ≠ q → H.degree v = 3
-
-
+  h_deg_p    : (H.neighborSet p).ncard = 2
+  h_deg_q    : (H.neighborSet q).ncard = 2
+  h_deg_rest : ∀ v ∈ H.verts, v ≠ p → v ≠ q → (H.neighborSet v).ncard = 3
 
 /-- A physical sequence of two-attachment gadgets embedded along a cycle. -/
 structure EmbeddedGadgetChain (G : SimpleGraph V) (p q : V) where
@@ -99,10 +89,8 @@ section Gadget
 variable {V : Type u} [Fintype V]
 variable (G : SimpleGraph V)
 
-
-
 /-- Swap the roles of ports `p` and `q`. -/
-def TwoAttachmentGadget.symm {G : SimpleGraph V}(E : TwoAttachmentGadget G) : TwoAttachmentGadget G where
+def TwoAttachmentGadget.symm {G : SimpleGraph V} (E : TwoAttachmentGadget G) : TwoAttachmentGadget G where
   s := E.s
   p := E.q
   q := E.p
@@ -117,51 +105,42 @@ def TwoAttachmentGadget.symm {G : SimpleGraph V}(E : TwoAttachmentGadget G) : Tw
   h_size := E.h_size
 
 @[simp]
-lemma TwoAttachmentGadget.symm_symm {G : SimpleGraph V}(E : TwoAttachmentGadget G) : E.symm.symm = E := by
+lemma TwoAttachmentGadget.symm_symm {G : SimpleGraph V} (E : TwoAttachmentGadget G) :
+    E.symm.symm = E := by
   cases E
   rfl
 
 /-- The number of `G`-edges leaving the gadget at port `p`. -/
 noncomputable def TwoAttachmentGadget.extP (E : TwoAttachmentGadget G) : ℕ :=
-  G.degree E.p - 2
+  G.deg E.p - 2
 
 /-- The number of `G`-edges leaving the gadget at port `q`. -/
 noncomputable def TwoAttachmentGadget.extQ (E : TwoAttachmentGadget G) : ℕ :=
-  G.degree E.q - 2
+  G.deg E.q - 2
 
-/-- In a minimal counterexample `G` — which by `IsMinimalCounterexample` is
-    exactly 3-regular (`DegreeThree`), not merely min-degree ≥ 3 — port `p`
-    has *exactly* one external neighbor: `h_min.1 E.p` gives `G.degree E.p = 3`
-    outright, and `E.extP G := G.degree E.p - 2` collapses to `1` by
-    arithmetic alone. This sharpens `one_le_extP` (only `≥ 1`) to an equality,
-    and its counterpart below collapses the four `(extP, extQ)` regimes
-    considered later (`ge2_ge2`, `ext1_ge2`, `ge2_ext1`, `ext1_ext1`) to the
-    single regime `(1, 1)` for every gadget that actually arises here: the
-    other three regimes are vacuous. -/
+/-- In a minimal counterexample `G`, port `p` has exactly one external neighbor. -/
 lemma TwoAttachmentGadget.extP_eq_one
     (E : TwoAttachmentGadget G)
     (h_min : IsCubicMinimalCounterExample G) :
     E.extP G = 1 := by
-  have h3 : G.degree E.p = 3 := h_min.2 E.p
+  have h3 : G.deg E.p = 3 := h_min.2 E.p
   unfold TwoAttachmentGadget.extP
   omega
 
-/-- By the same argument applied to `q`: port `q` has exactly one external
-    neighbor in a minimal counterexample. -/
+/-- In a minimal counterexample `G`, port `q` has exactly one external neighbor. -/
 lemma TwoAttachmentGadget.extQ_eq_one
     (E : TwoAttachmentGadget G)
     (h_min : IsCubicMinimalCounterExample G) :
     E.extQ G = 1 := by
-  have h3 : G.degree E.q = 3 := h_min.2 E.q
+  have h3 : G.deg E.q = 3 := h_min.2 E.q
   unfold TwoAttachmentGadget.extQ
   omega
 
 @[simp]
-lemma TwoAttachmentGadget.extQ_eq_symm_extP {G : SimpleGraph V}(E : TwoAttachmentGadget G) :
+lemma TwoAttachmentGadget.extQ_eq_symm_extP {G : SimpleGraph V} (E : TwoAttachmentGadget G) :
     E.extQ G = E.symm.extP G := by
   unfold TwoAttachmentGadget.extQ TwoAttachmentGadget.extP TwoAttachmentGadget.symm
   rfl
-
 
 @[simps]
 def TwoAttachmentGadget.toSubgraph {G : SimpleGraph V} (E : TwoAttachmentGadget G) : G.Subgraph where
@@ -174,22 +153,10 @@ def TwoAttachmentGadget.toSubgraph {G : SimpleGraph V} (E : TwoAttachmentGadget 
     intro u v h
     exact ⟨h.1.symm, h.2.2, h.2.1⟩
 
-/-- Any two `Fintype` instances on the same type yield the exact same cardinality.
-    This bypasses Lean 4's typeclass cache diamond entirely. -/
-lemma fintype_card_eq {α : Type*} (i1 i2 : Fintype α) :
-    @Fintype.card α i1 = @Fintype.card α i2 := by
-  have h : i1.elems = i2.elems := by
-    ext x
-    exact iff_of_true (i1.complete x) (i2.complete x)
-  exact congrArg Finset.card h
-
-lemma extP_card
-    (E : TwoAttachmentGadget G)
-    [Fintype {w : G.neighborSet E.p // w.val ∉ E.s}] :
+lemma extP_card (E : TwoAttachmentGadget G) :
     Fintype.card {w : G.neighborSet E.p // w.val ∉ E.s} = E.extP G := by
   classical
-  rw [TwoAttachmentGadget.extP]
-  rw [← SimpleGraph.card_neighborSet_eq_degree]
+  rw [TwoAttachmentGadget.extP, SimpleGraph.deg]
 
   let InNeighbors := (G.induce E.s).neighborSet ⟨E.p, E.hp_mem⟩
   let ExtNeighbors := {w : G.neighborSet E.p // w.val ∉ E.s}
@@ -233,25 +200,19 @@ lemma extP_card
   rw [Fintype.card_sum] at h_card_eq
 
   have h_in_card : Fintype.card InNeighbors = 2 := by
-    unfold InNeighbors
     have h_deg := E.h_deg_p
-    rw [← SimpleGraph.card_neighborSet_eq_degree] at h_deg
-    exact (fintype_card_eq _ _).trans h_deg
+    dsimp [SimpleGraph.deg] at h_deg
+    rw [Set.ncard_eq_toFinset_card'] at h_deg
+    exact (Set.toFinset_card _).symm.trans h_deg
 
   rw [h_in_card] at h_card_eq
-
-  have h_same_rhs : Fintype.card (G.neighborSet E.p) = Fintype.card ↑(G.neighborSet E.p) :=
-    fintype_card_eq _ _
-  rw [h_same_rhs] at h_card_eq
-
-  -- Directly rewrite using h_card_eq : 2 + card(Ext) = card(neighborSet)
-  rw [← h_card_eq]
-  -- After `rw [← h_card_eq]`, the goal is:
-  -- card(...) = (2 + card(...)) - 2
+  have h_deg_card : (G.neighborSet E.p).ncard = Fintype.card (G.neighborSet E.p) := by
+    rw [Set.ncard_eq_toFinset_card']
+    exact Set.toFinset_card _
+  rw [h_deg_card, ← h_card_eq]
   exact (Nat.add_sub_cancel_left 2 _).symm
 
-/-- The remainder vertex type when port `p` is suppressed alongside the interior:
-    every vertex except `s \ {q}` is retained (so `q` survives, but `p` is removed). -/
+/-- The remainder vertex type when port `p` is suppressed alongside the interior. -/
 def TwoAttachmentGadget.RemainderP (E : TwoAttachmentGadget G) : Set V :=
   (E.s \ {E.q})ᶜ
 
@@ -262,16 +223,10 @@ lemma TwoAttachmentGadget.exists_unique_ext_neighbor_p
     ∃ (u_p : V), G.Adj E.p u_p ∧ u_p ∉ E.s ∧
       ∀ w, G.Adj E.p w → w ∉ E.s → w = u_p := by
   classical
-
-  -- Apply extP_card to show the subtype of external neighbors has cardinality 1
   have h_card : Fintype.card {w : G.neighborSet E.p // w.val ∉ E.s} = 1 := by
     rw [extP_card G E, h_extP]
 
-    -- A finite type of cardinality 1 has a unique element
   obtain ⟨⟨⟨u_p, hu_adj⟩, hu_notin⟩, hu_uniq⟩ := Fintype.card_eq_one_iff.mp h_card
-
-  -- hu_adj : u ∈ G.neighborSet E.p (which is G.Adj E.p u)
-  -- hu_notin : u ∉ E.s
   refine ⟨u_p, hu_adj, hu_notin, ?_⟩
   intro w hw_adj hw_notin
   have hw_mem : (⟨⟨w, hw_adj⟩, hw_notin⟩ : {w : G.neighborSet E.p // w.val ∉ E.s}) =
@@ -285,8 +240,7 @@ lemma TwoAttachmentGadget.exists_unique_ext_neighbor_q
     ∃ u_q, G.Adj E.q u_q ∧ u_q ∉ E.s ∧ ∀ (w : V), G.Adj E.q w → w ∉ E.s → w = u_q := by
   exact TwoAttachmentGadget.exists_unique_ext_neighbor_p G E.symm h_extQ
 
-/-- The remainder vertex type when BOTH ports are deleted alongside the interior:
-    all vertices outside gadget `s`. -/
+/-- The remainder vertex type when BOTH ports are deleted alongside the interior. -/
 def TwoAttachmentGadget.RemainderPQ (E : TwoAttachmentGadget G) : Set V :=
   E.sᶜ
 
@@ -328,14 +282,11 @@ lemma TwoAttachmentGadget.walk_cons_isPath_of_not_mem
   · rw [_root_.SimpleGraph.Walk.support_cons, List.nodup_cons]
     exact ⟨hu, hp.support_nodup⟩
 
-open Classical in
 noncomputable instance (E : TwoAttachmentGadget G) : Fintype E.RemainderP :=
   Subtype.fintype _
 
-open Classical in
 noncomputable instance (E : TwoAttachmentGadget G) : DecidableEq E.RemainderP :=
   inferInstanceAs (DecidableEq {v : V // v ∈ (E.s \ {E.q})ᶜ})
-
 
 /-- Any edge between a vertex outside `s` and a vertex inside `s` must land on `p` or `q`. -/
 lemma TwoAttachmentGadget.mem_pq_of_adj_not_mem_s
@@ -349,15 +300,14 @@ lemma TwoAttachmentGadget.mem_pq_of_adj_not_mem_s
   exact hu hu_in_s
 
 /-- In G'_{PQ}, the degree of u_p is identical to its degree in G. -/
-lemma TwoAttachmentGadget.reducedGraphPQ_degree_up
+lemma TwoAttachmentGadget.reducedGraphPQ_deg_up
     (E : TwoAttachmentGadget G)
     (u_p u_q : V) (hu_p_adj : G.Adj E.p u_p) (hu_p_notin : u_p ∉ E.s)
     (_hu_p_uniq : ∀ w, G.Adj E.p w → w ∉ E.s → w = u_p)
     (hu_q_notin : u_q ∉ E.s)
     (hu_q_uniq : ∀ w, G.Adj E.q w → w ∉ E.s → w = u_q)
-    (h_ne : u_p ≠ u_q) (h_no_chord : ¬ G.Adj u_p u_q)
-    [∀ v, Fintype ((E.reducedGraphPQ u_p u_q hu_p_notin hu_q_notin h_ne).neighborSet v)] :
-    (E.reducedGraphPQ u_p u_q hu_p_notin hu_q_notin h_ne).degree ⟨u_p, hu_p_notin⟩ = G.degree u_p := by
+    (h_ne : u_p ≠ u_q) (h_no_chord : ¬ G.Adj u_p u_q) :
+    (E.reducedGraphPQ u_p u_q hu_p_notin hu_q_notin h_ne).deg ⟨u_p, hu_p_notin⟩ = G.deg u_p := by
   classical
   let G' := E.reducedGraphPQ u_p u_q hu_p_notin hu_q_notin h_ne
   let node_up : E.RemainderPQ := ⟨u_p, hu_p_notin⟩
@@ -413,14 +363,6 @@ lemma TwoAttachmentGadget.reducedGraphPQ_degree_up
     · rintro ⟨⟨w, hadj⟩, hne_p⟩
       apply Subtype.ext; apply Subtype.ext; rfl
 
-  rw [← SimpleGraph.card_neighborSet_eq_degree]
-  have h_split_card :
-      Fintype.card (G'.neighborSet node_up) =
-        Fintype.card {x : G'.neighborSet node_up // x.1 = node_uq} +
-        Fintype.card {x : G'.neighborSet node_up // x.1 ≠ node_uq} := by
-    rw [← Fintype.card_sum]
-    exact (Fintype.card_congr e_split).symm
-
   have e_split_G :
       {w : G.neighborSet u_p // w.1 = E.p} ⊕
       {w : G.neighborSet u_p // w.1 ≠ E.p} ≃
@@ -433,29 +375,32 @@ lemma TwoAttachmentGadget.reducedGraphPQ_degree_up
     rintro ⟨⟨w, hw⟩, hw_eq⟩
     exact Subtype.ext (Subtype.ext hw_eq)
 
-  calc Fintype.card (G'.neighborSet node_up)
-      = Fintype.card {x : G'.neighborSet node_up // x.1 = node_uq} +
-        Fintype.card {x : G'.neighborSet node_up // x.1 ≠ node_uq} := h_split_card
-    _ = 1 + Fintype.card {w : G.neighborSet u_p // w.1 ≠ E.p} := by
-        rw [h_left, Fintype.card_congr e_right]
-    _ = Fintype.card {w : G.neighborSet u_p // w.1 = E.p} +
-        Fintype.card {w : G.neighborSet u_p // w.1 ≠ E.p} := by
-        rw [h1]
-    _ = Fintype.card (G.neighborSet u_p) := by
-        rw [← Fintype.card_sum]
-        exact Fintype.card_congr e_split_G
-    _ = G.degree u_p := SimpleGraph.card_neighborSet_eq_degree G u_p
+  have h_card_eq : Fintype.card (G'.neighborSet node_up) = Fintype.card (G.neighborSet u_p) := by
+    calc Fintype.card (G'.neighborSet node_up)
+        = Fintype.card {x : G'.neighborSet node_up // x.1 = node_uq} +
+          Fintype.card {x : G'.neighborSet node_up // x.1 ≠ node_uq} := by
+          rw [← Fintype.card_sum]; exact (Fintype.card_congr e_split).symm
+      _ = 1 + Fintype.card {w : G.neighborSet u_p // w.val ≠ E.p} := by
+          rw [h_left, Fintype.card_congr e_right]
+      _ = Fintype.card {w : G.neighborSet u_p // w.1 = E.p} +
+          Fintype.card {w : G.neighborSet u_p // w.1 ≠ E.p} := by rw [h1]
+      _ = Fintype.card (G.neighborSet u_p) := by
+          rw [← Fintype.card_sum]; exact Fintype.card_congr e_split_G
+
+  change (G'.neighborSet node_up).ncard = (G.neighborSet u_p).ncard
+  rw [Set.ncard_eq_toFinset_card', Set.toFinset_card]
+  rw [Set.ncard_eq_toFinset_card', Set.toFinset_card]
+  exact h_card_eq
 
 /-- In G'_{PQ}, the degree of u_q is identical to its degree in G. -/
-lemma TwoAttachmentGadget.reducedGraphPQ_degree_uq
+lemma TwoAttachmentGadget.reducedGraphPQ_deg_uq
     (E : TwoAttachmentGadget G)
     (u_p u_q : V) (hu_p_notin : u_p ∉ E.s)
     (hu_p_uniq : ∀ w, G.Adj E.p w → w ∉ E.s → w = u_p)
     (hu_q_adj : G.Adj E.q u_q) (hu_q_notin : u_q ∉ E.s)
     (_hu_q_uniq : ∀ w, G.Adj E.q w → w ∉ E.s → w = u_q)
-    (h_ne : u_p ≠ u_q) (h_no_chord : ¬ G.Adj u_p u_q)
-    [∀ v, Fintype ((E.reducedGraphPQ u_p u_q hu_p_notin hu_q_notin h_ne).neighborSet v)] :
-    (E.reducedGraphPQ u_p u_q hu_p_notin hu_q_notin h_ne).degree ⟨u_q, hu_q_notin⟩ = G.degree u_q := by
+    (h_ne : u_p ≠ u_q) (h_no_chord : ¬ G.Adj u_p u_q) :
+    (E.reducedGraphPQ u_p u_q hu_p_notin hu_q_notin h_ne).deg ⟨u_q, hu_q_notin⟩ = G.deg u_q := by
   classical
   let G' := E.reducedGraphPQ u_p u_q hu_p_notin hu_q_notin h_ne
   let node_up : E.RemainderPQ := ⟨u_p, hu_p_notin⟩
@@ -509,45 +454,44 @@ lemma TwoAttachmentGadget.reducedGraphPQ_degree_uq
 
     refine ⟨to_fun, inv_fun, ?_, ?_⟩
     · rintro ⟨⟨w, hw_adj⟩, hne⟩
-      apply Subtype.ext
-      apply Subtype.ext
-      rfl
+      apply Subtype.ext; apply Subtype.ext; rfl
     · rintro ⟨⟨w, hadj⟩, hne_q⟩
-      apply Subtype.ext
-      apply Subtype.ext
-      rfl
+      apply Subtype.ext; apply Subtype.ext; rfl
 
-  rw [← SimpleGraph.card_neighborSet_eq_degree]
-  calc Fintype.card (G'.neighborSet node_uq)
-      = Fintype.card {x : G'.neighborSet node_uq // x.1 = node_up} +
-        Fintype.card {x : G'.neighborSet node_uq // x.1 ≠ node_up} := by
-        rw [← Fintype.card_sum, Fintype.card_congr e_split]
-    _ = 1 + Fintype.card {w : G.neighborSet u_q // w.val ≠ E.q} := by
-        rw [h_left, Fintype.card_congr e_right]
-    _ = Fintype.card (G.neighborSet u_q) := by
-        have e_split_G :
-            {w : G.neighborSet u_q // w.val = E.q} ⊕
-            {w : G.neighborSet u_q // w.val ≠ E.q} ≃
-            G.neighborSet u_q := Equiv.sumCompl (fun w : G.neighborSet u_q => w.val = E.q)
-        have h1 : Fintype.card {w : G.neighborSet u_q // w.1 = E.q} = 1 := by
-          apply Fintype.card_eq_one_iff.mpr
-          refine ⟨⟨⟨E.q, hu_q_adj.symm⟩, rfl⟩, ?_⟩
-          rintro ⟨⟨w, hw⟩, hw_eq⟩
-          exact Subtype.ext (Subtype.ext hw_eq)
-        rw [← Fintype.card_congr e_split_G, Fintype.card_sum, h1]
-    _ = G.degree u_q := SimpleGraph.card_neighborSet_eq_degree G u_q
+  have h_card_eq : Fintype.card (G'.neighborSet node_uq) = Fintype.card (G.neighborSet u_q) := by
+    calc Fintype.card (G'.neighborSet node_uq)
+        = Fintype.card {x : G'.neighborSet node_uq // x.1 = node_up} +
+          Fintype.card {x : G'.neighborSet node_uq // x.1 ≠ node_up} := by
+          rw [← Fintype.card_sum]; exact (Fintype.card_congr e_split).symm
+      _ = 1 + Fintype.card {w : G.neighborSet u_q // w.val ≠ E.q} := by
+          rw [h_left, Fintype.card_congr e_right]
+      _ = Fintype.card (G.neighborSet u_q) := by
+          have e_split_G :
+              {w : G.neighborSet u_q // w.val = E.q} ⊕
+              {w : G.neighborSet u_q // w.val ≠ E.q} ≃
+              G.neighborSet u_q := Equiv.sumCompl (fun w : G.neighborSet u_q => w.val = E.q)
+          have h1 : Fintype.card {w : G.neighborSet u_q // w.1 = E.q} = 1 := by
+            apply Fintype.card_eq_one_iff.mpr
+            refine ⟨⟨⟨E.q, hu_q_adj.symm⟩, rfl⟩, ?_⟩
+            rintro ⟨⟨w, hw⟩, hw_eq⟩
+            exact Subtype.ext (Subtype.ext hw_eq)
+          rw [← Fintype.card_congr e_split_G, Fintype.card_sum, h1]
+
+  change (G'.neighborSet node_uq).ncard = (G.neighborSet u_q).ncard
+  rw [Set.ncard_eq_toFinset_card', Set.toFinset_card]
+  rw [Set.ncard_eq_toFinset_card', Set.toFinset_card]
+  exact h_card_eq
 
 /-- In G'_{PQ}, any vertex distinct from u_p and u_q preserves its exact degree in G. -/
-lemma TwoAttachmentGadget.reducedGraphPQ_degree_mid
+lemma TwoAttachmentGadget.reducedGraphPQ_deg_mid
     (E : TwoAttachmentGadget G)
     (u_p u_q : V) (hu_p_notin : u_p ∉ E.s)
     (hu_p_uniq : ∀ w, G.Adj E.p w → w ∉ E.s → w = u_p)
     (hu_q_notin : u_q ∉ E.s)
     (hu_q_uniq : ∀ w, G.Adj E.q w → w ∉ E.s → w = u_q)
     (h_ne : u_p ≠ u_q)
-    (v : E.RemainderPQ) (h1 : (v : V) ≠ u_p) (h2 : (v : V) ≠ u_q)
-    [∀ x, Fintype ((E.reducedGraphPQ u_p u_q hu_p_notin hu_q_notin h_ne).neighborSet x)] :
-    (E.reducedGraphPQ u_p u_q hu_p_notin hu_q_notin h_ne).degree v = G.degree (v : V) := by
+    (v : E.RemainderPQ) (h1 : (v : V) ≠ u_p) (h2 : (v : V) ≠ u_q) :
+    (E.reducedGraphPQ u_p u_q hu_p_notin hu_q_notin h_ne).deg v = G.deg (v : V) := by
   classical
   let G' := E.reducedGraphPQ u_p u_q hu_p_notin hu_q_notin h_ne
   have e_iso : G'.neighborSet v ≃ G.neighborSet (v : V) := by
@@ -572,9 +516,10 @@ lemma TwoAttachmentGadget.reducedGraphPQ_degree_mid
     · rintro ⟨w, hw⟩; apply Subtype.ext; apply Subtype.ext; rfl
     · rintro ⟨w, hw⟩; apply Subtype.ext; rfl
 
-  rw [← SimpleGraph.card_neighborSet_eq_degree, ← SimpleGraph.card_neighborSet_eq_degree]
+  change (G'.neighborSet v).ncard = (G.neighborSet (v : V)).ncard
+  rw [Set.ncard_eq_toFinset_card', Set.toFinset_card]
+  rw [Set.ncard_eq_toFinset_card', Set.toFinset_card]
   exact Fintype.card_congr e_iso
-
 
 /-- Minimum degree of the double-suppressed graph is at least 3. -/
 lemma TwoAttachmentGadget.reducedGraphPQ_min_deg
@@ -585,22 +530,22 @@ lemma TwoAttachmentGadget.reducedGraphPQ_min_deg
     (hu_q_adj : G.Adj E.q u_q) (hu_q_notin : u_q ∉ E.s)
     (hu_q_uniq : ∀ w, G.Adj E.q w → w ∉ E.s → w = u_q)
     (h_ne : u_p ≠ u_q) (h_no_chord : ¬ G.Adj u_p u_q) :
-    ∀ v : E.RemainderPQ, 3 ≤ (E.reducedGraphPQ u_p u_q hu_p_notin hu_q_notin h_ne).degree v := by
+    MinDegreeThree (E.reducedGraphPQ u_p u_q hu_p_notin hu_q_notin h_ne) := by
   classical
   let G' := E.reducedGraphPQ u_p u_q hu_p_notin hu_q_notin h_ne
   intro v
   by_cases h1 : (v : V) = u_p
   · have hv_eq : v = ⟨u_p, hu_p_notin⟩ := Subtype.ext h1
     rw [hv_eq]
-    rw [E.reducedGraphPQ_degree_up G u_p u_q hu_p_adj hu_p_notin hu_p_uniq hu_q_notin hu_q_uniq h_ne h_no_chord]
+    rw [E.reducedGraphPQ_deg_up G u_p u_q hu_p_adj hu_p_notin hu_p_uniq hu_q_notin hu_q_uniq h_ne h_no_chord]
     exact h_min.1 u_p
   by_cases h2 : (v : V) = u_q
   · have hv_eq : v = ⟨u_q, hu_q_notin⟩ := Subtype.ext h2
     rw [hv_eq]
-    rw [E.reducedGraphPQ_degree_uq G u_p u_q hu_p_notin hu_p_uniq hu_q_adj hu_q_notin hu_q_uniq h_ne h_no_chord]
+    rw [E.reducedGraphPQ_deg_uq G u_p u_q hu_p_notin hu_p_uniq hu_q_adj hu_q_notin hu_q_uniq h_ne h_no_chord]
     exact h_min.1 u_q
-  · have h_mid_deg : G'.degree v = G.degree (v : V) :=
-      E.reducedGraphPQ_degree_mid G u_p u_q hu_p_notin hu_p_uniq hu_q_notin hu_q_uniq h_ne v h1 h2
+  · have h_mid_deg : G'.deg v = G.deg (v : V) :=
+      E.reducedGraphPQ_deg_mid G u_p u_q hu_p_notin hu_p_uniq hu_q_notin hu_q_uniq h_ne v h1 h2
     rw [h_mid_deg]
     exact h_min.1 (v : V)
 
@@ -671,8 +616,7 @@ lemma TwoAttachmentGadget.path_sandwich_ends
   · show w_full.length = w.length + 2
     change ((SimpleGraph.Walk.cons hu_p_adj w).concat hu_q_adj.symm).length = w.length + 2
     rw [SimpleGraph.Walk.length_concat, SimpleGraph.Walk.length_cons]
-  · -- NEW: chordlessness of w_full, given chordlessness of w
-    intro a ha b hb ha_pq hb_pq hab hadj
+  · intro a ha b hb ha_pq hb_pq hab hadj
     rw [SimpleGraph.Walk.support_concat, List.mem_append] at ha hb
     have ha_w : a ∈ w.support := by
       rcases ha with ha_cons | ha_q
@@ -697,7 +641,6 @@ lemma TwoAttachmentGadget.path_sandwich_ends
     rw [SimpleGraph.Walk.edges_cons, List.mem_cons]
     right
     exact h_e_in_w
-
 
 end Gadget
 

@@ -18,6 +18,24 @@ variable (G : SimpleGraph V)
 
 open scoped Classical
 
+/-- If a vertex `v ∈ U` has all its `G`-neighbors contained in `U`,
+    its degree in `G.induce U` is equal to its degree in `G`. -/
+lemma induced_deg_of_sealed
+    {V : Type*} {G : SimpleGraph V}
+    (U : Set V) (v : V) (hv : v ∈ U)
+    (h_sealed : ∀ w, G.Adj v w → w ∈ U) :
+    (G.induce U).deg ⟨v, hv⟩ = G.deg v := by
+  have e_iso : (G.induce U).neighborSet ⟨v, hv⟩ ≃ G.neighborSet v := {
+    toFun := fun ⟨⟨w, hwU⟩, hw_adj⟩ => ⟨w, hw_adj⟩
+    invFun := fun ⟨w, hw_adj⟩ => ⟨⟨w, h_sealed w hw_adj⟩, hw_adj⟩
+    left_inv := fun _ => Subtype.ext (Subtype.ext rfl)
+    right_inv := fun _ => Subtype.ext rfl
+  }
+  change ((G.induce U).neighborSet ⟨v, hv⟩).ncard = (G.neighborSet v).ncard
+  rw [← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq]
+  exact Nat.card_congr e_iso
+
+
 -- =====================================================================
 -- MASTER GADGET AVOIDANCE AND IMPOSSIBILITY
 -- =====================================================================
@@ -39,15 +57,8 @@ lemma minimal_counterexample_connected [Nonempty V]
   have h_all_in_s : ∀ w : V, G.Adj x w → w ∈ s := fun w hw =>
     hx.trans hw.reachable
 
-  have h_deg_eq : (G.induce s).deg ⟨x, hx⟩ = G.deg x := by
-    change ((G.induce s).neighborSet ⟨x, hx⟩).ncard = (G.neighborSet x).ncard
-    have e_iso : (G.induce s).neighborSet ⟨x, hx⟩ ≃ G.neighborSet x := {
-      toFun := fun w => ⟨w.1.1, w.2⟩
-      invFun := fun w => ⟨⟨w.1, h_all_in_s w.1 w.2⟩, w.2⟩
-      left_inv := fun _ => Subtype.ext (Subtype.ext rfl)
-      right_inv := fun _ => Subtype.ext rfl
-    }
-    exact deg_eq_of_card_eq _ _ (Fintype.card_congr e_iso)
+  have h_deg_eq : (G.induce s).deg ⟨x, hx⟩ = G.deg x :=
+    induced_deg_of_sealed s x hx h_all_in_s
 
   have hx_deg_G : G.deg x ≤ 2 := by
     rw [← h_deg_eq]
@@ -1398,15 +1409,8 @@ theorem minimal_ce_no_cut_vertex {V : Type u} [Fintype V]
     by_contra h_not_adj
     have h_all_in : ∀ z : V, G.Adj w z → z ∈ C_v := fun z hadj =>
       h_sealed_Cv w hw_Cv z hadj (fun hz => by subst hz; exact h_not_adj hadj)
-    have e_iso : (G.induce C_v).neighborSet ⟨w, hw_Cv⟩ ≃ G.neighborSet w := {
-      toFun := fun a => ⟨a.1.1, a.2⟩
-      invFun := fun a => ⟨⟨a.1, h_all_in a.1 a.2⟩, a.2⟩
-      left_inv := fun _ => Subtype.ext (Subtype.ext rfl)
-      right_inv := fun _ => Subtype.ext rfl
-    }
-    have h_deg_eq : (G.induce C_v).deg ⟨w, hw_Cv⟩ = G.deg w := by
-      change ((G.induce C_v).neighborSet ⟨w, hw_Cv⟩).ncard = (G.neighborSet w).ncard
-      exact deg_eq_of_card_eq _ _ (Fintype.card_congr e_iso)
+
+    have h_deg_eq : (G.induce C_v).deg ⟨w, hw_Cv⟩ = G.deg w := induced_deg_of_sealed C_v w hw_Cv h_all_in
     have := h_min.deg_eq w
     omega
 
@@ -1432,15 +1436,7 @@ theorem minimal_ce_no_cut_vertex {V : Type u} [Fintype V]
     by_contra h_not_adj
     have h_all_in : ∀ z : V, G.Adj w' z → z ∈ D_v := fun z hadj =>
       h_sealed_Dv w' hw'_Dv z hadj (fun hz => by subst hz; exact h_not_adj hadj)
-    have e_iso : (G.induce D_v).neighborSet ⟨w', hw'_Dv⟩ ≃ G.neighborSet w' := {
-      toFun := fun a => ⟨a.1.1, a.2⟩
-      invFun := fun a => ⟨⟨a.1, h_all_in a.1 a.2⟩, a.2⟩
-      left_inv := fun _ => Subtype.ext (Subtype.ext rfl)
-      right_inv := fun _ => Subtype.ext rfl
-    }
-    have h_deg_eq : (G.induce D_v).deg ⟨w', hw'_Dv⟩ = G.deg w' := by
-      change ((G.induce D_v).neighborSet ⟨w', hw'_Dv⟩).ncard = (G.neighborSet w').ncard
-      exact deg_eq_of_card_eq _ _ (Fintype.card_congr e_iso)
+    have h_deg_eq : (G.induce D_v).deg ⟨w', hw'_Dv⟩ = G.deg w' := induced_deg_of_sealed D_v w' hw'_Dv h_all_in
     have hw'_deg_3 : G.deg w' = 3 := h_min.deg_eq w'
     omega
 
@@ -1554,15 +1550,7 @@ theorem minimal_ce_no_cut_vertex {V : Type u} [Fintype V]
       have hz_not_v0 : ¬ G.Adj z v0 := fun h => hz_ne (h_unique z h.symm hz_C)
       have h_all_in : ∀ a : V, G.Adj z a → a ∈ C := fun a ha =>
         h_sealed z hz_C a ha (fun heq => by subst heq; exact hz_not_v0 ha)
-      have e_iso : (G.induce C).neighborSet ⟨z, hz_C⟩ ≃ G.neighborSet z := {
-        toFun := fun a => ⟨a.1.1, a.2⟩
-        invFun := fun a => ⟨⟨a.1, h_all_in a.1 a.2⟩, a.2⟩
-        left_inv := fun _ => Subtype.ext (Subtype.ext rfl)
-        right_inv := fun _ => Subtype.ext rfl
-      }
-      have h_deg_eq : (G.induce C).deg ⟨z, hz_C⟩ = G.deg z := by
-        change ((G.induce C).neighborSet ⟨z, hz_C⟩).ncard = (G.neighborSet z).ncard
-        exact deg_eq_of_card_eq _ _ (Fintype.card_congr e_iso)
+      have h_deg_eq : (G.induce C).deg ⟨z, hz_C⟩ = G.deg z := induced_deg_of_sealed C z hz_C h_all_in
       rw [h_deg_eq]; exact h_min.deg_eq z
     have h_deg_w2 : (G.induce C).deg (⟨w, hw_C⟩ : C) = 2 := by
       have e_right :
@@ -1672,15 +1660,7 @@ theorem minimal_ce_no_cut_vertex {V : Type u} [Fintype V]
         (h_unique z h.symm hz_C).elim hz_n1 hz_n2
       have h_all_in : ∀ a : V, G.Adj z a → a ∈ C := fun a ha =>
         h_sealed z hz_C a ha (fun heq => by subst heq; exact hz_not_v0 ha)
-      have e_iso : (G.induce C).neighborSet ⟨z, hz_C⟩ ≃ G.neighborSet z := {
-        toFun := fun a => ⟨a.1.1, a.2⟩
-        invFun := fun a => ⟨⟨a.1, h_all_in a.1 a.2⟩, a.2⟩
-        left_inv := fun _ => Subtype.ext (Subtype.ext rfl)
-        right_inv := fun _ => Subtype.ext rfl
-      }
-      have h_deg_eq : (G.induce C).deg ⟨z, hz_C⟩ = G.deg z := by
-        change ((G.induce C).neighborSet ⟨z, hz_C⟩).ncard = (G.neighborSet z).ncard
-        exact deg_eq_of_card_eq _ _ (Fintype.card_congr e_iso)
+      have h_deg_eq : (G.induce C).deg ⟨z, hz_C⟩ = G.deg z := induced_deg_of_sealed C z hz_C h_all_in
       rw [h_deg_eq]; exact h_min.deg_eq z
 
     have h_sealed_gadget : ∀ v ∈ C, v ≠ n1 → v ≠ n2 → ∀ w, G.Adj v w → w ∈ C := by
@@ -1837,24 +1817,6 @@ lemma exists_smaller_side_of_two_cut
     2 * Fintype.card ↥((Sᶜ \ C) ∪ S) ≤ Fintype.card V + 2 := by
   have h_sum := two_cut_partition_card_sum S hS C hC
   omega
-
-/-- If a vertex `v ∈ U` has all its `G`-neighbors contained in `U`,
-    its degree in `G.induce U` is equal to its degree in `G`. -/
-lemma induced_deg_of_sealed
-    {V : Type*} {G : SimpleGraph V}
-    (U : Set V) (v : V) (hv : v ∈ U)
-    (h_sealed : ∀ w, G.Adj v w → w ∈ U) :
-    (G.induce U).deg ⟨v, hv⟩ = G.deg v := by
-  have e_iso : (G.induce U).neighborSet ⟨v, hv⟩ ≃ G.neighborSet v := {
-    toFun := fun ⟨⟨w, hwU⟩, hw_adj⟩ => ⟨w, hw_adj⟩
-    invFun := fun ⟨w, hw_adj⟩ => ⟨⟨w, h_sealed w hw_adj⟩, hw_adj⟩
-    left_inv := fun _ => Subtype.ext (Subtype.ext rfl)
-    right_inv := fun _ => Subtype.ext rfl
-  }
-  change ((G.induce U).neighborSet ⟨v, hv⟩).ncard = (G.neighborSet v).ncard
-  rw [← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq]
-  exact Nat.card_congr e_iso
-
 
 lemma two_cut_adjacent_port_degree_two
     {V : Type*} [Fintype V]

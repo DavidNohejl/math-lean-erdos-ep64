@@ -35,6 +35,40 @@ lemma induced_deg_of_sealed
   rw [← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq]
   exact Nat.card_congr e_iso
 
+/-- exactly one exit means induced degree 2 -/
+lemma induced_deg_of_one_exit
+    {V : Type*} [Fintype V] {G : SimpleGraph V}
+    (h_cubic : ∀ v, G.deg v = 3) (C : Set V) {x y : V}
+    (hx : x ∈ C) (hxy : G.Adj x y) (hy : y ∉ C)
+    (h_uniq : ∀ a, G.Adj x a → a ∉ C → a = y) :
+    (G.induce C).deg ⟨x, hx⟩ = 2 := by
+  classical
+  have e_right :
+      {a : G.neighborSet x // (a : V) ≠ y} ≃ (G.induce C).neighborSet ⟨x, hx⟩ := {
+    toFun := fun ⟨⟨a, ha_adj⟩, ha_ne⟩ =>
+      ⟨⟨a, by
+        by_contra ha_not_C
+        exact ha_ne (h_uniq a ha_adj ha_not_C)⟩, ha_adj⟩
+    invFun := fun ⟨⟨a, ha_C⟩, ha_adj⟩ =>
+      ⟨⟨a, ha_adj⟩, fun hc => hy (by
+        have h' : a = y := hc
+        rw [← h']; exact ha_C)⟩
+    left_inv := by intro _; ext; rfl
+    right_inv := by intro _; ext; rfl
+  }
+  have e_split := Equiv.sumCompl (fun a : G.neighborSet x => (a : V) = y)
+  have h_left : Fintype.card {a : G.neighborSet x // (a : V) = y} = 1 := by
+    apply Fintype.card_eq_one_iff.mpr
+    exact ⟨⟨⟨y, hxy⟩, rfl⟩, fun ⟨⟨a, _⟩, ha_eq⟩ => Subtype.ext (Subtype.ext ha_eq)⟩
+  have h3 : Fintype.card (G.neighborSet x) = 3 := by
+    rw [Fintype.card_eq_nat_card]; exact h_cubic x
+  have h_sum := Fintype.card_congr e_split
+  rw [Fintype.card_sum, h_left, Fintype.card_congr e_right, h3] at h_sum
+  change Nat.card ((G.induce C).neighborSet ⟨x, hx⟩) = 2
+  rw [Nat.card_eq_fintype_card]
+  omega
+
+
 
 -- =====================================================================
 -- MASTER GADGET AVOIDANCE AND IMPOSSIBILITY
@@ -1552,35 +1586,10 @@ theorem minimal_ce_no_cut_vertex {V : Type u} [Fintype V]
         h_sealed z hz_C a ha (fun heq => by subst heq; exact hz_not_v0 ha)
       have h_deg_eq : (G.induce C).deg ⟨z, hz_C⟩ = G.deg z := induced_deg_of_sealed C z hz_C h_all_in
       rw [h_deg_eq]; exact h_min.deg_eq z
-    have h_deg_w2 : (G.induce C).deg (⟨w, hw_C⟩ : C) = 2 := by
-      have e_right :
-          {a : G.neighborSet w // (a : V) ≠ v0} ≃ (G.induce C).neighborSet ⟨w, hw_C⟩ := {
-        toFun := fun ⟨⟨a, ha_adj⟩, ha_ne⟩ =>
-          ⟨⟨a, h_sealed w hw_C a ha_adj (fun hc => ha_ne hc)⟩, ha_adj⟩
-        invFun := fun ⟨⟨a, ha_C⟩, ha_adj⟩ =>
-          ⟨⟨a, ha_adj⟩, fun hc => hv0_notin (hc ▸ ha_C)⟩
-        left_inv := by intro _; ext; rfl
-        right_inv := by intro _; ext; rfl
-      }
-      have e_split :
-          {a : G.neighborSet w // (a : V) = v0} ⊕
-          {a : G.neighborSet w // (a : V) ≠ v0} ≃ G.neighborSet w :=
-        Equiv.sumCompl (fun (a : G.neighborSet w) => (a : V) = v0)
-      have h_left : Fintype.card {a : G.neighborSet w // (a : V) = v0} = 1 := by
-        apply Fintype.card_eq_one_iff.mpr
-        refine ⟨⟨⟨v0, hw_adj⟩, rfl⟩, ?_⟩
-        rintro ⟨⟨a, ha⟩, rfl⟩; rfl
-      have h_deg_w3 : G.deg w = 3 := h_min.deg_eq w
-      have h_card_Gw : Fintype.card ↑(G.neighborSet w) = 3 := by
-        rw [SimpleGraph.card_neighborSet_eq_degree]
-        have h3 : G.deg w = 3 := h_min.deg_eq w
-        rw [SimpleGraph.deg_eq_degree] at h3
-        exact h3
-      have h_sum := Fintype.card_congr e_split
-      rw [Fintype.card_sum, h_left, Fintype.card_congr e_right, h_card_Gw] at h_sum
-      rw [SimpleGraph.deg_eq_degree, ← SimpleGraph.card_neighborSet_eq_degree]
-      omega
-
+    have h_deg_w2 : (G.induce C).deg (⟨w, hw_C⟩ : C) = 2 := induced_deg_of_one_exit h_min.deg_eq C hw_C hw_adj hv0_notin
+      (fun a ha hna => by
+        by_contra hne
+        exact hna (h_sealed w hw_C a ha hne))
     exact pendant_component_impossible G h_min C h_proper v0 w hw_C hv0_notin hw_adj
       (fun a ha z hz hz_notin => by
         by_contra hne
@@ -1612,30 +1621,11 @@ theorem minimal_ce_no_cut_vertex {V : Type u} [Fintype V]
     have hn1_ne_n2 : n1 ≠ n2 := fun h => hn12_ne (by subst h; rfl)
 
     have h_deg2 : ∀ (x : V) (hx_C : x ∈ C), G.Adj x v0 →
-        (G.induce C).deg (⟨x, hx_C⟩ : C) = 2 := by
-      intro x hx_C hx_adj
-      have e_right :
-          {a : G.neighborSet x // (a : V) ≠ v0} ≃ (G.induce C).neighborSet ⟨x, hx_C⟩ := {
-        toFun := fun ⟨⟨a, ha_adj⟩, ha_ne⟩ =>
-          ⟨⟨a, h_sealed x hx_C a ha_adj ha_ne⟩, ha_adj⟩
-        invFun := fun ⟨⟨a, ha_C⟩, ha_adj⟩ =>
-          ⟨⟨a, ha_adj⟩, fun hc => hv0_notin (hc ▸ ha_C)⟩
-        left_inv := by intro _; ext; rfl
-        right_inv := by intro _; ext; rfl
-      }
-      have e_split :
-          {a : G.neighborSet x // (a : V) = v0} ⊕
-          {a : G.neighborSet x // (a : V) ≠ v0} ≃ G.neighborSet x :=
-        Equiv.sumCompl (fun (a : G.neighborSet x) => (a : V) = v0)
-      have h_left : Fintype.card {a : G.neighborSet x // (a : V) = v0} = 1 := by
-        apply Fintype.card_eq_one_iff.mpr
-        refine ⟨⟨⟨v0, hx_adj⟩, rfl⟩, ?_⟩
-        rintro ⟨⟨a, ha⟩, rfl⟩; rfl
-      have h_card_Gx := h_min.card_neighborSet_eq x
-      have h_sum := Fintype.card_congr e_split
-      rw [Fintype.card_sum, h_left, Fintype.card_congr e_right, h_card_Gx] at h_sum
-      rw [SimpleGraph.deg_eq_degree, ← SimpleGraph.card_neighborSet_eq_degree]
-      omega
+      (G.induce C).deg (⟨x, hx_C⟩ : C) = 2 := fun x hx_C hx_adj =>
+    induced_deg_of_one_exit h_min.deg_eq C hx_C hx_adj hv0_notin
+       (fun a ha hna => by
+         by_contra hne
+         exact hna (h_sealed x hx_C a ha hne))
 
     have h_unique : ∀ a : V, G.Adj v0 a → a ∈ C → a = n1 ∨ a = n2 := by
       intro a ha_adj ha_C
@@ -2115,51 +2105,12 @@ lemma cut_shift_gadget_both
 
   -- A vertex of C whose only S-neighbour is y has degree 2 in G[C].
   have h_port_deg : ∀ (x y : V) (hx_C : x ∈ C), y ∈ S → G.Adj x y →
-      (∀ y' ∈ S, G.Adj x y' → y' = y) →
-      (G.induce C).deg ⟨x, hx_C⟩ = 2 := by
-    intro x y hx_C hy_S hxy hy_uniq
-    have hy_not_C : y ∉ C := fun h => hC_sub h hy_S
-    have e_split :
-        {a : G.neighborSet x // (a : V) = y} ⊕
-        {a : G.neighborSet x // (a : V) ≠ y} ≃ G.neighborSet x :=
-      Equiv.sumCompl (fun (a : G.neighborSet x) => (a : V) = y)
-    have h_left : Fintype.card {a : G.neighborSet x // (a : V) = y} = 1 := by
-      apply Fintype.card_eq_one_iff.mpr
-      refine ⟨⟨⟨y, hxy⟩, rfl⟩, ?_⟩
-      rintro ⟨⟨a, ha⟩, ha_eq⟩
-      ext
-      exact ha_eq
-    have e_right : {a : G.neighborSet x // (a : V) ≠ y} ≃
-        (G.induce C).neighborSet ⟨x, hx_C⟩ := {
-      toFun := fun ⟨⟨a, ha_adj⟩, ha_ne⟩ =>
-        ⟨⟨a, by
-          by_cases ha_C : a ∈ C
-          · exact ha_C
-          · exact False.elim
-              (ha_ne (hy_uniq a (h_sealed_C x hx_C a ha_adj ha_C) ha_adj))⟩, ha_adj⟩
-      invFun := fun ⟨⟨a, ha_C⟩, ha_adj⟩ =>
-        ⟨⟨a, ha_adj⟩, fun hc => hy_not_C (by
-          have h' : a = y := hc
-          rw [← h']; exact ha_C)⟩
-      left_inv := by intro t; ext; rfl
-      right_inv := by intro t; ext; rfl
-    }
-    have h_card_G : Fintype.card ↑(G.neighborSet x) = 3 := by
-      have h3 : G.deg x = 3 := h_min.deg_eq x
-      change Nat.card ↑(G.neighborSet x) = 3 at h3
-      rwa [Nat.card_eq_fintype_card] at h3
-
-    have h_sum := Fintype.card_congr e_split
-    rw [Fintype.card_sum, h_left, Fintype.card_congr e_right, h_card_G] at h_sum
-    -- h_sum is now: 1 + Fintype.card ↑((SimpleGraph.induce C G).neighborSet ⟨x, hx_C⟩) = 3
-
-    have h_card_induce : Fintype.card ↑((SimpleGraph.induce C G).neighborSet ⟨x, hx_C⟩) = 2 := by
-      omega
-
-    -- (G.induce C).deg is definitionally Nat.card of the neighbor set
-    change Nat.card ↑((SimpleGraph.induce C G).neighborSet ⟨x, hx_C⟩) = 2
-    rw [Nat.card_eq_fintype_card]
-    exact h_card_induce
+    (∀ y' ∈ S, G.Adj x y' → y' = y) →
+    (G.induce C).deg ⟨x, hx_C⟩ = 2 := by
+      intro x y hx_C hy_S hxy hy_uniq
+      refine induced_deg_of_one_exit h_min.deg_eq C hx_C hxy (fun h => hC_sub h hy_S) ?_
+      intro a ha hna
+      exact hy_uniq a (h_sealed_C x hx_C a ha hna) ha
 
   have h_deg_w : (G.induce C).deg ⟨w, hw_C⟩ = 2 := by
     refine h_port_deg w p hw_C hp_S hpw_adj.symm ?_
@@ -2374,57 +2325,20 @@ lemma cut_shift_gadget [Nonempty V]
     rw [h_eq, h_min.deg_eq v]
 
   have h_deg_w' : (G.induce s').deg ⟨w, hw_s'⟩ = 2 := by
-    classical
     have h_p_not : p ∉ s' := by
       intro h
-      have hp_or : p ∈ C ∨ p ∈ ({q} : Set V) := h
-      rcases hp_or with hp_C | hp_q
+      rcases h with hp_C | hp_q
       · exact (hC_sub hp_C) hp_S
-      · rw [Set.mem_singleton_iff] at hp_q
-        exact hpq_ne hp_q
-    have e_split :
-        {a : G.neighborSet w // (a : V) = p} ⊕
-        {a : G.neighborSet w // (a : V) ≠ p} ≃ G.neighborSet w :=
-      Equiv.sumCompl (fun (a : G.neighborSet w) => (a : V) = p)
-    have h_left : Fintype.card {a : G.neighborSet w // (a : V) = p} = 1 := by
-      apply Fintype.card_eq_one_iff.mpr
-      refine ⟨⟨⟨p, hpw_adj.symm⟩, rfl⟩, ?_⟩
-      rintro ⟨⟨a, ha⟩, ha_eq⟩
-      ext
-      exact ha_eq
-    have e_right : {a : G.neighborSet w // (a : V) ≠ p} ≃ (G.induce s').neighborSet ⟨w, hw_s'⟩ := {
-      toFun := fun ⟨⟨a, ha_adj⟩, ha_ne⟩ =>
-        ⟨⟨a, by
-          by_cases ha_C : a ∈ C
-          · exact Set.mem_union_left {q} ha_C
-          · have ha_S := h_sealed_C w hw_C a ha_adj ha_C
-            have ha_pq : a = p ∨ a = q := by
-              have h := ha_S
-              rwa [hS_eq, Set.mem_insert_iff, Set.mem_singleton_iff] at h
-            rcases ha_pq with hap | haq
-            · exact False.elim (ha_ne hap)
-            · exact Set.mem_union_right C (haq ▸ Set.mem_singleton q)⟩, ha_adj⟩
-      invFun := fun ⟨⟨a, ha_s_mem'⟩, ha_adj⟩ =>
-        ⟨⟨a, ha_adj⟩, fun hc => h_p_not (hc ▸ ha_s_mem')⟩
-      left_inv := by intro x; ext; rfl
-      right_inv := by intro x; ext; rfl
-    }
-    have h_card_G : Fintype.card ↑(G.neighborSet w) = 3 := by
-      have h3 : G.deg w = 3 := h_min.deg_eq w
-      change Nat.card ↑(G.neighborSet w) = 3 at h3
-      rwa [Nat.card_eq_fintype_card] at h3
-
-    have h_sum := Fintype.card_congr e_split
-    rw [Fintype.card_sum, h_left, Fintype.card_congr e_right, h_card_G] at h_sum
-    -- h_sum is now: 1 + Fintype.card ↑(...) = 3
-
-    -- Extract "... = 2" directly from h_sum without rewriting types or invoking omega:
-    have h_card_induce : _ = 2 := Nat.add_left_cancel (n := 1) h_sum
-
-    -- Close the goal (substitute s' or C depending on your lemma's carrier set):
-    change Nat.card ↑((SimpleGraph.induce s' G).neighborSet ⟨w, hw_s'⟩) = 2
-    rw [Nat.card_eq_fintype_card]
-    exact h_card_induce
+      · exact hpq_ne (Set.mem_singleton_iff.mp hp_q)
+    refine induced_deg_of_one_exit h_min.deg_eq s' hw_s' hpw_adj.symm h_p_not ?_
+    intro a ha hna
+    -- a ∉ s' = C ∪ {q}, so a ∉ C and a ≠ q
+    have ha_C : a ∉ C := fun h => hna (Set.mem_union_left {q} h)
+    have ha_S := h_sealed_C w hw_C a ha ha_C
+    rw [hS_eq, Set.mem_insert_iff, Set.mem_singleton_iff] at ha_S
+    rcases ha_S with hap | haq
+    · exact hap
+    · exact absurd (Set.mem_union_right C (haq ▸ Set.mem_singleton q)) hna
 
   have h_deg_q : (SimpleGraph.induce s' G).deg ⟨q, hq_s'⟩ = 2 := by
     -- 1. Inclusion s' ⊆ s

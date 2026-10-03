@@ -1,14 +1,14 @@
 module
 
-import Mathlib.Data.Sym.Sym2
-import Mathlib.Data.Set.Basic
-import Mathlib.Data.Finset.Card
-import Mathlib.Tactic
-import Mathlib.Combinatorics.SimpleGraph.Basic
-import Mathlib.Combinatorics.SimpleGraph.Trails
-import Mathlib.Combinatorics.SimpleGraph.Finite
-import DavidNohejl.Erdos.Basic
-import DavidNohejl.Erdos.EP64.Basic
+public import Mathlib.Data.Sym.Sym2
+public import Mathlib.Data.Set.Basic
+public import Mathlib.Data.Finset.Card
+public import Mathlib.Tactic
+public import Mathlib.Combinatorics.SimpleGraph.Basic
+public import Mathlib.Combinatorics.SimpleGraph.Trails
+public import Mathlib.Combinatorics.SimpleGraph.Finite
+public import DavidNohejl.Erdos.Basic
+public import DavidNohejl.Erdos.EP64.Basic
 
 namespace DavidNohejl.Erdos.EP64
 
@@ -25,7 +25,7 @@ open scoped Classical
 /-- Lift a walk in a graph `H` on vertex type `S` into `G` on vertex type `V`
     via a mapping `val : S → V` that preserves the edges of `W`.
     We use 'def' because we are constructing Data (a Walk), not proving a Prop. -/
-def walk_lift_to_G {V S : Type*} {G : SimpleGraph V} (val : S → V)
+public def walk_lift_to_G {V S : Type*} {G : SimpleGraph V} (val : S → V)
     {H : SimpleGraph S} {u v : S} (W : H.Walk u v)
     (h_valid : ∀ d ∈ W.darts, G.Adj (val d.toProd.1) (val d.toProd.2)) :
     G.Walk (val u) (val v) :=
@@ -38,7 +38,7 @@ def walk_lift_to_G {V S : Type*} {G : SimpleGraph V} (val : S → V)
     .cons h_G_adj (walk_lift_to_G val W_tail (fun d hd => h_valid d (List.Mem.tail _ hd)))
 
 @[simp]
-lemma walk_lift_to_G_length {V S : Type*} {G : SimpleGraph V} (val : S → V)
+public lemma walk_lift_to_G_length {V S : Type*} {G : SimpleGraph V} (val : S → V)
     {H : SimpleGraph S} {u v : S} (W : H.Walk u v)
     (h_valid : ∀ d ∈ W.darts, G.Adj (val d.toProd.1) (val d.toProd.2)) :
     (walk_lift_to_G val W h_valid).length = W.length := by
@@ -47,7 +47,7 @@ lemma walk_lift_to_G_length {V S : Type*} {G : SimpleGraph V} (val : S → V)
   | cons _ _ ih => exact congrArg Nat.succ (ih _)
 
 @[simp]
-lemma walk_lift_to_G_support {V S : Type*} {G : SimpleGraph V} (val : S → V)
+public lemma walk_lift_to_G_support {V S : Type*} {G : SimpleGraph V} (val : S → V)
     {H : SimpleGraph S} {u v : S} (W : H.Walk u v)
     (h_valid : ∀ d ∈ W.darts, G.Adj (val d.toProd.1) (val d.toProd.2)) :
     (walk_lift_to_G val W h_valid).support = W.support.map val := by
@@ -56,7 +56,7 @@ lemma walk_lift_to_G_support {V S : Type*} {G : SimpleGraph V} (val : S → V)
   | cons _ _ ih => exact congrArg (List.cons _) (ih _)
 
 @[simp]
-lemma walk_lift_to_G_edges {V S : Type*} {G : SimpleGraph V} (val : S → V)
+public lemma walk_lift_to_G_edges {V S : Type*} {G : SimpleGraph V} (val : S → V)
     {H : SimpleGraph S} {u v : S} (W : H.Walk u v)
     (h_valid : ∀ d ∈ W.darts, G.Adj (val d.toProd.1) (val d.toProd.2)) :
     (walk_lift_to_G val W h_valid).edges = W.edges.map (Sym2.map val) := by
@@ -74,7 +74,7 @@ lemma walk_lift_to_G_support_tail {V S : Type*} {G : SimpleGraph V} (val : S →
   | cons _ _ => exact walk_lift_to_G_support val _ _
 
 /-- A lifted walk remains a cycle if `val` is injective on the cycle's support. -/
-lemma walk_lift_to_G_isCycle {V S : Type*} {G : SimpleGraph V} (val : S → V)
+public lemma walk_lift_to_G_isCycle {V S : Type*} {G : SimpleGraph V} (val : S → V)
     {H : SimpleGraph S} {u : S} (W : H.Walk u u)
     (hval_inj : ∀ x ∈ W.support, ∀ y ∈ W.support, val x = val y → x = y)
     (h_valid : ∀ d ∈ W.darts, G.Adj (val d.toProd.1) (val d.toProd.2))
@@ -149,7 +149,7 @@ lemma dart_fst_mem_support_native {V : Type*} {H : SimpleGraph V} {u v : V}
     | head => exact Walk.start_mem_support _
     | tail _ hd_tail => exact List.mem_cons_of_mem _ (ih hd_tail)
 
-lemma dart_snd_mem_support_native {V : Type*} {H : SimpleGraph V} {u v : V}
+public lemma dart_snd_mem_support_native {V : Type*} {H : SimpleGraph V} {u v : V}
     (p : H.Walk u v) (d : H.Dart) (hd : d ∈ p.darts) : d.toProd.2 ∈ p.support := by
   induction p with
   | nil => cases hd
@@ -164,7 +164,7 @@ lemma dart_snd_mem_support_native {V : Type*} {H : SimpleGraph V} {u v : V}
 -- =====================================================================
 
 /-- The physical data extracted from splitting a cycle. -/
-structure CycleSplit {V : Type*} {G : SimpleGraph V} {root : V}
+public structure CycleSplit {V : Type*} {G : SimpleGraph V} {root : V}
     (cycle : G.Walk root root) (u v : V) where
   w1 : G.Walk u v
   w2 : G.Walk u v
@@ -178,7 +178,7 @@ structure CycleSplit {V : Type*} {G : SimpleGraph V} {root : V}
 
 /-- A cycle can always be split into two internally disjoint paths
     between any two distinct vertices on the cycle. -/
-noncomputable def cycle_split {V : Type*} {G : SimpleGraph V} {root : V}
+public noncomputable def cycle_split {V : Type*} {G : SimpleGraph V} {root : V}
     (cycle : G.Walk root root) (h_cycle : cycle.IsCycle)
     (u v : V) (hu : u ∈ cycle.support) (hv : v ∈ cycle.support)
     (h_uv : u ≠ v) :
@@ -340,7 +340,7 @@ noncomputable def cycle_split {V : Type*} {G : SimpleGraph V} {root : V}
 /-- If a path from `u` to `v` uses the edge `{u, v}` directly, it must be *only*
     that edge — nodup support rules out the edge appearing anywhere but as the
     sole step, and rules out anything coming after it. -/
-lemma _root_.SimpleGraph.Walk.IsPath.length_eq_one_of_edge_endpoints
+public lemma _root_.SimpleGraph.Walk.IsPath.length_eq_one_of_edge_endpoints
     {V : Type*} {G : SimpleGraph V}
     {u v : V} {p : G.Walk u v} (hp : p.IsPath) (he : s(u, v) ∈ p.edges) :
     p.length = 1 := by

@@ -1,14 +1,15 @@
 module
 
-import DavidNohejl.Erdos.Basic
-import DavidNohejl.Erdos.EP64.Basic
-import DavidNohejl.Erdos.EP64.Gadget
-import DavidNohejl.Erdos.EP64.Walks
-import DavidNohejl.Erdos.EP64.ChordResolution
-import DavidNohejl.Erdos.EP64.InducedDegree
-import Mathlib.Tactic
-import Mathlib.Combinatorics.SimpleGraph.Finite
-import Mathlib.Data.Finset.Card
+public import DavidNohejl.Erdos.Basic
+public import DavidNohejl.Erdos.EP64.Basic
+public import DavidNohejl.Erdos.EP64.Gadget
+public import DavidNohejl.Erdos.EP64.Walks
+public import DavidNohejl.Erdos.EP64.ChordResolution
+public import DavidNohejl.Erdos.EP64.InducedDegree
+public import Mathlib.Tactic
+public import Mathlib.Combinatorics.SimpleGraph.Finite
+public import Mathlib.Data.Finset.Card
+
 namespace DavidNohejl.Erdos.EP64
 
 open DavidNohejl.Erdos.Basic
@@ -42,7 +43,7 @@ set_option linter.unusedSectionVars false in
     has degree 2 within `G.induce C` — i.e. `C` is a "pendant" component
     hanging off `v0` by exactly one edge — and `2 * |C| < |V|`, then this
     cannot happen in a minimal counterexample. -/
-theorem pendant_component_impossible
+public theorem pendant_component_impossible
     {V : Type u} [Fintype V]
     (G : SimpleGraph V)
     (h_min : IsCubicMinimalCounterExample G)

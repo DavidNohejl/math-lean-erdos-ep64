@@ -1,15 +1,15 @@
 module
 
-import DavidNohejl.Erdos.Basic
-import DavidNohejl.Erdos.EP64.Basic
-import DavidNohejl.Erdos.EP64.Gadget
-import DavidNohejl.Erdos.EP64.Walks
-import DavidNohejl.Erdos.EP64.ChordResolution
-import DavidNohejl.Erdos.EP64.InducedDegree
-import DavidNohejl.Erdos.EP64.PendantComponent
-import Mathlib.Tactic
-import Mathlib.Combinatorics.SimpleGraph.Finite
-import Mathlib.Data.Finset.Card
+public import DavidNohejl.Erdos.Basic
+public import DavidNohejl.Erdos.EP64.Basic
+public import DavidNohejl.Erdos.EP64.Gadget
+public import DavidNohejl.Erdos.EP64.Walks
+public import DavidNohejl.Erdos.EP64.ChordResolution
+public import DavidNohejl.Erdos.EP64.InducedDegree
+public import DavidNohejl.Erdos.EP64.PendantComponent
+public import Mathlib.Tactic
+public import Mathlib.Combinatorics.SimpleGraph.Finite
+public import Mathlib.Data.Finset.Card
 namespace DavidNohejl.Erdos.EP64
 
 open DavidNohejl.Erdos.Basic
@@ -893,7 +893,7 @@ lemma exists_internal_path_length_matching_ext1_ext1
       sorry -- cubic-saturation / induced path re-routing
 
 
-theorem two_attachment_gadget_impossible
+public theorem two_attachment_gadget_impossible
     (h_min : IsCubicMinimalCounterExample G)
     (E : TwoAttachmentGadget G)
     (h_int_nonempty : (E.s \ {E.p, E.q}).Nonempty) :

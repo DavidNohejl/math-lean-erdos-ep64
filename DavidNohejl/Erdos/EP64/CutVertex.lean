@@ -1,15 +1,15 @@
 module
-import DavidNohejl.Erdos.Basic
-import DavidNohejl.Erdos.EP64.Basic
-import DavidNohejl.Erdos.EP64.Gadget
-import DavidNohejl.Erdos.EP64.Walks
-import DavidNohejl.Erdos.EP64.ChordResolution
-import DavidNohejl.Erdos.EP64.InducedDegree
-import DavidNohejl.Erdos.EP64.PendantComponent
-import DavidNohejl.Erdos.EP64.GadgetImpossible
-import Mathlib.Tactic
-import Mathlib.Combinatorics.SimpleGraph.Finite
-import Mathlib.Data.Finset.Card
+public import DavidNohejl.Erdos.Basic
+public import DavidNohejl.Erdos.EP64.Basic
+public import DavidNohejl.Erdos.EP64.Gadget
+public import DavidNohejl.Erdos.EP64.Walks
+public import DavidNohejl.Erdos.EP64.ChordResolution
+public import DavidNohejl.Erdos.EP64.InducedDegree
+public import DavidNohejl.Erdos.EP64.PendantComponent
+public import DavidNohejl.Erdos.EP64.GadgetImpossible
+public import Mathlib.Tactic
+public import Mathlib.Combinatorics.SimpleGraph.Finite
+public import Mathlib.Data.Finset.Card
 namespace DavidNohejl.Erdos.EP64
 
 open DavidNohejl.Erdos.Basic
@@ -23,7 +23,8 @@ variable (G : SimpleGraph V)
 open scoped Classical
 
 /--A smart constructor for TwoAttachmentGadget -/
-def TwoAttachmentGadget.ofSealed
+@[expose]
+public def TwoAttachmentGadget.ofSealed
     {V : Type*} [Fintype V] {G : SimpleGraph V}
     (h_cubic : ∀ v, G.deg v = 3)
     (s : Set V) (p q : V) (hp : p ∈ s) (hq : q ∈ s) (hne : p ≠ q)
@@ -99,7 +100,7 @@ lemma exists_cut_vertex_attachment
 
 
 /-- A minimal counterexample to Erdős–Gyárfás has no cut vertices. -/
-theorem minimal_ce_no_cut_vertex {V : Type u} [Fintype V]
+public theorem minimal_ce_no_cut_vertex {V : Type u} [Fintype V]
     (G : SimpleGraph V)
     (h_min : IsCubicMinimalCounterExample G) :
     ∀ (v : V), (G.induce {v}ᶜ).Preconnected := by

@@ -1,8 +1,10 @@
-import DavidNohejl.Erdos.Basic
-import DavidNohejl.Erdos.EP64.Basic
-import DavidNohejl.Erdos.EP64.Gadget
-import DavidNohejl.Erdos.EP64.Walks
-import Mathlib.Tactic
+module
+
+public import DavidNohejl.Erdos.Basic
+public import DavidNohejl.Erdos.EP64.Basic
+public import DavidNohejl.Erdos.EP64.Gadget
+public import DavidNohejl.Erdos.EP64.Walks
+public import Mathlib.Tactic
 
 namespace DavidNohejl.Erdos.EP64
 
@@ -46,7 +48,7 @@ lemma cycle_split_w2_support_subset
     ∀ v ∈ (cycle_split C hC a b ha hb hab).w2.support, v ∈ C.support :=
   fun v hv => (cycle_split C hC a b ha hb hab).h_subset v (Or.inr hv)
 
-lemma cycle_split_at_edge_generic
+public lemma cycle_split_at_edge_generic
     {α : Type*} [DecidableEq α] [Fintype α] (H : SimpleGraph α)
     {a b : α} (hab : a ≠ b)
     (k : ℕ) (_hk : 1 ≤ k)
@@ -132,7 +134,7 @@ lemma cycle_split_at_edge_generic
 /-- Chord Resolution Lemma:
     If a dyadic cycle C contains e = s(u, v) and has a chord c = s(a, b),
     then G \ {e} contains an edge-avoiding cycle C₂ of strictly smaller length. -/
-theorem chord_resolution_with_ep64
+public theorem chord_resolution_with_ep64
     (u v : V) (hadj : G.Adj u v)
     {root : V} (C : G.Walk root root) (hC_cycle : C.IsCycle)
     (k : ℕ) (hC_len : C.length = 2 ^ k)
@@ -615,7 +617,7 @@ lemma chord_gives_shortcut
     omega
 
 -- The main induction, repeatedly applying the helper until no chord remains:
-theorem exists_chordless_path {s : Set V} {p q : V}
+public theorem exists_chordless_path {s : Set V} {p q : V}
     (w : G.Walk p q) (hpath : w.IsPath)
     (hsupp : ∀ x ∈ w.support, x ∈ s) :
     ∃ w' : G.Walk p q, w'.IsPath ∧ (∀ x ∈ w'.support, x ∈ s) ∧

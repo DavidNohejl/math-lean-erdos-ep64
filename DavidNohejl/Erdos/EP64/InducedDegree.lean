@@ -1,13 +1,13 @@
 module
 
-import DavidNohejl.Erdos.Basic
-import DavidNohejl.Erdos.EP64.Basic
-import DavidNohejl.Erdos.EP64.Gadget
-import DavidNohejl.Erdos.EP64.Walks
-import DavidNohejl.Erdos.EP64.ChordResolution
-import Mathlib.Tactic
-import Mathlib.Combinatorics.SimpleGraph.Finite
-import Mathlib.Data.Finset.Card
+public import DavidNohejl.Erdos.Basic
+public import DavidNohejl.Erdos.EP64.Basic
+public import DavidNohejl.Erdos.EP64.Gadget
+public import DavidNohejl.Erdos.EP64.Walks
+public import DavidNohejl.Erdos.EP64.ChordResolution
+public import Mathlib.Tactic
+public import Mathlib.Combinatorics.SimpleGraph.Finite
+public import Mathlib.Data.Finset.Card
 namespace DavidNohejl.Erdos.EP64
 
 open DavidNohejl.Erdos.Basic
@@ -22,7 +22,7 @@ open scoped Classical
 
 /-- If a vertex `v ∈ U` has all its `G`-neighbors contained in `U`,
     its degree in `G.induce U` is equal to its degree in `G`. -/
-lemma induced_deg_of_sealed
+public lemma induced_deg_of_sealed
     {V : Type*} {G : SimpleGraph V}
     (U : Set V) (v : V) (hv : v ∈ U)
     (h_sealed : ∀ w, G.Adj v w → w ∈ U) :
@@ -38,7 +38,7 @@ lemma induced_deg_of_sealed
   exact Nat.card_congr e_iso
 
 /-- exactly one exit means induced degree 2 -/
-lemma induced_deg_of_one_exit
+public lemma induced_deg_of_one_exit
     {V : Type*} [Fintype V] {G : SimpleGraph V}
     (h_cubic : ∀ v, G.deg v = 3) (C : Set V) {x y : V}
     (hx : x ∈ C) (hxy : G.Adj x y) (hy : y ∉ C)
@@ -73,7 +73,7 @@ lemma induced_deg_of_one_exit
 
 /-- If a vertex `a ∈ C` has degree 2 in `G.induce C`, then `C \ {a, b}` is nonempty
     for any vertex `b`. (Since `a` has 2 distinct neighbors in `C`, at most one can be `b`). -/
-lemma nonempty_interior_of_deg_two {V : Type*} {G : SimpleGraph V} [Fintype V]
+public lemma nonempty_interior_of_deg_two {V : Type*} {G : SimpleGraph V} [Fintype V]
     (C : Set V) {a b : V} (ha : a ∈ C)
     (h2 : (G.induce C).deg ⟨a, ha⟩ = 2) :
     (C \ {a, b}).Nonempty := by
@@ -100,7 +100,7 @@ lemma nonempty_interior_of_deg_two {V : Type*} {G : SimpleGraph V} [Fintype V]
 
 /-- Shows that an attachment port of a 2-cut has induced degree 2
     in $K \cup \{p, q\}$ when the two cut vertices are adjacent -/
-lemma two_cut_adjacent_port_degree_two
+public lemma two_cut_adjacent_port_degree_two
     {V : Type*} [Fintype V]
     {G : SimpleGraph V} [DecidableRel G.Adj]
     (h_cubic : ∀ v : V, G.deg v = 3)

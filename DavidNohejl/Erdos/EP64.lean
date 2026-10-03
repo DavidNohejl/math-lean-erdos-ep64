@@ -10,7 +10,11 @@ import Mathlib.Data.Nat.Basic
 
 import DavidNohejl.Erdos.Basic
 import DavidNohejl.Erdos.EP64.Basic
+import DavidNohejl.Erdos.EP64.Walks
+import DavidNohejl.Erdos.EP64.ThreeConnectivity
 import DavidNohejl.Erdos.EP64.Gadget
+import DavidNohejl.Erdos.EP64.ChordResolution
+import DavidNohejl.Erdos.EP64.InducedDegree
 
 namespace DavidNohejl.Erdos.EP64
 

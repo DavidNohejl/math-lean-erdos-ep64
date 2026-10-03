@@ -108,8 +108,7 @@ variable {V : Type u} [Fintype V]
 variable (G : SimpleGraph V)
 
 /-- Swap the roles of ports `p` and `q`. -/
-@[reducible]
-public def TwoAttachmentGadget.symm (E : TwoAttachmentGadget G) : TwoAttachmentGadget G where
+public abbrev TwoAttachmentGadget.symm (E : TwoAttachmentGadget G) : TwoAttachmentGadget G where
   s := E.s
   p := E.q
   q := E.p
@@ -218,11 +217,13 @@ public lemma TwoAttachmentGadget.exists_unique_ext_neighbor_q
 -- =====================================================================
 
 /-- Vertices outside gadget `s`. -/
+@[expose]
 public def TwoAttachmentGadget.RemainderPQ (E : TwoAttachmentGadget G) : Set V :=
   E.sᶜ
 
 /-- The double-suppression reduced graph G'_{PQ}: deletes entire set `s`
     and places a synthetic edge between `u_p` and `u_q`. -/
+@[expose]
 public def TwoAttachmentGadget.reducedGraphPQ {G : SimpleGraph V} (E : TwoAttachmentGadget G)
     (u_p u_q : V) (_hu_p : u_p ∉ E.s) (_hu_q : u_q ∉ E.s) (h_ne : u_p ≠ u_q) :
     SimpleGraph E.RemainderPQ where

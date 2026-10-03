@@ -28,15 +28,6 @@ open scoped Classical
 -- MASTER GADGET AVOIDANCE AND IMPOSSIBILITY
 -- =====================================================================
 
-
-
-def TwoAttachmentGadget.toSubgraph (E : TwoAttachmentGadget G) : G.Subgraph where
-  verts := E.s
-  Adj u v := G.Adj u v ∧ u ∈ E.s ∧ v ∈ E.s
-  adj_sub := fun h => h.1
-  edge_vert := fun h => h.2.1
-  symm := Std.Symm.mk (fun {_ _} h => ⟨h.1.symm, h.2.2, h.2.1⟩)
-
 -- =====================================================================
 -- 2-CUT GADGET CONSTRUCTION AND 3-CONNECTIVITY
 -- =====================================================================

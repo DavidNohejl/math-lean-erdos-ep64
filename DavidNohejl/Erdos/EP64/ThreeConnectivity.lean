@@ -1995,6 +1995,18 @@ lemma reachable_stays {W : Type*} (H : SimpleGraph W) (R : Set W)
   | nil => intro ha; exact ha
   | cons hadj _ ih => intro ha; exact ih (hR _ ha _ hadj)
 
+/-- If `K` is closed under adjacency away from `y`, and `H - y` is preconnected,
+    then `K` contains every vertex other than `y` as soon as it contains one. -/
+lemma mem_of_preconnected_compl_singleton {W : Type*} (H : SimpleGraph W) (y : W)
+    (h_pre : (H.induce ({y}ᶜ : Set W)).Preconnected)
+    (K : Set W) (h_closed : ∀ z ∈ K, ∀ v, v ≠ y → H.Adj z v → v ∈ K)
+    {u x : W} (hu : u ∈ K) (hu_ne : u ≠ y) (hx_ne : x ≠ y) : x ∈ K := by
+  have h_R : ∀ a ∈ {a : ↥({y}ᶜ : Set W) | (a : W) ∈ K}, ∀ b,
+      (H.induce ({y}ᶜ : Set W)).Adj a b →
+      b ∈ {a : ↥({y}ᶜ : Set W) | (a : W) ∈ K} :=
+    fun a ha b hab => h_closed a.1 ha b.1 b.2 hab
+  exact reachable_stays (H.induce ({y}ᶜ : Set W)) _ h_R
+    (h_pre ⟨u, hu_ne⟩ ⟨x, hx_ne⟩) hu
 
 /-- Component `C` of a 2-cut `{p, q}` where both `p` and `q` have exactly one neighbour in `C`.
     Shifting both ports inward gives a gadget on `C` itself with ports `w`, `w'`. -/
@@ -2823,7 +2835,7 @@ lemma exists_gadget_of_component
 
 theorem exists_gadget_of_cut [Nonempty V]
     (h_min : IsCubicMinimalCounterExample G)
-    (S : Set V) [Fintype S] [DecidablePred (· ∈ S)]
+    (S : Set V)
     (hS_card : S.ncard ≤ 2)
     (h_disc : ¬(G.induce Sᶜ).Preconnected) :
     ∃ E : TwoAttachmentGadget G, (E.s \ {E.p, E.q}).Nonempty := by
@@ -2906,15 +2918,9 @@ theorem exists_gadget_of_cut [Nonempty V]
 
   have hC_sub : ∀ ⦃x : V⦄, x ∈ C → x ∉ S := fun _ hx => hx.1
 
-  -- Canonical Fintype instance for cardinality bounds
-  let fintypeS_canonical : Fintype S :=
-    @Subtype.fintype V (fun x : V => x ∈ S)
-      (fun x => Classical.propDecidable (x ∈ S)) (inferInstance : Fintype V)
-  have hS_card_canonical : @Fintype.card S fintypeS_canonical = 2 := by
-    convert hS_card_eq
 
   -- USE HELPER 4: exists_smaller_side_of_two_cut chooses the gadget side
-  have h_small_choices := exists_smaller_side_of_two_cut S hS_card_canonical C hC_sub
+  have h_small_choices := exists_smaller_side_of_two_cut S hS_card_eq C hC_sub
 
   let D : Set V := Sᶜ \ C
   have hD_sub : ∀ ⦃x : V⦄, x ∈ D → x ∉ S := fun _ hx => hx.1
@@ -2993,28 +2999,14 @@ theorem exists_gadget_of_cut [Nonempty V]
 
     have hu_other_ne_y : u_other ≠ y := fun h => hu_other_D.1 (h ▸ hy_S)
 
-    have h_walk_in_D : ∀ (a b : ↥({y}ᶜ : Set V)),
-        (G.induce ({y}ᶜ : Set V)).Walk a b → a.1 ∈ D_comp → b.1 ∈ D_comp := by
-      intro a b p_walk
-      induction p_walk with
-      | nil => intro ha; exact ha
-      | @cons u v w hadj _ ih =>
-        intro ha
-        have hadj_G : G.Adj u.1 v.1 := hadj
-        have hv_ne : v.1 ≠ y := v.2
-        have hv_D : v.1 ∈ D_comp := h_closed_in_D u.1 ha v.1 hv_ne hadj_G
-        exact ih hv_D
-
-    have h_reach_in_D : ∀ (v : ↥({y}ᶜ : Set V)),
-        (G.induce ({y}ᶜ : Set V)).Reachable ⟨u_other, hu_other_ne_y⟩ v → v.1 ∈ D_comp := by
-      rintro ⟨v, hv_ne⟩ ⟨p_walk⟩
-      exact h_walk_in_D ⟨u_other, hu_other_ne_y⟩ ⟨v, hv_ne⟩ p_walk hu_other_D
 
     have hx_ne_y : (x : V) ≠ y := hxy
     have hx_not_D : x ∉ D_comp := fun hx_D => hx_D.1 hx_S
-    have h_preconn : (G.induce ({y}ᶜ : Set V)).Preconnected := h_no_cut_vertex y
-    have h_reach := h_preconn ⟨u_other, hu_other_ne_y⟩ ⟨x, hx_ne_y⟩
-    have hx_in_D : x ∈ D_comp := h_reach_in_D ⟨x, hx_ne_y⟩ h_reach
+
+    have hx_in_D : x ∈ D_comp :=
+      mem_of_preconnected_compl_singleton G y (h_no_cut_vertex y) D_comp
+        h_closed_in_D hu_other_D hu_other_ne_y hxy
+
     exact hx_not_D hx_in_D
 
   have port_has_neighbor_gen : ∀ (K : Set V) (hK_sub : ∀ ⦃x : V⦄, x ∈ K → x ∉ S)
@@ -3035,25 +3027,12 @@ theorem exists_gadget_of_cut [Nonempty V]
         all_goals first | contradiction | rfl
       subst hz_eq_x
       exact h_none z hz hadj_zv.symm
+
     have hu_in_ne_y : u_in ≠ y := fun h => hu_in_Sc (h ▸ hy_S)
-    have h_walk : ∀ (a b : ↥({y}ᶜ : Set V)),
-        (G.induce ({y}ᶜ : Set V)).Walk a b → a.1 ∈ K → b.1 ∈ K := by
-      intro a b p_walk
-      induction p_walk with
-      | nil => intro ha; exact ha
-      | @cons u v w hadj _ ih =>
-        intro ha
-        have hadj_G : G.Adj u.1 v.1 := hadj
-        have hv_ne : v.1 ≠ y := v.2
-        have hv_K : v.1 ∈ K := h_closed u.1 ha v.1 hv_ne hadj_G
-        exact ih hv_K
-    have hx_ne_y : x ≠ y := hxy
     have hx_not_K : x ∉ K := fun hx_K => (hK_sub hx_K) hx_S
-    have h_preconn : (G.induce ({y}ᶜ : Set V)).Preconnected := h_no_cut_vertex y
-    have h_reach := h_preconn ⟨u_in, hu_in_ne_y⟩ ⟨x, hx_ne_y⟩
-    obtain ⟨p_walk⟩ := h_reach
-    have hx_in_K : x ∈ K := h_walk ⟨u_in, hu_in_ne_y⟩ ⟨x, hx_ne_y⟩ p_walk hu_in
-    exact hx_not_K hx_in_K
+    exact hx_not_K
+      (mem_of_preconnected_compl_singleton G y (h_no_cut_vertex y) K h_closed
+        hu_in hu_in_ne_y hxy)
 
   rcases h_small_choices with h_size_C | h_size_D
   · exact exists_gadget_of_component h_min S p q hpq_ne hS_eq hp_S hq_S

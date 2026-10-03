@@ -1,3 +1,5 @@
+module
+
 import Mathlib.Data.Sym.Sym2
 import Mathlib.Data.Set.Basic
 import Mathlib.Data.Finset.Card

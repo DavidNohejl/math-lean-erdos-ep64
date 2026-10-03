@@ -1,6 +1,8 @@
-import DavidNohejl.Erdos.Basic
-import DavidNohejl.Erdos.EP64.Basic
-import Mathlib.Tactic
+module
+
+public import DavidNohejl.Erdos.Basic
+public import DavidNohejl.Erdos.EP64.Basic
+public import Mathlib.Tactic
 
 namespace DavidNohejl.Erdos.EP64
 
@@ -43,7 +45,7 @@ variable (G : SimpleGraph V)
     `p, q`, such that within the *induced* subgraph `G.induce s`, `p`
     and `q` have internal degree 2, every other vertex of `s` has internal
     degree 3, and no vertex of `s` other than `p, q` has any `G`-neighbor outside `s`. -/
-structure TwoAttachmentGadget where
+public structure TwoAttachmentGadget where
   s : Set V
   p : V
   q : V
@@ -59,7 +61,7 @@ structure TwoAttachmentGadget where
 
 /-- The gadget shape as a subgraph: exactly two attachments of internal degree 2,
     everything else inside the subgraph has internal degree 3. -/
-structure IsTwoAttachmentGadget (H : G.Subgraph) (p q : V) : Prop where
+public structure IsTwoAttachmentGadget (H : G.Subgraph) (p q : V) : Prop where
   hp_in      : p ∈ H.verts
   hq_in      : q ∈ H.verts
   h_ne       : p ≠ q
@@ -68,7 +70,7 @@ structure IsTwoAttachmentGadget (H : G.Subgraph) (p q : V) : Prop where
   h_deg_rest : ∀ v ∈ H.verts, v ≠ p → v ≠ q → (H.neighborSet v).ncard = 3
 
 /-- A physical sequence of two-attachment gadgets embedded along a cycle. -/
-structure EmbeddedGadgetChain (p q : V) where
+public structure EmbeddedGadgetChain (p q : V) where
   N : ℕ
   P : ℕ
   a : ℕ
@@ -106,7 +108,8 @@ variable {V : Type u} [Fintype V]
 variable (G : SimpleGraph V)
 
 /-- Swap the roles of ports `p` and `q`. -/
-def TwoAttachmentGadget.symm (E : TwoAttachmentGadget G) : TwoAttachmentGadget G where
+@[reducible]
+public def TwoAttachmentGadget.symm (E : TwoAttachmentGadget G) : TwoAttachmentGadget G where
   s := E.s
   p := E.q
   q := E.p
@@ -121,35 +124,37 @@ def TwoAttachmentGadget.symm (E : TwoAttachmentGadget G) : TwoAttachmentGadget G
   h_size := E.h_size
 
 @[simp]
-lemma TwoAttachmentGadget.symm_symm (E : TwoAttachmentGadget G) : E.symm.symm = E := by
+public lemma TwoAttachmentGadget.symm_symm (E : TwoAttachmentGadget G) : E.symm.symm = E := by
   cases E; rfl
 
 /-- The number of `G`-edges leaving the gadget at port `p`. -/
-noncomputable def TwoAttachmentGadget.extP (E : TwoAttachmentGadget G) : ℕ :=
+@[reducible]
+public noncomputable def TwoAttachmentGadget.extP (E : TwoAttachmentGadget G) : ℕ :=
   G.deg E.p - 2
 
 /-- The number of `G`-edges leaving the gadget at port `q`. -/
-noncomputable def TwoAttachmentGadget.extQ (E : TwoAttachmentGadget G) : ℕ :=
+@[reducible]
+ public noncomputable def TwoAttachmentGadget.extQ (E : TwoAttachmentGadget G) : ℕ :=
   G.deg E.q - 2
 
 @[simp]
-lemma TwoAttachmentGadget.extQ_eq_symm_extP (E : TwoAttachmentGadget G) :
-    E.extQ G = E.symm.extP G := rfl
+public lemma TwoAttachmentGadget.extQ_eq_symm_extP (E : TwoAttachmentGadget G) :
+    E.extQ G = E.symm.extP G := by rfl
 
-lemma TwoAttachmentGadget.extP_eq_one
+public lemma TwoAttachmentGadget.extP_eq_one
     (E : TwoAttachmentGadget G) (h_min : IsCubicMinimalCounterExample G) :
     E.extP G = 1 := by
   unfold TwoAttachmentGadget.extP
   have := h_min.deg_eq E.p
   omega
 
-lemma TwoAttachmentGadget.extQ_eq_one
+public lemma TwoAttachmentGadget.extQ_eq_one
     (E : TwoAttachmentGadget G) (h_min : IsCubicMinimalCounterExample G) :
     E.extQ G = 1 := by
   rw [E.extQ_eq_symm_extP]
   exact E.symm.extP_eq_one G h_min
 
-lemma extP_card (E : TwoAttachmentGadget G) :
+public lemma extP_card (E : TwoAttachmentGadget G) :
     Fintype.card {w : G.neighborSet E.p // w.val ∉ E.s} = E.extP G := by
   rw [TwoAttachmentGadget.extP, SimpleGraph.deg]
   let InNeighbors := (G.induce E.s).neighborSet ⟨E.p, E.hp_mem⟩
@@ -189,7 +194,7 @@ lemma extP_card (E : TwoAttachmentGadget G) :
   exact (Nat.add_sub_cancel_left 2 _).symm
 
 /-- When `extP = 1`, port `p` has a unique neighbor outside the gadget `s`. -/
-lemma TwoAttachmentGadget.exists_unique_ext_neighbor_p
+public lemma TwoAttachmentGadget.exists_unique_ext_neighbor_p
     (E : TwoAttachmentGadget G) (h_extP : E.extP G = 1) :
     ∃ (u_p : V), G.Adj E.p u_p ∧ u_p ∉ E.s ∧
       ∀ w, G.Adj E.p w → w ∉ E.s → w = u_p := by
@@ -202,7 +207,7 @@ lemma TwoAttachmentGadget.exists_unique_ext_neighbor_p
   exact congrArg (Subtype.val ∘ Subtype.val) hw_mem
 
 /-- When `extQ G = 1`, port `q` has exactly one neighbor outside gadget set `s`. -/
-lemma TwoAttachmentGadget.exists_unique_ext_neighbor_q
+public lemma TwoAttachmentGadget.exists_unique_ext_neighbor_q
     (E : TwoAttachmentGadget G) (h_extQ : E.extQ G = 1) :
     ∃ u_q, G.Adj E.q u_q ∧ u_q ∉ E.s ∧ ∀ (w : V), G.Adj E.q w → w ∉ E.s → w = u_q :=
   TwoAttachmentGadget.exists_unique_ext_neighbor_p G E.symm h_extQ
@@ -213,12 +218,12 @@ lemma TwoAttachmentGadget.exists_unique_ext_neighbor_q
 -- =====================================================================
 
 /-- Vertices outside gadget `s`. -/
-def TwoAttachmentGadget.RemainderPQ (E : TwoAttachmentGadget G) : Set V :=
+public def TwoAttachmentGadget.RemainderPQ (E : TwoAttachmentGadget G) : Set V :=
   E.sᶜ
 
 /-- The double-suppression reduced graph G'_{PQ}: deletes entire set `s`
     and places a synthetic edge between `u_p` and `u_q`. -/
-def TwoAttachmentGadget.reducedGraphPQ {G : SimpleGraph V} (E : TwoAttachmentGadget G)
+public def TwoAttachmentGadget.reducedGraphPQ {G : SimpleGraph V} (E : TwoAttachmentGadget G)
     (u_p u_q : V) (_hu_p : u_p ∉ E.s) (_hu_q : u_q ∉ E.s) (h_ne : u_p ≠ u_q) :
     SimpleGraph E.RemainderPQ where
   Adj u v :=
@@ -234,7 +239,7 @@ def TwoAttachmentGadget.reducedGraphPQ {G : SimpleGraph V} (E : TwoAttachmentGad
     · exact h_ne (h1.symm.trans h2)
     · exact h_ne (h2.symm.trans h1)⟩
 
-lemma TwoAttachmentGadget.mem_pq_of_adj_not_mem_s
+public lemma TwoAttachmentGadget.mem_pq_of_adj_not_mem_s
     (E : TwoAttachmentGadget G) {u v : V}
     (hu : u ∉ E.s) (hv : v ∈ E.s) (hadj : G.Adj u v) :
     v = E.p ∨ v = E.q := by
@@ -370,7 +375,7 @@ lemma TwoAttachmentGadget.reducedGraphPQ_deg_mid
   exact Fintype.card_congr e_iso
 
 /-- Minimum degree of the double-suppressed graph is at least 3. -/
-lemma TwoAttachmentGadget.reducedGraphPQ_min_deg
+public lemma TwoAttachmentGadget.reducedGraphPQ_min_deg
     (E : TwoAttachmentGadget G) (h_min : IsMinimalCounterExample G)
     {u_p u_q : V}
     (hu_p_adj : G.Adj E.p u_p) (hu_p_notin : u_p ∉ E.s)
@@ -392,7 +397,7 @@ lemma TwoAttachmentGadget.reducedGraphPQ_min_deg
   · rw [E.reducedGraphPQ_deg_mid G u_p u_q hu_p_notin hu_p_uniq hu_q_notin hu_q_uniq h_ne v h1 h2]
     exact h_min.1 (v : V)
 
-theorem TwoAttachmentGadget.remainderPQ_card_lt (E : TwoAttachmentGadget G) :
+public theorem TwoAttachmentGadget.remainderPQ_card_lt (E : TwoAttachmentGadget G) :
     Fintype.card E.RemainderPQ < Fintype.card V :=
   Fintype.card_subtype_lt (fun hp => hp E.hp_mem)
 
@@ -411,7 +416,7 @@ lemma TwoAttachmentGadget.walk_cons_isPath_of_not_mem
   · rw [SimpleGraph.Walk.support_cons, List.nodup_cons]
     exact ⟨hu, hp.support_nodup⟩
 
-lemma TwoAttachmentGadget.path_sandwich_ends
+public lemma TwoAttachmentGadget.path_sandwich_ends
     (E : TwoAttachmentGadget G)
     {u_p u_q : V}
     (hu_p_adj : G.Adj E.p u_p) (hu_q_adj : G.Adj E.q u_q)

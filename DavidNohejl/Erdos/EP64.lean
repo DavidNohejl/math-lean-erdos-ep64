@@ -1,3 +1,5 @@
+module
+
 import Mathlib.Data.Finset.Basic
 import Mathlib.Data.Finset.Sort
 import Mathlib.Combinatorics.SimpleGraph.Basic

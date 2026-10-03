@@ -1,9 +1,11 @@
-import DavidNohejl.Erdos.Basic
-import Mathlib.Combinatorics.SimpleGraph.Basic
-import Mathlib.Combinatorics.SimpleGraph.DegreeSum
-import Mathlib.Combinatorics.SimpleGraph.Trails
-import Mathlib.Combinatorics.SimpleGraph.Finite
-import Mathlib.Combinatorics.SimpleGraph.Connectivity.Subgraph
+module
+
+public import DavidNohejl.Erdos.Basic
+public import Mathlib.Combinatorics.SimpleGraph.Basic
+public import Mathlib.Combinatorics.SimpleGraph.DegreeSum
+public import Mathlib.Combinatorics.SimpleGraph.Trails
+public import Mathlib.Combinatorics.SimpleGraph.Finite
+public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Subgraph
 
 namespace DavidNohejl.Erdos.EP64.Basic
 
@@ -25,7 +27,7 @@ variable (G : SimpleGraph V)
     it has min degree ≥ 3, its cycle spectrum avoids every power of two,
     and no graph on a *strictly smaller* `Fintype` vertex type with min
     degree ≥ 3 also avoids every power of two. -/
-def IsMinimalCounterExample : Prop :=
+public abbrev IsMinimalCounterExample : Prop :=
   MinDegreeThree G ∧
   AvoidsDyadic (CycleLengths G) ∧
   ∀ (W : Type u) [Fintype W] (G' : SimpleGraph W),
@@ -33,7 +35,7 @@ def IsMinimalCounterExample : Prop :=
     MinDegreeThree G' →
     ¬ AvoidsDyadic (CycleLengths G')
 
-def IsCubicMinimalCounterExample (G : SimpleGraph V) : Prop :=
+public abbrev IsCubicMinimalCounterExample (G : SimpleGraph V) : Prop :=
   IsMinimalCounterExample G ∧ DegreeThree G
 
 namespace IsCubicMinimalCounterExample
@@ -41,23 +43,18 @@ namespace IsCubicMinimalCounterExample
 variable {G : SimpleGraph V}
 
 /-- Every vertex of a cubic minimal counterexample has degree exactly 3. -/
-theorem deg_eq (h : IsCubicMinimalCounterExample G) (v : V) : G.deg v = 3 :=
+public theorem deg_eq (h : IsCubicMinimalCounterExample G) (v : V) : G.deg v = 3 :=
   h.2 v
 
-/-- Same, via Mathlib's `degree` (needs a local `Fintype (G.neighborSet v)` instance). -/
-theorem degree_eq [DecidableRel G.Adj] (h : IsCubicMinimalCounterExample G) (v : V) :
-    G.degree v = 3 := by
-  rw [← SimpleGraph.deg_eq_degree]; exact h.deg_eq v
-
 /-- Card of the neighbor set, which is what the `Equiv.sumCompl` arguments need. -/
-theorem card_neighborSet_eq (h : IsCubicMinimalCounterExample G) (v : V)
+public theorem card_neighborSet_eq (h : IsCubicMinimalCounterExample G) (v : V)
     [Fintype (G.neighborSet v)] : Fintype.card (G.neighborSet v) = 3 := by
   rw [Fintype.card_eq_nat_card]; exact h.deg_eq v
 
 end IsCubicMinimalCounterExample
 
 /-- A prime cycle formed by gluing two internally disjoint paths between p and q. -/
-structure PrimeCycle {V : Type*} (G : SimpleGraph V) (p q : V) where
+public structure PrimeCycle {V : Type*} (G : SimpleGraph V) (p q : V) where
   w_min : G.Walk p q
   w_max : G.Walk p q
   hp_min : w_min.IsPath
@@ -91,6 +88,7 @@ def induceEmbedding (s : Set V) : (G.induce s) ↪g G where
     under the injective graph embedding `G.induce s ↪g G`. -/
 theorem cycle_lengths_induce_subset (s : Set V) :
     CycleLengths (G.induce s) ⊆ CycleLengths G := by
+
   rintro n ⟨v, w, hw, hlen⟩
   refine ⟨(induceEmbedding G s) v, (Walk.map (induceEmbedding G s).toHom w), ?_, ?_⟩
   · exact hw.map (induceEmbedding G s).injective
@@ -98,7 +96,7 @@ theorem cycle_lengths_induce_subset (s : Set V) :
 
 /-- In a cubic minimal counterexample, any proper induced subgraph has a vertex
     of degree at most 2. -/
-theorem minimal_ce_proper_induced_low_degree [Fintype V]
+public theorem minimal_ce_proper_induced_low_degree [Fintype V]
     (h_min : IsCubicMinimalCounterExample G) (s : Set V)
     (h_proper : s ≠ Set.univ) :
     ∃ v : s, (G.induce s).deg v ≤ 2 := by

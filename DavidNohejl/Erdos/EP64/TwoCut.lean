@@ -1,3 +1,5 @@
+module
+
 import DavidNohejl.Erdos.Basic
 import DavidNohejl.Erdos.EP64.Basic
 import DavidNohejl.Erdos.EP64.Gadget

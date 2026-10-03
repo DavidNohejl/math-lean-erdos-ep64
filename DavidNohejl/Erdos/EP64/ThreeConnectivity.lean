@@ -35,6 +35,45 @@ lemma induced_deg_of_sealed
   rw [← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq]
   exact Nat.card_congr e_iso
 
+/--A smart constructor for TwoAttachmentGadget -/
+def TwoAttachmentGadget.ofSealed
+    {V : Type*} [Fintype V] {G : SimpleGraph V}
+    (h_cubic : ∀ v, G.deg v = 3)
+    (s : Set V) (p q : V) (hp : p ∈ s) (hq : q ∈ s) (hne : p ≠ q)
+    (h_proper : s ≠ Set.univ)
+    (h_sealed : ∀ v ∈ s, v ≠ p → v ≠ q → ∀ w, G.Adj v w → w ∈ s)
+    (h_deg_p : (G.induce s).deg ⟨p, hp⟩ = 2)
+    (h_deg_q : (G.induce s).deg ⟨q, hq⟩ = 2)
+    (h_size : 2 * Nat.card ↥s ≤ Nat.card V + 2) :
+    TwoAttachmentGadget G where
+  s := s
+  p := p
+  q := q
+  hp_mem := hp
+  hq_mem := hq
+  h_ne := hne
+  h_proper := h_proper
+  h_deg_p := h_deg_p
+  h_deg_q := h_deg_q
+  h_deg_rest := fun ⟨v, hv⟩ hvp hvq =>
+    (induced_deg_of_sealed s v hv (h_sealed v hv hvp hvq)).trans (h_cubic v)
+  h_sealed := h_sealed
+  h_size := h_size
+
+section OfSealed
+variable {V : Type*} [Fintype V] {G : SimpleGraph V}
+  (h_cubic : ∀ v, G.deg v = 3) (s : Set V) (p q : V) (hp : p ∈ s) (hq : q ∈ s)
+  (hne : p ≠ q) (h_proper : s ≠ Set.univ)
+  (h_sealed : ∀ v ∈ s, v ≠ p → v ≠ q → ∀ w, G.Adj v w → w ∈ s)
+  (h_deg_p : (G.induce s).deg ⟨p, hp⟩ = 2) (h_deg_q : (G.induce s).deg ⟨q, hq⟩ = 2)
+  (h_size : 2 * Nat.card ↥s ≤ Nat.card V + 2)
+
+@[simp] lemma TwoAttachmentGadget.ofSealed_s :
+    (TwoAttachmentGadget.ofSealed h_cubic s p q hp hq hne h_proper
+      h_sealed h_deg_p h_deg_q h_size).s = s := rfl
+-- ofSealed_p, ofSealed_q likewise
+end OfSealed
+
 /-- exactly one exit means induced degree 2 -/
 lemma induced_deg_of_one_exit
     {V : Type*} [Fintype V] {G : SimpleGraph V}
@@ -1437,6 +1476,41 @@ theorem two_attachment_gadget_impossible
 -- 2-CUT GADGET CONSTRUCTION AND 3-CONNECTIVITY
 -- =====================================================================
 
+/-- Given a cut-vertex candidate `v₀` and a vertex `u ≠ v₀` whose component in `G - v₀`
+    does not reach some vertex `z`, extracts the component `C` and an attachment `w` to `v₀`. -/
+lemma exists_cut_vertex_attachment
+    {V : Type*} [Fintype V] {G : SimpleGraph V}
+    (h_min : IsCubicMinimalCounterExample G)
+    (v₀ u : V) (hu : u ≠ v₀) (z : V) (hz : z ≠ v₀)
+    (h_not_reach : ¬(G.induce ({v₀}ᶜ : Set V)).Reachable ⟨u, hu⟩ ⟨z, hz⟩) :
+    ∃ (C : Set V) (w : V) (hw : w ∈ C),
+      u ∈ C ∧
+      v₀ ∉ C ∧
+      (∀ k (hk : k ∈ C), ∃ (hk_ne : k ≠ v₀), (G.induce ({v₀}ᶜ : Set V)).Reachable ⟨u, hu⟩ ⟨k, hk_ne⟩) ∧
+      (∀ a ∈ C, ∀ b : V, G.Adj a b → b ≠ v₀ → b ∈ C) ∧
+      G.Adj w v₀ ∧
+      (G.induce C).deg ⟨w, hw⟩ ≤ 2 := by
+  classical
+  let C : Set V := {k | ∃ hk : k ≠ v₀, (G.induce ({v₀}ᶜ : Set V)).Reachable ⟨u, hu⟩ ⟨k, hk⟩}
+  have hu_in : u ∈ C := ⟨hu, SimpleGraph.Reachable.refl _⟩
+  have hz_not : z ∉ C := fun ⟨_, hr⟩ => h_not_reach hr
+  have h_proper : C ≠ Set.univ := fun h => hz_not (h ▸ Set.mem_univ z)
+  have h_sealed : ∀ a ∈ C, ∀ b : V, G.Adj a b → b ≠ v₀ → b ∈ C := by
+    intro a ⟨ha_ne, ha_r⟩ b hadj hb_ne
+    exact ⟨hb_ne, ha_r.trans (SimpleGraph.Adj.reachable hadj)⟩
+  have hv0_not : v₀ ∉ C := fun ⟨hne, _⟩ => hne rfl
+
+  obtain ⟨⟨w, hw_C⟩, hw_deg_le_2⟩ := minimal_ce_proper_induced_low_degree G h_min C h_proper
+  have hw_v_adj : G.Adj w v₀ := by
+    by_contra h_not_adj
+    have h_all_in : ∀ k : V, G.Adj w k → k ∈ C := fun k hadj =>
+      h_sealed w hw_C k hadj (fun hk => h_not_adj (hk ▸ hadj))
+    have h_deg_eq := induced_deg_of_sealed C w hw_C h_all_in
+    have := h_min.deg_eq w
+    omega
+
+  refine ⟨C, w, hw_C, hu_in, hv0_not, fun k hk => hk, h_sealed, hw_v_adj, hw_deg_le_2⟩
+
 /-- A minimal counterexample to Erdős–Gyárfás has no cut vertices. -/
 theorem minimal_ce_no_cut_vertex {V : Type u} [Fintype V]
     (G : SimpleGraph V)
@@ -1449,55 +1523,27 @@ theorem minimal_ce_no_cut_vertex {V : Type u} [Fintype V]
   push Not at h_preconn
   obtain ⟨⟨x, hx_ne⟩, ⟨y, hy_ne⟩, h_not_reach⟩ := h_preconn
 
-  -- Component of x in G - v0
-  let C_v : Set V :=
-    {w | ∃ (hw : w ≠ v0), (G.induce ({v0}ᶜ : Set V)).Reachable ⟨x, hx_ne⟩ ⟨w, hw⟩}
-  have hx_in_Cv : x ∈ C_v := ⟨hx_ne, SimpleGraph.Reachable.refl _⟩
-  have hy_not_Cv : y ∉ C_v := fun ⟨_, h_reach⟩ => h_not_reach h_reach
-  have h_proper_Cv : C_v ≠ Set.univ := fun h => hy_not_Cv (h ▸ Set.mem_univ y)
-  have h_sealed_Cv : ∀ w ∈ C_v, ∀ z : V, G.Adj w z → z ≠ v0 → z ∈ C_v := by
-    intro w ⟨hw_ne, hw_reach⟩ z hadj hz_ne
-    have hadj_sub : (G.induce ({v0}ᶜ : Set V)).Adj ⟨w, hw_ne⟩ ⟨z, hz_ne⟩ := hadj
-    exact ⟨hz_ne, hw_reach.trans hadj_sub.reachable⟩
-  have hv0_notin_Cv : v0 ∉ C_v := fun ⟨hne, _⟩ => hne rfl
+  -- Unpack component and boundary for x
+  -- 1. Extract component C_v and attachment w for vertex x (using target y)
+  obtain ⟨C_v, w, hw_Cv, hx_in_Cv, hv0_notin_Cv, h_reach_Cv, h_sealed_Cv, hw_v_adj, hw_deg_le_2⟩ :=
+    exists_cut_vertex_attachment h_min v0 x hx_ne y hy_ne h_not_reach
 
-  obtain ⟨⟨w, hw_Cv⟩, hw_deg_le_2⟩ :=
-    minimal_ce_proper_induced_low_degree G h_min C_v h_proper_Cv
+  -- 2. Extract component D_v and attachment w' for vertex y (using target x)
+  obtain ⟨D_v, w', hw'_Dv, hy_in_Dv, hv0_notin_Dv, h_reach_Dv, h_sealed_Dv, hw'_v_adj, hw'_deg_le_2⟩ :=
+    exists_cut_vertex_attachment h_min v0 y hy_ne x hx_ne (fun hr => h_not_reach hr.symm)
 
-  have hw_v_adj : G.Adj w v0 := by
-    by_contra h_not_adj
-    have h_all_in : ∀ z : V, G.Adj w z → z ∈ C_v := fun z hadj =>
-      h_sealed_Cv w hw_Cv z hadj (fun hz => by subst hz; exact h_not_adj hadj)
-
-    have h_deg_eq : (G.induce C_v).deg ⟨w, hw_Cv⟩ = G.deg w := induced_deg_of_sealed C_v w hw_Cv h_all_in
-    have := h_min.deg_eq w
-    omega
-
-  -- Component of y in G - v0
-  let D_v : Set V :=
-    {w | ∃ (hw : w ≠ v0), (G.induce ({v0}ᶜ : Set V)).Reachable ⟨y, hy_ne⟩ ⟨w, hw⟩}
-  have hy_in_Dv : y ∈ D_v := ⟨hy_ne, SimpleGraph.Reachable.refl _⟩
+  -- 3. Disjointness of C_v and D_v via path concatenation
   have h_disj : ∀ z, z ∈ C_v → z ∈ D_v → False := by
-    rintro z ⟨_, hzC⟩ ⟨_, hzD⟩
-    exact h_not_reach (hzC.trans hzD.symm)
+    rintro z hzC hzD
+    obtain ⟨hz_ne1, hrC⟩ := h_reach_Cv z hzC
+    obtain ⟨hz_ne2, hrD⟩ := h_reach_Dv z hzD
+    exact h_not_reach (hrC.trans hrD.symm)
+
+  -- 4. Cross-non-membership facts preserved for downstream code
+  have hy_not_Cv : y ∉ C_v := fun hy => h_disj y hy hy_in_Dv
   have hx_not_Dv : x ∉ D_v := fun hx => h_disj x hx_in_Cv hx
+  have h_proper_Cv : C_v ≠ Set.univ := fun h => hy_not_Cv (h ▸ Set.mem_univ y)
   have h_proper_Dv : D_v ≠ Set.univ := fun h => hx_not_Dv (h ▸ Set.mem_univ x)
-  have h_sealed_Dv : ∀ w ∈ D_v, ∀ z : V, G.Adj w z → z ≠ v0 → z ∈ D_v := by
-    intro w ⟨hw_ne, hw_reach⟩ z hadj hz_ne
-    have hadj_sub : (G.induce ({v0}ᶜ : Set V)).Adj ⟨w, hw_ne⟩ ⟨z, hz_ne⟩ := hadj
-    exact ⟨hz_ne, hw_reach.trans hadj_sub.reachable⟩
-  have hv0_notin_Dv : v0 ∉ D_v := fun ⟨hne, _⟩ => hne rfl
-
-  obtain ⟨⟨w', hw'_Dv⟩, hw'_deg_le_2⟩ :=
-    minimal_ce_proper_induced_low_degree G h_min D_v h_proper_Dv
-
-  have hw'_v_adj : G.Adj w' v0 := by
-    by_contra h_not_adj
-    have h_all_in : ∀ z : V, G.Adj w' z → z ∈ D_v := fun z hadj =>
-      h_sealed_Dv w' hw'_Dv z hadj (fun hz => by subst hz; exact h_not_adj hadj)
-    have h_deg_eq : (G.induce D_v).deg ⟨w', hw'_Dv⟩ = G.deg w' := induced_deg_of_sealed D_v w' hw'_Dv h_all_in
-    have hw'_deg_3 : G.deg w' = 3 := h_min.deg_eq w'
-    omega
 
   have e_sum :
       Fintype.card {a : G.neighborSet v0 // (a : V) ∈ C_v} +
@@ -1669,15 +1715,6 @@ theorem minimal_ce_no_cut_vertex {V : Type u} [Fintype V]
       rw [h_card_3, hn2] at h_le
       omega
 
-    have h_deg_rest : ∀ z : C, (z : V) ≠ n1 → (z : V) ≠ n2 → (G.induce C).deg z = 3 := by
-      intro ⟨z, hz_C⟩ hz_n1 hz_n2
-      have hz_not_v0 : ¬ G.Adj z v0 := fun h =>
-        (h_unique z h.symm hz_C).elim hz_n1 hz_n2
-      have h_all_in : ∀ a : V, G.Adj z a → a ∈ C := fun a ha =>
-        h_sealed z hz_C a ha (fun heq => by subst heq; exact hz_not_v0 ha)
-      have h_deg_eq : (G.induce C).deg ⟨z, hz_C⟩ = G.deg z := induced_deg_of_sealed C z hz_C h_all_in
-      rw [h_deg_eq]; exact h_min.deg_eq z
-
     have h_sealed_gadget : ∀ v ∈ C, v ≠ n1 → v ≠ n2 → ∀ w, G.Adj v w → w ∈ C := by
       intro v hv_C hv_n1 hv_n2 w hw_adj
       apply h_sealed v hv_C w hw_adj
@@ -1688,16 +1725,9 @@ theorem minimal_ce_no_cut_vertex {V : Type u} [Fintype V]
     have h_interior : (C \ {n1, n2}).Nonempty :=
         nonempty_interior_of_deg_two C hn1_C h_deg
 
-    let E : TwoAttachmentGadget G :=
-      { s := C, p := n1, q := n2
-        hp_mem := hn1_C, hq_mem := hn2_C, h_ne := hn1_ne_n2, h_proper := h_proper
-        h_deg_p := h_deg2 n1 hn1_C hn1_adj.symm
-        h_deg_q := h_deg2 n2 hn2_C hn2_adj.symm
-        h_deg_rest := fun v hv_n1 hv_n2 => h_deg_rest v hv_n1 hv_n2
-        h_sealed := h_sealed_gadget
-        h_size := h_size
-          }
-    exact two_attachment_gadget_impossible G h_min E h_interior
+    exact two_attachment_gadget_impossible G h_min
+      (TwoAttachmentGadget.ofSealed h_min.deg_eq C n1 n2 hn1_C hn2_C hn1_ne_n2 h_proper
+      h_sealed_gadget (h_deg2 n1 hn1_C hn1_adj.symm) (h_deg2 n2 hn2_C hn2_adj.symm) h_size) h_interior
 
   have small_component_impossible :
     ∀ (K : Set V), K ≠ Set.univ → v0 ∉ K →
@@ -2072,21 +2102,6 @@ lemma cut_shift_gadget_both
     · have hvq : G.Adj v q := hzq ▸ hz_adj
       exact hv_ne_w' (hq_nbr v hv_C hvq)
 
-  have h_deg_rest' : ∀ v : C, (v : V) ≠ w → (v : V) ≠ w' →
-      (G.induce C).deg v = 3 := by
-    intro ⟨v, hv_C⟩ hv_ne_w hv_ne_w'
-    have h_all : ∀ z, G.Adj v z → z ∈ C := h_sealed' v hv_C hv_ne_w hv_ne_w'
-    have h_eq : (G.induce C).deg ⟨v, hv_C⟩ = G.deg v := by
-      change ((G.induce C).neighborSet ⟨v, hv_C⟩).ncard = (G.neighborSet v).ncard
-      rw [← Nat.card_coe_set_eq, ← Nat.card_coe_set_eq]
-      refine Nat.card_congr {
-        toFun := fun a => ⟨a.1.1, a.2⟩
-        invFun := fun a => ⟨⟨a.1, h_all a.1 a.2⟩, a.2⟩
-        left_inv := fun _ => Subtype.ext (Subtype.ext rfl)
-        right_inv := fun _ => Subtype.ext rfl
-      }
-    rw [h_eq, h_min.deg_eq v]
-
   -- A vertex of C whose only S-neighbour is y has degree 2 in G[C].
   have h_port_deg : ∀ (x y : V) (hx_C : x ∈ C), y ∈ S → G.Adj x y →
     (∀ y' ∈ S, G.Adj x y' → y' = y) →
@@ -2127,31 +2142,11 @@ lemma cut_shift_gadget_both
     rw [hs_eq]
     exact Set.mem_union_left S hx
 
-  let gadget' : TwoAttachmentGadget G := {
-    s := C
-    p := w
-    q := w'
-    hp_mem := hw_C
-    hq_mem := hw'_C
-    h_ne := hw_ne
-    h_proper := h_proper'
-    h_deg_p := by convert h_deg_w
-    h_deg_q := by convert h_deg_w'
-    h_deg_rest := by
-      intro v hv_w hv_q
-      convert h_deg_rest' v hv_w hv_q
-    h_sealed := h_sealed'
-    h_size := by
-      have hC_sub_s : C ⊆ s := by
-        rw [hs_eq]
-        exact Set.subset_union_left
-      have h_card_le : Nat.card ↥C ≤ Nat.card ↥s :=
-        Nat.card_le_card_of_injective
-          (Set.inclusion hC_sub_s)
-          (Set.inclusion_injective hC_sub_s)
-      exact (Nat.mul_le_mul_left 2 h_card_le).trans h_size
-  }
-  refine ⟨gadget', ?_⟩
+  have h_size' : 2 * Nat.card ↥C ≤ Nat.card V + 2 :=
+  (Nat.mul_le_mul_left 2 (Nat.card_le_card_of_injective _ (Set.inclusion_injective
+    (hs_eq ▸ Set.subset_union_left : C ⊆ s)))).trans h_size
+  refine ⟨TwoAttachmentGadget.ofSealed h_min.deg_eq C w w' hw_C hw'_C hw_ne h_proper'
+    h_sealed' h_deg_w h_deg_w' h_size', ?_⟩
 
   -- Interior nonempty: w has two distinct neighbours in C, at most one is w'.
   obtain ⟨v, hv_C, hv_notin⟩ := nonempty_interior_of_deg_two C hw_C h_deg_w
@@ -2263,26 +2258,6 @@ lemma cut_shift_gadget [Nonempty V]
         exact hv_ne_w this
       · exact Set.mem_union_right C (hzq ▸ Set.mem_singleton q)
 
-  have h_deg_rest' : ∀ v : s', (v : V) ≠ w → (v : V) ≠ q → (G.induce s').deg v = 3 := by
-    intro ⟨v, hv_s'⟩ hv_ne_w hv_ne_q
-    have hv_C : v ∈ C := by
-      have hv_or : v ∈ C ∨ v ∈ ({q} : Set V) := hv_s'
-      rcases hv_or with hv_C | hv_q
-      · exact hv_C
-      · rw [Set.mem_singleton_iff] at hv_q
-        exact False.elim (hv_ne_q hv_q)
-    have h_all : ∀ z, G.Adj v z → z ∈ s' := h_sealed' v hv_s' hv_ne_w hv_ne_q
-    have h_eq : (G.induce s').deg ⟨v, hv_s'⟩ = G.deg v := by
-      change Nat.card ↑((G.induce s').neighborSet ⟨v, hv_s'⟩) = Nat.card ↑(G.neighborSet v)
-      rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
-      apply Fintype.card_congr
-      exact {
-        toFun := fun a => ⟨a.1.1, a.2⟩
-        invFun := fun a => ⟨⟨a.1, h_all a.1 a.2⟩, a.2⟩
-        left_inv := fun _ => Subtype.ext (Subtype.ext rfl)
-        right_inv := fun _ => Subtype.ext rfl
-      }
-    rw [h_eq, h_min.deg_eq v]
 
   have h_deg_w' : (G.induce s').deg ⟨w, hw_s'⟩ = 2 := by
     have h_p_not : p ∉ s' := by
@@ -2349,48 +2324,20 @@ lemma cut_shift_gadget [Nonempty V]
       subst hq_eq
       exact Set.mem_union_right C hq_S
 
-  have h_card_le : Fintype.card ↥s' ≤ Fintype.card ↥s := by
-    classical
-    rw [← Set.toFinset_card, ← Set.toFinset_card]
-    refine Finset.card_le_card ?_
+  have hs'_sub_s : s' ⊆ s := by
     intro x hx
-    rw [Set.mem_toFinset] at hx ⊢
-    exact h_sub hx
+    rw [hs_eq]
+    rcases hx with hxC | hxq
+    · exact Or.inl hxC
+    · have : x = q := Set.mem_singleton_iff.mp hxq
+      subst this; exact Or.inr hq_S
 
-  let gadget' : TwoAttachmentGadget G := {
-    s := s'
-    p := w
-    q := q
-    hp_mem := hw_s'
-    hq_mem := hq_s'
-    h_ne := hw_ne_q
-    h_proper := h_proper'
-    h_deg_p := by convert h_deg_w'
-    h_deg_q := by convert h_deg_q
-    h_deg_rest := by
-      intro v hv_w hv_q
-      convert h_deg_rest' v hv_w hv_q
-    h_sealed := h_sealed'
-    h_size := by
-      have hs'_sub_s : s' ⊆ s := by
-        intro x hx
-        rw [hs_eq]
-        rcases hx with hxC | hxq
-        · exact Or.inl hxC
-        · have : x = q := Set.mem_singleton_iff.mp hxq
-          subst this; exact Or.inr hq_S
+  have h_size' : 2 * Nat.card ↥s' ≤ Nat.card V + 2 :=
+    (Nat.mul_le_mul_left 2
+      (Nat.card_le_card_of_injective _ (Set.inclusion_injective hs'_sub_s))).trans h_size
 
-      have h_card_le : Nat.card ↥s' ≤ Nat.card ↥s :=
-        Nat.card_le_card_of_injective
-          (Set.inclusion hs'_sub_s)
-          (Set.inclusion_injective hs'_sub_s)
-
-      have h_le2 : 2 * Nat.card ↥s' ≤ 2 * Nat.card ↥s :=
-        Nat.mul_le_mul_left 2 h_card_le
-
-      exact h_le2.trans h_size
-  }
-  refine ⟨gadget', ?_⟩
+  refine ⟨TwoAttachmentGadget.ofSealed h_min.deg_eq s' w q hw_s' hq_s' hw_ne_q h_proper'
+    h_sealed' h_deg_w' h_deg_q h_size', ?_⟩
 
   -- Interior nonemptiness: q has 2 neighbors in C; at least one is not w
   have h_card_2 : ((G.induce s).neighborFinset ⟨q, hq_mem⟩).card = 2 := by

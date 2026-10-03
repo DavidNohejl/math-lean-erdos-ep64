@@ -69,6 +69,31 @@ lemma induced_deg_of_one_exit
   omega
 
 
+/-- If a vertex `a ∈ C` has degree 2 in `G.induce C`, then `C \ {a, b}` is nonempty
+    for any vertex `b`. (Since `a` has 2 distinct neighbors in `C`, at most one can be `b`). -/
+lemma nonempty_interior_of_deg_two {V : Type*} {G : SimpleGraph V} [Fintype V]
+    (C : Set V) {a b : V} (ha : a ∈ C)
+    (h2 : (G.induce C).deg ⟨a, ha⟩ = 2) :
+    (C \ {a, b}).Nonempty := by
+  let center : C := ⟨a, ha⟩
+  have h_card : ((G.induce C).neighborSet center).ncard = 2 := h2
+
+  obtain ⟨u, hu_adj, w, hw_adj, huw_ne⟩ :
+      ∃ u ∈ (G.induce C).neighborSet center, ∃ w ∈ (G.induce C).neighborSet center, u ≠ w := by
+    have h_ge : 2 ≤ ((G.induce C).neighborSet center).ncard := by rw [h_card]
+    exact Set.one_lt_ncard_iff_nontrivial.mp h_ge
+  have hu_ne_center : u ≠ center := (SimpleGraph.ne_of_adj (G.induce C) hu_adj).symm
+  have hw_ne_center : w ≠ center := (SimpleGraph.ne_of_adj (G.induce C) hw_adj).symm
+  have hu_ne_a : (u : V) ≠ a := fun h => hu_ne_center (Subtype.ext h)
+  have hw_ne_a : (w : V) ≠ a := fun h => hw_ne_center (Subtype.ext h)
+  have huw_val_ne : (u : V) ≠ (w : V) := fun h => huw_ne (Subtype.ext h)
+  by_cases hu_eq_b : (u : V) = b
+  · refine ⟨w.1, w.2, ?_⟩
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or]
+    exact ⟨hw_ne_a, fun h => huw_val_ne (hu_eq_b.trans h.symm)⟩
+  · refine ⟨u.1, u.2, ?_⟩
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or]
+    exact ⟨hu_ne_a, hu_eq_b⟩
 
 -- =====================================================================
 -- MASTER GADGET AVOIDANCE AND IMPOSSIBILITY
@@ -1659,27 +1684,9 @@ theorem minimal_ce_no_cut_vertex {V : Type u} [Fintype V]
       intro hw_v0
       exact (h_unique v (hw_v0 ▸ hw_adj).symm hv_C).elim hv_n1 hv_n2
 
-    have h_interior : (C \ {n1, n2}).Nonempty := by
-      let center : C := ⟨n1, hn1_C⟩
-      have h_deg : (G.induce C).deg center = 2 := h_deg2 n1 hn1_C hn1_adj.symm
-      have h_card2 : ((G.induce C).neighborSet center).ncard = 2 := h_deg
-      obtain ⟨u, hu_adj, w, hw_adj, huw_ne⟩ :
-          ∃ u ∈ (G.induce C).neighborSet center, ∃ w ∈ (G.induce C).neighborSet center, u ≠ w := by
-        have h_ge : 2 ≤ ((G.induce C).neighborSet center).ncard := by rw [h_card2]
-        exact Set.one_lt_ncard_iff_nontrivial.mp h_ge
-      have hu_ne_center : u ≠ center := (SimpleGraph.ne_of_adj (G.induce C) hu_adj).symm
-      have hw_ne_center : w ≠ center := (SimpleGraph.ne_of_adj (G.induce C) hw_adj).symm
-      have hu_ne_n1 : (u : V) ≠ n1 := fun h => hu_ne_center (Subtype.ext h)
-      have hw_ne_n1 : (w : V) ≠ n1 := fun h => hw_ne_center (Subtype.ext h)
-      have huw_val_ne : (u : V) ≠ (w : V) := fun h => huw_ne (Subtype.ext h)
-      by_cases hu_eq_n2 : (u : V) = n2
-      · refine ⟨w.1, w.2, ?_⟩
-        simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or]
-        exact ⟨hw_ne_n1, fun h => huw_val_ne (hu_eq_n2.trans h.symm)⟩
-      · refine ⟨u.1, u.2, ?_⟩
-        simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or]
-        exact ⟨hu_ne_n1, hu_eq_n2⟩
-
+    have h_deg : (G.induce C).deg ⟨n1, hn1_C⟩ = 2 := h_deg2 n1 hn1_C hn1_adj.symm
+    have h_interior : (C \ {n1, n2}).Nonempty :=
+        nonempty_interior_of_deg_two C hn1_C h_deg
 
     let E : TwoAttachmentGadget G :=
       { s := C, p := n1, q := n2
@@ -2170,48 +2177,15 @@ lemma cut_shift_gadget_both
   refine ⟨gadget', ?_⟩
 
   -- Interior nonempty: w has two distinct neighbours in C, at most one is w'.
-  have h_card_2 : ((G.induce C).neighborFinset ⟨w, hw_C⟩).card = 2 := by
-    rw [SimpleGraph.card_neighborFinset_eq_degree]
-    have h := h_deg_w
-    change Nat.card ↑((SimpleGraph.induce C G).neighborSet ⟨w, hw_C⟩) = 2 at h
-    rw [Nat.card_eq_fintype_card, SimpleGraph.card_neighborSet_eq_degree] at h
-    exact h
-  obtain ⟨⟨v1, hv1_C⟩, ⟨v2, hv2_C⟩, hv1_mem, hv2_mem, hv12_ne⟩ :=
-    Finset.one_lt_card_iff.mp
-      (by omega : 1 < ((G.induce C).neighborFinset ⟨w, hw_C⟩).card)
-  have hv1_adj : G.Adj w v1 := by
-    have h_adj :
-        (G.induce C).Adj ⟨w, hw_C⟩ ⟨v1, hv1_C⟩ :=
-      (SimpleGraph.mem_neighborFinset _ _ _).mp hv1_mem
-    simpa [SimpleGraph.induce_adj] using h_adj
+  obtain ⟨v, hv_C, hv_notin⟩ := nonempty_interior_of_deg_two C hw_C h_deg_w
+  simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hv_notin
+  obtain ⟨hv_ne_w, hv_ne_w'⟩ := hv_notin
 
-  have hv2_adj : G.Adj w v2 := by
-    have h_adj :
-        (G.induce C).Adj ⟨w, hw_C⟩ ⟨v2, hv2_C⟩ :=
-      (SimpleGraph.mem_neighborFinset _ _ _).mp hv2_mem
-    simpa [SimpleGraph.induce_adj] using h_adj
-  have hv12_val_ne : v1 ≠ v2 := fun h => hv12_ne (Subtype.ext h)
-  have hv1_ne_w : v1 ≠ w := hv1_adj.ne.symm
-  have hv2_ne_w : v2 ≠ w := hv2_adj.ne.symm
-
-  by_cases hv1_eq : v1 = w'
-  · refine ⟨v2, ?_⟩
-    have hv2_ne_w' : v2 ≠ w' := fun h => hv12_val_ne (hv1_eq.trans h.symm)
-    refine ⟨hv2_C, fun h => ?_⟩
-    have h_or : v2 = w ∨ v2 = w' := by
-      have h' := h
-      rwa [Set.mem_insert_iff, Set.mem_singleton_iff] at h'
-    rcases h_or with h2w | h2w'
-    · exact hv2_ne_w h2w
-    · exact hv2_ne_w' h2w'
-  · refine ⟨v1, ?_⟩
-    refine ⟨hv1_C, fun h => ?_⟩
-    have h_or : v1 = w ∨ v1 = w' := by
-      have h' := h
-      rwa [Set.mem_insert_iff, Set.mem_singleton_iff] at h'
-    rcases h_or with h1w | h1w'
-    · exact hv1_ne_w h1w
-    · exact hv1_eq h1w'
+  -- You now have your witness `v` with:
+  -- hv_C     : v ∈ C
+  -- hv_ne_w  : v ≠ w
+  -- hv_ne_w' : v ≠ w'
+  refine ⟨v, hv_C, ?_⟩
 
 
 /-- Given a component C and a 2-cut {p, q} where p has exactly 1 neighbor w in C

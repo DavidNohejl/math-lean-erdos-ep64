@@ -1699,52 +1699,29 @@ theorem minimal_ce_no_cut_vertex {V : Type u} [Fintype V]
           }
     exact two_attachment_gadget_impossible G h_min E h_interior
 
-  have h_size_C_of_not_D : ¬ (2 * Fintype.card D_v < Fintype.card V) → 2 * Fintype.card C_v ≤ Fintype.card V := by
-    intro h_not
-    have : Fintype.card V ≤ 2 * Fintype.card D_v := by omega
-    have h_sum := h_disj_cards
-    omega
-
-  have h_size_D_of_not_C : ¬ (2 * Fintype.card C_v < Fintype.card V) → 2 * Fintype.card D_v ≤ Fintype.card V := by
-    intro h_not
-    have : Fintype.card V ≤ 2 * Fintype.card C_v := by omega
-    have h_sum := h_disj_cards
-    omega
-
+  have small_component_impossible :
+    ∀ (K : Set V), K ≠ Set.univ → v0 ∉ K →
+      (∀ w ∈ K, ∀ z : V, G.Adj w z → z ≠ v0 → z ∈ K) →
+      ∀ (w : V) (hw_K : w ∈ K), G.Adj w v0 →
+      Nat.card {a : G.neighborSet v0 // (a : V) ∈ K} ≤ 2 →
+      2 * Nat.card K < Nat.card V → False := by
+    intro K h_proper hv0_notin h_sealed w hw_K hw_adj hn_le h_small
+    classical
+    have hn_pos : 0 < Nat.card {a : G.neighborSet v0 // (a : V) ∈ K} := by
+      rw [Nat.card_pos_iff]
+      exact ⟨⟨⟨⟨w, hw_adj.symm⟩, hw_K⟩⟩, inferInstance⟩
+    by_cases hn1 : Nat.card {a : G.neighborSet v0 // (a : V) ∈ K} = 1
+    · exact build_pendant K h_proper hv0_notin h_sealed w hw_K hw_adj hn1 h_small
+    · have hn2 : Nat.card {a : G.neighborSet v0 // (a : V) ∈ K} = 2 := by omega
+      have hn2' : Fintype.card {a : G.neighborSet v0 // (a : V) ∈ K} = 2 := by
+        rw [Fintype.card_eq_nat_card]; exact hn2
+      exact build_gadget_two K h_proper hv0_notin h_sealed hn2' (by omega)
+  simp only [Fintype.card_eq_nat_card] at hn_sum hn_C_ge1 hn_D_ge1 h_smaller_exists
   rcases h_smaller_exists with h_small_C | h_small_D
-  · by_cases hn_C1 : Fintype.card {a : G.neighborSet v0 // (a : V) ∈ C_v} = 1
-    · exact build_pendant C_v h_proper_Cv hv0_notin_Cv h_sealed_Cv w hw_Cv hw_v_adj
-        (by rw [Nat.card_eq_fintype_card]; exact hn_C1)
-        (by rwa [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card])
-    · have hn_D1 : Fintype.card {a : G.neighborSet v0 // (a : V) ∈ D_v} = 1 := by omega
-      by_cases h_small_D' : 2 * Fintype.card ↑D_v < Fintype.card V
-      · exact build_pendant D_v h_proper_Dv hv0_notin_Dv h_sealed_Dv w' hw'_Dv hw'_v_adj
-          (by rw [Nat.card_eq_fintype_card]; exact hn_D1)
-          (by rwa [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card])
-      · have hn_C2 : Fintype.card {a : G.neighborSet v0 // (a : V) ∈ C_v} = 2 := by omega
-        exact build_gadget_two C_v h_proper_Cv hv0_notin_Cv h_sealed_Cv
-          (by convert hn_C2)
-          (by
-            have h := h_size_C_of_not_D h_small_D'
-            repeat rw [Nat.card_eq_fintype_card]
-            omega)
-
-  · by_cases hn_D1 : Fintype.card {a : G.neighborSet v0 // (a : V) ∈ D_v} = 1
-    · exact build_pendant D_v h_proper_Dv hv0_notin_Dv h_sealed_Dv w' hw'_Dv hw'_v_adj
-        (by rw [Nat.card_eq_fintype_card]; exact hn_D1)
-        (by rwa [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card])
-    · have hn_C1 : Fintype.card {a : G.neighborSet v0 // (a : V) ∈ C_v} = 1 := by omega
-      by_cases h_small_C' : 2 * Fintype.card ↑C_v < Fintype.card V
-      · exact build_pendant C_v h_proper_Cv hv0_notin_Cv h_sealed_Cv w hw_Cv hw_v_adj
-          (by rw [Nat.card_eq_fintype_card]; exact hn_C1)
-          (by rwa [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card])
-      · have hn_D2 : Fintype.card {a : G.neighborSet v0 // (a : V) ∈ D_v} = 2 := by omega
-        exact build_gadget_two D_v h_proper_Dv hv0_notin_Dv h_sealed_Dv
-          (by convert hn_D2)
-          (by
-            have h := h_size_D_of_not_C h_small_C'
-            repeat rw [Nat.card_eq_fintype_card]
-            omega)
+  · exact small_component_impossible C_v h_proper_Cv hv0_notin_Cv h_sealed_Cv
+      w hw_Cv hw_v_adj (by omega) h_small_C
+  · exact small_component_impossible D_v h_proper_Dv hv0_notin_Dv h_sealed_Dv
+      w' hw'_Dv hw'_v_adj (by omega) h_small_D
 
 
 lemma two_cut_partition_card_sum

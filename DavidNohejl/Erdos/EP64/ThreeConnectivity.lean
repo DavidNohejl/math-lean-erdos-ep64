@@ -610,43 +610,33 @@ lemma TwoAttachmentGadget.port_q_external_chord_in_wext_edges
     (hw_ext_len_ge2 : 2 ≤ w_ext.length)
     (a : V) (hadj : G.Adj E.q a) (ha_notin_s : a ∉ E.s) :
     s(E.q, a) ∈ w_ext.edges := by
-  have hQ1 : E.extQ G = 1 := TwoAttachmentGadget.extQ_eq_one G E h_min
-  obtain ⟨u_q, hu_q_adj, hu_q_notin, hu_q_uniq⟩ := E.exists_unique_ext_neighbor_q G hQ1
-  have ha_eq_uq : a = u_q := hu_q_uniq a hadj ha_notin_s
+  -- the reversed walk, typed as a walk for the swapped gadget
+  let w_rev : G.Walk E.symm.p E.symm.q := w_ext.reverse
 
-  let w_rev := w_ext.reverse
-  have hw_rev_path : w_rev.IsPath := hw_ext_path.reverse
-  have hw_rev_len : 2 ≤ w_rev.length := by
+  have h_path : w_rev.IsPath := hw_ext_path.reverse
+
+  have h_supp : ∀ x ∈ w_rev.support, x ∉ E.symm.s \ {E.symm.p, E.symm.q} := by
+    intro x hx hx'
+    have hx_ext : x ∈ w_ext.support := by
+      have : x ∈ w_ext.reverse.support := hx
+      rwa [SimpleGraph.Walk.support_reverse, List.mem_reverse] at this
+    refine hw_ext_supp x hx_ext ⟨hx'.1, ?_⟩
+    intro hpq
+    apply hx'.2
+    rcases hpq with h | h
+    · exact Or.inr h
+    · exact Or.inl h
+
+  have h_len : 2 ≤ w_rev.length := by
+    change 2 ≤ w_ext.reverse.length
     rw [SimpleGraph.Walk.length_reverse]
     exact hw_ext_len_ge2
 
-  obtain ⟨v, h_first_edge, hv_in_rev_supp, hadj_qv⟩ :=
-    walk_first_step_direct w_rev (by omega)
+  have h := TwoAttachmentGadget.port_external_chord_in_wext_edges G E.symm h_min
+    w_rev h_path h_supp h_len a hadj ha_notin_s
 
-  have hv_in_supp : v ∈ w_ext.support := by
-    change v ∈ w_ext.reverse.support at hv_in_rev_supp
-    rwa [SimpleGraph.Walk.support_reverse, List.mem_reverse] at hv_in_rev_supp
-
-  have hv_ne_p : v ≠ E.p := by
-    intro heq
-    have he_qp : s(E.q, E.p) ∈ w_rev.edges := by
-      rwa [heq] at h_first_edge
-    have h1 : w_rev.length = 1 :=
-      SimpleGraph.Walk.IsPath.length_eq_one_of_edge_endpoints hw_rev_path he_qp
-    omega
-
-  have hv_notin_s : v ∉ E.s := by
-    intro hv_s
-    have hv_diff := hw_ext_supp v hv_in_supp
-    refine hv_diff ⟨hv_s, ?_⟩
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or]
-    exact ⟨hv_ne_p, hadj_qv.ne.symm⟩
-
-  have hv_eq_uq : v = u_q := hu_q_uniq v hadj_qv hv_notin_s
-  rw [ha_eq_uq, ← hv_eq_uq]
-  change s(E.q, v) ∈ w_ext.reverse.edges at h_first_edge
-  rw [SimpleGraph.Walk.edges_reverse, List.mem_reverse] at h_first_edge
-  exact h_first_edge
+  have h' : s(E.q, a) ∈ w_ext.reverse.edges := h
+  rwa [SimpleGraph.Walk.edges_reverse, List.mem_reverse] at h'
 
 lemma TwoAttachmentGadget.port_incident_chord_in_wext_edges
     (E : TwoAttachmentGadget G)

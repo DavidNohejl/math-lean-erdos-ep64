@@ -104,13 +104,12 @@ public lemma two_cut_adjacent_port_degree_two
     {V : Type*} [Fintype V]
     {G : SimpleGraph V} [DecidableRel G.Adj]
     (h_cubic : ∀ v : V, G.deg v = 3)
-    (S : Set V) (p q : V) (hpq_ne : p ≠ q) (hS_eq : S = {p, q})
+    (S : Set V) (p q : V) (hS_eq : S = {p, q})
     (K : Set V) (hK_sub : ∀ ⦃x : V⦄, x ∈ K → x ∉ S)
-    (port_degree_ne_three : ∀ (x y : V) (hx_S : x ∈ S) (hy_S : y ∈ S), x ≠ y →
-      ∀ (hx : x ∈ K ∪ S), (G.induce (K ∪ S)).deg ⟨x, hx⟩ ≠ 3)
-    (port_has_neighbor : ∀ (x y : V) (hx_S : x ∈ S) (hy_S : y ∈ S), x ≠ y →
-      ∃ w ∈ K, G.Adj x w)
-    (x y : V) (hx_S : x ∈ S) (hy_S : y ∈ S) (hxy : x ≠ y)
+    (port_degree_ne_three : ∀ x ∈ S, ∀ (hx : x ∈ K ∪ S),
+      (G.induce (K ∪ S)).deg ⟨x, hx⟩ ≠ 3)
+    (port_has_neighbor : ∀ x ∈ S, ∃ w ∈ K, G.Adj x w)
+    (x y : V) (hx_S : x ∈ S) (hy_S : y ∈ S)
     (hadj_xy : G.Adj x y)
     (hx_mem_union : x ∈ K ∪ ({p, q} : Set V)) :
     (G.induce (K ∪ ({p, q} : Set V))).deg ⟨x, hx_mem_union⟩ = 2 := by
@@ -130,8 +129,8 @@ public lemma two_cut_adjacent_port_degree_two
         ext
         exact huv
       rw [h_cubic x] at h_le; exact h_le
-    have h_ne_3 := port_degree_ne_three x y hx_S hy_S hxy hx_mem
-    obtain ⟨w, hw_K, hxw_adj⟩ := port_has_neighbor x y hx_S hy_S hxy
+    have h_ne_3 := port_degree_ne_three x hx_S hx_mem
+    obtain ⟨w, hw_K, hxw_adj⟩ := port_has_neighbor x hx_S
     have hw_s : w ∈ s := Set.mem_union_left S hw_K
     have hadj_xw : (G.induce s).Adj ⟨x, hx_mem⟩ ⟨w, hw_s⟩ := hxw_adj
     have hadj_xy_s : (G.induce s).Adj ⟨x, hx_mem⟩ ⟨y, hy_mem⟩ := hadj_xy

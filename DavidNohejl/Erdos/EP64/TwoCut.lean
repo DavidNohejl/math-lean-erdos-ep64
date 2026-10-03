@@ -196,7 +196,7 @@ lemma cut_shift_gadget_both
     {G : SimpleGraph V} [DecidableRel G.Adj]
     (h_min : IsCubicMinimalCounterExample G)
     (S : Set V)
-    (p q : V) (hp_S : p ∈ S) (hq_S : q ∈ S) (hpq_ne : p ≠ q)
+    (p q : V) (hp_S : p ∈ S) (hq_S : q ∈ S)
     (hS_eq : S = {p, q}) (hnadj_pq : ¬ G.Adj p q)
     (C : Set V)
     (hC_sub : ∀ ⦃x : V⦄, x ∈ C → x ∉ S)
@@ -642,10 +642,9 @@ lemma exists_gadget_of_component
     (u_in : V) (hu_in : u_in ∈ K)
     (u_out : V) (hu_out_Sc : u_out ∈ Sᶜ) (hu_out_not_K : u_out ∉ K)
     (h_size_K : 2 * Nat.card ↥(K ∪ S) ≤ Nat.card V + 2)
-    (port_degree_ne_three : ∀ (x y : V) (hx_S : x ∈ S) (hy_S : y ∈ S), x ≠ y →
-      ∀ (hx : x ∈ K ∪ S), (G.induce (K ∪ S)).deg ⟨x, hx⟩ ≠ 3)
-    (port_has_neighbor : ∀ (x y : V) (hx_S : x ∈ S) (hy_S : y ∈ S), x ≠ y →
-      ∃ w ∈ K, G.Adj x w) :
+    (port_degree_ne_three : ∀ x ∈ S, ∀ (hx : x ∈ K ∪ S),
+      (G.induce (K ∪ S)).deg ⟨x, hx⟩ ≠ 3)
+    (port_has_neighbor : ∀ x ∈ S, ∃ w ∈ K, G.Adj x w) :
     ∃ E : TwoAttachmentGadget G, (E.s \ {E.p, E.q}).Nonempty := by
   let s : Set V := K ∪ S
   have hp_mem : p ∈ s := Set.mem_union_right K hp_S
@@ -678,13 +677,20 @@ lemma exists_gadget_of_component
 
   by_cases hadj_pq : G.Adj p q
   · -- Subcase 1: p adjacent to q -> both degrees = 2
-    have hp_deg2 := two_cut_adjacent_port_degree_two h_min.deg_eq S p q hpq_ne hS_eq
-      K hK_sub port_degree_ne_three port_has_neighbor
-      p q hp_S hq_S hpq_ne hadj_pq (Or.inr (by simp))
+    have h_pdn : ∀ (x y : V) (hx_S : x ∈ S) (hy_S : y ∈ S), x ≠ y →
+        ∀ (hx : x ∈ K ∪ S), (G.induce (K ∪ S)).deg ⟨x, hx⟩ ≠ 3 :=
+      fun x _ hx_S _ _ hx => port_degree_ne_three x hx_S hx
+    have h_phn : ∀ (x y : V) (hx_S : x ∈ S) (hy_S : y ∈ S), x ≠ y →
+        ∃ w ∈ K, G.Adj x w :=
+      fun x _ hx_S _ _ => port_has_neighbor x hx_S
 
-    have hq_deg2 := two_cut_adjacent_port_degree_two h_min.deg_eq S p q hpq_ne hS_eq
+    have hp_deg2 := two_cut_adjacent_port_degree_two h_min.deg_eq S p q hS_eq
       K hK_sub port_degree_ne_three port_has_neighbor
-      q p hq_S hp_S hpq_ne.symm hadj_pq.symm (Or.inr (by simp))
+      p q hp_S hq_S hadj_pq (Or.inr (by simp))
+
+    have hq_deg2 := two_cut_adjacent_port_degree_two h_min.deg_eq S p q hS_eq
+      K hK_sub port_degree_ne_three port_has_neighbor
+      q p hq_S hp_S hadj_pq.symm (Or.inr (by simp))
 
     have h_size' : 2 * Nat.card ↥(K ∪ ({p, q} : Set V)) ≤ Nat.card V + 2 := by
       rw [← hS_eq]
@@ -706,14 +712,14 @@ lemma exists_gadget_of_component
 
   · -- Subcase 2: ¬G.Adj p q
     have h_deg_p_pos : 0 < (G.induce s).deg ⟨p, hp_mem⟩ := by
-      obtain ⟨w, hw_K, hpw_adj⟩ := port_has_neighbor p q hp_S hq_S hpq_ne
+      obtain ⟨w, hw_K, hpw_adj⟩ := port_has_neighbor p hp_S
       have hw_s : w ∈ s := Set.mem_union_left S hw_K
       change 0 < ((G.induce s).neighborSet ⟨p, hp_mem⟩).ncard
       rw [Set.ncard_pos]
       exact ⟨⟨w, hw_s⟩, hpw_adj⟩
 
     have h_deg_q_pos : 0 < (G.induce s).deg ⟨q, hq_mem⟩ := by
-      obtain ⟨w, hw_K, hqw_adj⟩ := port_has_neighbor q p hq_S hp_S hpq_ne.symm
+      obtain ⟨w, hw_K, hqw_adj⟩ := port_has_neighbor q hq_S
       have hw_s : w ∈ s := Set.mem_union_left S hw_K
       change 0 < ((G.induce s).neighborSet ⟨q, hq_mem⟩).ncard
       rw [Set.ncard_pos]
@@ -745,8 +751,8 @@ lemma exists_gadget_of_component
             rfl)
       rw [h_min.deg_eq q] at h_le; exact h_le
 
-    have h_deg_p_ne3 := port_degree_ne_three p q hp_S hq_S hpq_ne hp_mem
-    have h_deg_q_ne3 := port_degree_ne_three q p hq_S hp_S hpq_ne.symm hq_mem
+    have h_deg_p_ne3 := port_degree_ne_three p hp_S
+    have h_deg_q_ne3 := port_degree_ne_three q hq_S
 
     have hs_eq : s = K ∪ ({p, q} : Set V) := by
       change K ∪ S = K ∪ {p, q}
@@ -785,6 +791,8 @@ lemma exists_gadget_of_component
         exact (hK_sub hu_in) hq_S
 
     · push Not at h_both_two
+      have h_deg_p_ne3 := port_degree_ne_three p hp_S hp_mem
+      have h_deg_q_ne3 := port_degree_ne_three q hq_S hq_mem
       have h_ne3_p : (SimpleGraph.induce s G).deg ⟨p, hp_mem⟩ ≠ 3 := h_deg_p_ne3
       have h_ne3_q : (SimpleGraph.induce s G).deg ⟨q, hq_mem⟩ ≠ 3 := h_deg_q_ne3
 
@@ -806,7 +814,7 @@ lemma exists_gadget_of_component
           have : Nonempty V := ⟨p⟩
           have h_size_s : 2 * Nat.card ↑s ≤ Nat.card V + 2 := by
             convert h_size_K using 2
-          exact cut_shift_gadget_both h_min S p q hp_S hq_S hpq_ne hS_eq hadj_pq
+          exact cut_shift_gadget_both h_min S p q hp_S hq_S hS_eq hadj_pq
             K hK_sub h_sealed_K s rfl hp_mem hq_mem hp1 hq1 h_size_s
 
         · -- Deg p = 1, Deg q = 2: cut-shift on p
@@ -960,13 +968,12 @@ public theorem exists_gadget_of_cut [Nonempty V]
 
   -- General port reachability lemmas (unchanged from monolith)
   have port_degree_ne_three_gen :
-      ∀ (K : Set V),
-        (∀ ⦃x : V⦄, x ∈ K → x ∉ S) →
-        (∀ w ∈ K, ∀ z : V, G.Adj w z → z ∉ K → z ∈ S) →
-        ∀ (u_other : V), u_other ∈ Sᶜ → u_other ∉ K →
-        ∀ (x y : V), x ∈ S → y ∈ S → x ≠ y →
-        ∀ (hx : x ∈ K ∪ S), (G.induce (K ∪ S)).deg ⟨x, hx⟩ ≠ 3 := by
-    intro K hK_sub h_sealed u_other hu_other_Sc hu_other_not_K x y hx_S hy_S hxy hx h_deg3
+    ∀ (K : Set V),
+      (∀ ⦃x : V⦄, x ∈ K → x ∉ S) →
+      (∀ w ∈ K, ∀ z : V, G.Adj w z → z ∉ K → z ∈ S) →
+      ∀ (u_other : V), u_other ∈ Sᶜ → u_other ∉ K →
+      ∀ x ∈ S, ∀ (hx : x ∈ K ∪ S), (G.induce (K ∪ S)).deg ⟨x, hx⟩ ≠ 3 := by
+    intro K hK_sub h_sealed u_other hu_other_Sc hu_other_not_K x hx_S hx h_deg3
     let sK : Set V := K ∪ S
     let emb : (G.induce sK).neighborSet ⟨x, hx⟩ ↪ G.neighborSet x :=
       ⟨fun w => ⟨w.1.1, w.2⟩, by
@@ -998,7 +1005,12 @@ public theorem exists_gadget_of_cut [Nonempty V]
       rcases hw_s with (hw_K | hw_S)
       · exact hw.2 hw_K
       · exact hw.1 hw_S
-
+    obtain ⟨y, hy_S, hxy⟩ : ∃ y ∈ S, x ≠ y := by
+      have hx' := hx_S
+      rw [hS_eq, Set.mem_insert_iff, Set.mem_singleton_iff] at hx'
+      rcases hx' with h | h
+      · exact ⟨q, hq_S, by rw [h]; exact hpq_ne⟩
+      · exact ⟨p, hp_S, by rw [h]; exact hpq_ne.symm⟩
     have h_closed_in_D : ∀ w ∈ D_comp, ∀ z : V, z ≠ y → G.Adj w z → z ∈ D_comp := by
       intro w hw z hz_ne_y hadj
       by_contra hz_not_D
@@ -1031,12 +1043,20 @@ public theorem exists_gadget_of_cut [Nonempty V]
 
     exact hx_not_D hx_in_D
 
-  have port_has_neighbor_gen : ∀ (K : Set V) (hK_sub : ∀ ⦃x : V⦄, x ∈ K → x ∉ S)
-      (h_sealed : ∀ w ∈ K, ∀ z : V, G.Adj w z → z ∉ K → z ∈ S)
-      (u_in : V) (hu_in : u_in ∈ K) (hu_in_Sc : u_in ∈ Sᶜ)
-      (x y : V) (hx_S : x ∈ S) (hy_S : y ∈ S) (hxy : x ≠ y),
-      ∃ w ∈ K, G.Adj x w := by
-    intro K hK_sub h_sealed u_in hu_in hu_in_Sc x y hx_S hy_S hxy
+  have port_has_neighbor_gen :
+    ∀ (K : Set V),
+      (∀ ⦃x : V⦄, x ∈ K → x ∉ S) →
+      (∀ w ∈ K, ∀ z : V, G.Adj w z → z ∉ K → z ∈ S) →
+      ∀ (u_in : V), u_in ∈ K → u_in ∈ Sᶜ →   -- keep whatever your current middle arguments are
+      ∀ x ∈ S, ∃ w ∈ K, G.Adj x w := by
+    intro K hK_sub h_sealed u_in hu_in hu_in_Sc x hx_S
+    obtain ⟨y, hy_S, hxy⟩ : ∃ y ∈ S, x ≠ y := by
+      have hx' := hx_S
+      rw [hS_eq, Set.mem_insert_iff, Set.mem_singleton_iff] at hx'
+      rcases hx' with h | h
+      · exact ⟨q, hq_S, by rw [h]; exact hpq_ne⟩
+      · exact ⟨p, hp_S, by rw [h]; exact hpq_ne.symm⟩
+    -- rest of the old proof unchanged
     by_contra h_none
     push Not at h_none
     have h_closed : ∀ z ∈ K, ∀ v : V, v ≠ y → G.Adj z v → v ∈ K := by

@@ -73,7 +73,7 @@ lemma exists_cut_vertex_attachment
     ∃ (C : Set V) (w : V) (hw : w ∈ C),
       u ∈ C ∧
       v₀ ∉ C ∧
-      (∀ k (hk : k ∈ C), ∃ (hk_ne : k ≠ v₀), (G.induce ({v₀}ᶜ : Set V)).Reachable ⟨u, hu⟩ ⟨k, hk_ne⟩) ∧
+      (∀ k ∈ C, ∃ (hk_ne : k ≠ v₀), (G.induce ({v₀}ᶜ : Set V)).Reachable ⟨u, hu⟩ ⟨k, hk_ne⟩) ∧
       (∀ a ∈ C, ∀ b : V, G.Adj a b → b ≠ v₀ → b ∈ C) ∧
       G.Adj w v₀ ∧
       (G.induce C).deg ⟨w, hw⟩ ≤ 2 := by

@@ -122,6 +122,7 @@ public abbrev TwoAttachmentGadget.symm (E : TwoAttachmentGadget G) : TwoAttachme
   h_sealed v hv hvq hvp := E.h_sealed v hv hvp hvq
   h_size := E.h_size
 
+omit [Fintype V] in
 @[simp]
 public lemma TwoAttachmentGadget.symm_symm (E : TwoAttachmentGadget G) : E.symm.symm = E := by
   cases E; rfl
@@ -136,6 +137,7 @@ public noncomputable def TwoAttachmentGadget.extP (E : TwoAttachmentGadget G) : 
  public noncomputable def TwoAttachmentGadget.extQ (E : TwoAttachmentGadget G) : ℕ :=
   G.deg E.q - 2
 
+omit [Fintype V] in
 @[simp]
 public lemma TwoAttachmentGadget.extQ_eq_symm_extP (E : TwoAttachmentGadget G) :
     E.extQ G = E.symm.extP G := by rfl
@@ -240,6 +242,7 @@ public def TwoAttachmentGadget.reducedGraphPQ {G : SimpleGraph V} (E : TwoAttach
     · exact h_ne (h1.symm.trans h2)
     · exact h_ne (h2.symm.trans h1)⟩
 
+omit [Fintype V] in
 public lemma TwoAttachmentGadget.mem_pq_of_adj_not_mem_s
     (E : TwoAttachmentGadget G) {u v : V}
     (hu : u ∉ E.s) (hv : v ∈ E.s) (hadj : G.Adj u v) :
@@ -417,6 +420,7 @@ lemma TwoAttachmentGadget.walk_cons_isPath_of_not_mem
   · rw [SimpleGraph.Walk.support_cons, List.nodup_cons]
     exact ⟨hu, hp.support_nodup⟩
 
+omit [Fintype V] in
 public lemma TwoAttachmentGadget.path_sandwich_ends
     (E : TwoAttachmentGadget G)
     {u_p u_q : V}

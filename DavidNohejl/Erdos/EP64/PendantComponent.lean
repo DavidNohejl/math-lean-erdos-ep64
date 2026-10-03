@@ -213,7 +213,6 @@ public theorem pendant_component_impossible
   -- 6. Minimality of G forces G_double to contain a dyadic cycle
   have h_min_deg : MinDegreeThree G_double := by
     intro v
-    change G_double.deg v ≥ 3
     rw [SimpleGraph.deg_eq_degree] -- or `deg_eq_degree G_double v`
     exact h_min_deg_double v
 

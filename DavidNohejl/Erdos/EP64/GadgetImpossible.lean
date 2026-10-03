@@ -722,6 +722,41 @@ lemma TwoAttachmentGadget.port_incident_chord_in_wext_edges
     rwa [Sym2.eq_swap]
 
 
+omit [Fintype V] in
+/-- Gluing an internal gadget path `w_int` to an external path `w_ext.reverse` forms a cycle,
+provided `w_int` is strictly internal to `E.s`, `w_ext` avoids `E.s \ {p, q}`, and `w_ext`
+has length at least 2. -/
+lemma TwoAttachmentGadget.isCycle_append_reverse
+    {G : SimpleGraph V}(E : TwoAttachmentGadget G)
+    {w_int : G.Walk E.p E.q} (hw_int_path : w_int.IsPath)
+    (hw_int_supp : ∀ x ∈ w_int.support, x ∈ E.s)
+    {w_ext : G.Walk E.p E.q} (hw_ext_path : w_ext.IsPath)
+    (hw_ext_supp : ∀ x ∈ w_ext.support, x ∉ E.s \ {E.p, E.q})
+    (hw_ext_ge_2 : 2 ≤ w_ext.length) :
+    (w_int.append w_ext.reverse).IsCycle := by
+  refine SimpleGraph.Walk.IsPath.isCycle_append hw_int_path hw_ext_path.reverse ?_ ?_
+  · intro x hx_int hx_ext_rev
+    have hx_int_supp' : x ∈ w_int.support := List.mem_of_mem_tail hx_int
+    have hx_ext_rev_supp : x ∈ w_ext.reverse.support := List.mem_of_mem_tail hx_ext_rev
+    have hx_ext_supp' : x ∈ w_ext.support := by
+      rw [SimpleGraph.Walk.support_reverse] at hx_ext_rev_supp
+      exact List.mem_reverse.mp hx_ext_rev_supp
+    have hx_s : x ∈ E.s := hw_int_supp x hx_int_supp'
+    have hx_notin : x ∉ E.s \ {E.p, E.q} := hw_ext_supp x hx_ext_supp'
+    have hx_pq : x = E.p ∨ x = E.q := by
+      by_contra h_not_pq
+      exact hx_notin ⟨hx_s, h_not_pq⟩
+    rcases hx_pq with rfl | rfl
+    · have h_nodup := hw_int_path.support_nodup
+      rw [← w_int.cons_tail_support] at h_nodup
+      exact (List.nodup_cons.mp h_nodup).1 hx_int
+    · have h_nodup := hw_ext_path.reverse.support_nodup
+      rw [← w_ext.reverse.cons_tail_support] at h_nodup
+      exact (List.nodup_cons.mp h_nodup).1 hx_ext_rev
+  · rw [SimpleGraph.Walk.length_reverse]
+    right
+    omega
+
 lemma exists_internal_path_length_matching_ext1_ext1
     (E : TwoAttachmentGadget G)
     (h_min : IsCubicMinimalCounterExample G)
@@ -739,34 +774,16 @@ lemma exists_internal_path_length_matching_ext1_ext1
   obtain ⟨w_int', hw_int_path', hw_int_supp', hw_int_len_le, hw_int_chordless⟩ :=
     exists_chordless_path G w_int hw_int_path hw_int_supp
 
+  have h_ext_ge_2 : 2 ≤ w_ext.length := by
+    rw [hw_ext_len]
+    obtain ⟨k, hk, rfl | rfl⟩ := h_shift
+    · have : 2 ^ 1 ≤ 2 ^ k := Nat.pow_le_pow_right (by omega) hk
+      omega
+    · have : 2 ^ 1 ≤ 2 ^ k := Nat.pow_le_pow_right (by omega) hk
+      omega
   let C_glued := w_int'.append w_ext.reverse
-  have hC_glued_cycle : C_glued.IsCycle := by
-    refine SimpleGraph.Walk.IsPath.isCycle_append hw_int_path' hw_ext_path.reverse ?_ ?_
-    · intro x hx_int hx_ext_rev
-      have hx_int_supp : x ∈ w_int'.support := List.mem_of_mem_tail hx_int
-      have hx_ext_rev_supp : x ∈ w_ext.reverse.support := List.mem_of_mem_tail hx_ext_rev
-      have hx_ext_supp : x ∈ w_ext.support := by
-        rw [SimpleGraph.Walk.support_reverse] at hx_ext_rev_supp
-        exact List.mem_reverse.mp hx_ext_rev_supp
-      have hx_s : x ∈ E.s := hw_int_supp' x hx_int_supp
-      have hx_not_int : x ∉ E.s \ {E.p, E.q} := hw_ext_supp x hx_ext_supp
-      have hx_pq : x = E.p ∨ x = E.q := by
-        by_contra h_not_pq
-        exact hx_not_int ⟨hx_s, h_not_pq⟩
-      rcases hx_pq with rfl | rfl
-      · have h_nodup := hw_int_path'.support_nodup
-        rw [w_int'.support_eq_cons] at h_nodup
-        exact (List.nodup_cons.mp h_nodup).1 hx_int
-      · have h_nodup := hw_ext_path.reverse.support_nodup
-        rw [w_ext.reverse.support_eq_cons] at h_nodup
-        exact (List.nodup_cons.mp h_nodup).1 hx_ext_rev
-    · rw [SimpleGraph.Walk.length_reverse]
-      have h_ext_ge_2 : 2 ≤ w_ext.length := by
-        rw [hw_ext_len]
-        obtain ⟨k, hk, rfl | rfl⟩ := h_shift
-        · have : 2 ^ 1 ≤ 2 ^ k := Nat.pow_le_pow_right (by omega) hk; omega
-        · have : 1 ≤ 2 ^ k := Nat.one_le_two_pow; omega
-      right; omega
+  have hC_glued_cycle : C_glued.IsCycle :=
+    E.isCycle_append_reverse hw_int_path' hw_int_supp' hw_ext_path hw_ext_supp h_ext_ge_2
 
   have h_wext_ge2 : 2 ≤ w_ext.length := by
       rw [hw_ext_len]; obtain ⟨k, hk, rfl | rfl⟩ := h_shift <;> [have : 2 ^ 1 ≤ 2 ^ k := Nat.pow_le_pow_right (by omega) hk; have : 1 ≤ 2 ^ k := Nat.one_le_two_pow] <;> omega
@@ -909,32 +926,17 @@ public theorem two_attachment_gadget_impossible
     exists_internal_path_length_matching_ext1_ext1
       G E h_min h_int_nonempty shift ⟨k, hk, hshift⟩ w_ext hw_ext_path hw_ext_supp hw_ext_chordless hw_ext_len
 
+  have h_ext_ge_2 : 2 ≤ w_ext.length := by
+    rw [hw_ext_len]
+    rcases hshift with rfl | rfl
+    · have : 2 ^ 1 ≤ 2 ^ k := Nat.pow_le_pow_right (by omega) hk
+      omega
+    · have : 1 ≤ 2 ^ k := Nat.one_le_two_pow
+      omega
+
   let C := w_int.append w_ext.reverse
-  have hC_cycle : C.IsCycle := by
-    refine SimpleGraph.Walk.IsPath.isCycle_append hw_int_path hw_ext_path.reverse ?_ ?_
-    · intro x hx_int hx_ext_rev
-      have hx_int_supp : x ∈ w_int.support := List.mem_of_mem_tail hx_int
-      rw [SimpleGraph.Walk.support_reverse] at hx_ext_rev
-      have hx_ext_supp : x ∈ w_ext.support := List.mem_reverse.mp (List.mem_of_mem_tail hx_ext_rev)
-      have hx_s : x ∈ E.s := hw_int_supp x hx_int_supp
-      have hx_notin : x ∉ E.s \ {E.p, E.q} := hw_ext_supp x hx_ext_supp
-      have hx_pq : x = E.p ∨ x = E.q := by
-        by_contra h_not_pq
-        exact hx_notin ⟨hx_s, h_not_pq⟩
-      rcases hx_pq with rfl | rfl
-      · have h_nodup := hw_int_path.support_nodup
-        rw [w_int.support_eq_cons] at h_nodup
-        exact (List.nodup_cons.mp h_nodup).1 hx_int
-      · have h_nodup := hw_ext_path.reverse.support_nodup
-        rw [w_ext.reverse.support_eq_cons, SimpleGraph.Walk.support_reverse] at h_nodup
-        exact (List.nodup_cons.mp h_nodup).1 hx_ext_rev
-    · rw [SimpleGraph.Walk.length_reverse]
-      have h_ext_ge_2 : 2 ≤ w_ext.length := by
-        rw [hw_ext_len]
-        rcases hshift with rfl | rfl
-        · have : 2 ^ 1 ≤ 2 ^ k := Nat.pow_le_pow_right (by omega) hk; omega
-        · have : 1 ≤ 2 ^ k := Nat.one_le_two_pow; omega
-      right; omega
+  have hC_cycle : C.IsCycle :=
+    E.isCycle_append_reverse hw_int_path hw_int_supp hw_ext_path hw_ext_supp h_ext_ge_2
 
   have hC_len : C.length = w_int.length + shift := by
     dsimp [C]

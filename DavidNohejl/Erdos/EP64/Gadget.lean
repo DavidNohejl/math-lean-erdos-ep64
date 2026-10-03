@@ -55,7 +55,7 @@ structure TwoAttachmentGadget where
   h_deg_q : (G.induce s).deg ⟨q, hq_mem⟩ = 2
   h_deg_rest : ∀ v : s, (v : V) ≠ p → (v : V) ≠ q → (G.induce s).deg v = 3
   h_sealed : ∀ v ∈ s, v ≠ p → v ≠ q → ∀ w, G.Adj v w → w ∈ s
-  h_size : 2 * Fintype.card s ≤ Fintype.card V + 2
+  h_size : 2 * Nat.card ↥s ≤ Nat.card V + 2
 
 /-- The gadget shape as a subgraph: exactly two attachments of internal degree 2,
     everything else inside the subgraph has internal degree 3. -/

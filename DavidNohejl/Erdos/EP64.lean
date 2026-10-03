@@ -31,10 +31,10 @@ theorem erdos_gyarfas_full_conjecture
     (chain : EmbeddedGadgetChain G p q)
     (h_a_eq : chain.a = sInf (PathLengths G H p q))
     (h_b_eq : chain.b = sSup (PathLengths G H p q))
-    (h_C_min_in : chain.C_min ∈ cycle_lengths G)
-    (h_C_max_in : chain.C_max ∈ cycle_lengths G)
+    (h_C_min_in : chain.C_min ∈ CycleLengths G)
+    (h_C_max_in : chain.C_max ∈ CycleLengths G)
     (h_chain_long : chain.N > chain.P) :
-    ¬ AvoidsDyadic (cycle_lengths G) := by
+    ¬ AvoidsDyadic (CycleLengths G) := by
     sorry
 
 end DavidNohejl.Erdos.EP64

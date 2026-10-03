@@ -5,7 +5,7 @@ import DavidNohejl.Erdos.EP64.Walks
 import DavidNohejl.Erdos.EP64.ChordResolution
 import Mathlib.Tactic
 import Mathlib.Combinatorics.SimpleGraph.Finite
-
+import Mathlib.Data.Finset.Card
 namespace DavidNohejl.Erdos.EP64
 
 open DavidNohejl.Erdos.Basic
@@ -1134,6 +1134,7 @@ lemma TwoAttachmentGadget.exists_internal_path
         omega
 
       have h_size := E.h_size
+      rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card] at h_size
       omega
 
 
@@ -2860,11 +2861,16 @@ theorem exists_gadget_of_cut [Nonempty V]
       }
       exact ⟨walk.map φ⟩
     · obtain ⟨⟨v, hv_S⟩, hv_uniq⟩ := Fintype.card_eq_one_iff.mp h
-      haveinduced_degree_of_sealedinduced_degree_of_sealed
-        ext z; simp only [Set.mem_singleton_iff]; constructor
-        · intro hz; exact congrArg Subtype.val (hv_uniq ⟨z, hz⟩)
-        · rintro rfl; exact hv_S
-      rw [hS_eq] at h_disc; exact h_disc (h_no_cut_vertex v)
+      have hS_eq : S = {v} := by
+        ext z
+        simp only [Set.mem_singleton_iff]
+        constructor
+        · intro hz
+          exact congrArg Subtype.val (hv_uniq ⟨z, hz⟩)
+        · rintro rfl
+          exact hv_S
+      rw [hS_eq] at h_disc
+      exact h_disc (h_no_cut_vertex v)
 
   obtain ⟨p_sub, q_sub, hpq_sub_ne⟩ : ∃ p q : ↥S, p ≠ q := by
     have : 1 < Fintype.card ↥S := by rw [hS_card_eq]; omega
@@ -3062,13 +3068,13 @@ theorem exists_gadget_of_cut [Nonempty V]
   rcases h_small_choices with h_size_C | h_size_D
   · exact exists_gadget_of_component h_min h_cubic S p q hpq_ne hS_eq hp_S hq_S
       C hC_sub h_sealed_C u1 hu1_in_C u2 hu2_Sc hu2_notin_C
-      (by convert h_size_C using 2; exact fintype_card_eq _ _)
+      (by rwa [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card])
       (port_degree_ne_three_gen C hC_sub h_sealed_C u2 hu2_Sc hu2_notin_C)
       (port_has_neighbor_gen C hC_sub h_sealed_C u1 hu1_in_C hu1_Sc)
 
   · exact exists_gadget_of_component h_min h_cubic S p q hpq_ne hS_eq hp_S hq_S
       D hD_sub h_sealed_D u2 hu2_in_D u1 hu1_Sc hu1_notin_D
-      (by convert h_size_D using 2; exact fintype_card_eq _ _)
+      (by rwa [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card])
       (port_degree_ne_three_gen D hD_sub h_sealed_D u1 hu1_Sc hu1_notin_D)
       (port_has_neighbor_gen D hD_sub h_sealed_D u2 hu2_in_D hu2_Sc)
 
@@ -3094,14 +3100,20 @@ theorem minimal_counterexample_is_three_connected [Nonempty V]
       refine { preconnected := h_pre, nonempty := ?_ }
       have v : V := Classical.arbitrary V
       have h_deg : G.deg v = 3 := h_min.2 v
-      have h_lt : G.deg v < Fintype.card V := by
-        rw [SimpleGraph.deg]
-        have h_sub : G.neighborSet v ⊂ Set.univ := ⟨Set.subset_univ _, fun h => G.loopless.irrefl v (by rw [h]; trivial)⟩
-        rw [← Set.ncard_univ]
-        exact Set.ncard_lt_ncard h_sub Set.toFinite
-      have h_compl : Fintype.card ↑(Sᶜ) = Fintype.card V - Fintype.card ↑S :=
+      have h_card_V : 4 ≤ Fintype.card V := by
+        have hv_not_mem : v ∉ G.neighborFinset v := by
+          simp [SimpleGraph.mem_neighborFinset]
+        have h_insert := Finset.card_insert_of_notMem hv_not_mem
+        have h_le : (insert v (G.neighborFinset v)).card ≤ Fintype.card V :=
+          Finset.card_le_univ _
+        rw [h_insert, SimpleGraph.card_neighborFinset_eq_degree] at h_le
+        -- If your project has `deg_eq_degree` or `degree_eq_deg`:
+        rw [← SimpleGraph.deg_eq_degree, h_deg] at h_le
+        omega
+
+      have h_compl : Fintype.card ↥(Sᶜ) = Fintype.card V - Fintype.card ↥S :=
         Fintype.card_compl_set S
-      have h_pos : 0 < Fintype.card ↑(Sᶜ) := by omega
+      have h_pos : 0 < Fintype.card ↥(Sᶜ) := by omega
       exact Fintype.card_pos_iff.mp h_pos)
   exact two_attachment_gadget_impossible G h_min E h_nonempty
 

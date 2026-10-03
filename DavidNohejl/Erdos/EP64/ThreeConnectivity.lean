@@ -2186,6 +2186,15 @@ lemma cut_shift_gadget_both
   -- hv_ne_w  : v ≠ w
   -- hv_ne_w' : v ≠ w'
   refine ⟨v, hv_C, ?_⟩
+  intro h_mem
+  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at h_mem
+  rcases h_mem with hp | hq
+  · -- Case v = gadget'.p
+    -- Since gadget'.p is definitionally w:
+    exact hv_ne_w hp
+  · -- Case v = gadget'.q
+    -- Since gadget'.q is definitionally w':
+    exact hv_ne_w' hq
 
 
 /-- Given a component C and a 2-cut {p, q} where p has exactly 1 neighbor w in C

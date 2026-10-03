@@ -12,7 +12,7 @@ open DavidNohejl.Erdos.Basic
 open DavidNohejl.Erdos.EP64.Basic
 
 universe u
-variable {V : Type u} [Fintype V] [DecidableEq V]
+variable {V : Type u} [Fintype V]
 
 variable (G : SimpleGraph V)
 
@@ -21,7 +21,6 @@ open scoped Classical
 -- =====================================================================
 -- MASTER GADGET AVOIDANCE AND IMPOSSIBILITY
 -- =====================================================================
-omit [DecidableEq V] in
 lemma minimal_counterexample_connected [Nonempty V]
     (h_min : IsCubicMinimalCounterExample G) :
     G.Connected := by
@@ -54,8 +53,7 @@ lemma minimal_counterexample_connected [Nonempty V]
     rw [← h_deg_eq]
     exact hx_deg
 
-  have h3 : G.deg x = 3 := by
-    convert h_min.2 x
+  have h3 := h_min.deg_eq x
 
   omega
 
@@ -63,7 +61,7 @@ lemma minimal_counterexample_connected [Nonempty V]
     Resolving it via `chord_resolution_with_ep64` yields a shorter cycle avoiding
     the synthetic edge, which lifts to a dyadic cycle in G, contradicting `h_min`. -/
 lemma branch2_interior_chord_impossible
-    {V : Type u} [Fintype V] [DecidableEq V] {G : SimpleGraph V}
+    {V : Type u} [Fintype V] {G : SimpleGraph V}
     (h_min : IsCubicMinimalCounterExample G)
     (E : TwoAttachmentGadget G)
     (u_p u_q : V) (hu_p_notin : u_p ∉ E.s) (hu_q_notin : u_q ∉ E.s) (h_ne : u_p ≠ u_q)
@@ -593,8 +591,7 @@ lemma card_le_card_of_subset_three {α : Type*} [DecidableEq α] {s : Finset α}
 
 set_option linter.unusedSectionVars false in
 /-- **Shared bridge-pendant lemma** (needed by both `minimal_ce_no_cut_vertex`'s
-    stuck `n_C = 1` branch, and by `minimal_ce_bridgeless`).
-
+  and `minimal_ce_no_cut_edge`'s proofs).
     If `C` is a proper, nonempty vertex set that is sealed against everything
     except a single boundary vertex `v0` via a single edge `v0–w` (`w ∈ C`),
     every vertex of `C` other than `w` has full degree 3 while `w` itself
@@ -602,7 +599,7 @@ set_option linter.unusedSectionVars false in
     hanging off `v0` by exactly one edge — and `2 * |C| < |V|`, then this
     cannot happen in a minimal counterexample. -/
 theorem pendant_component_impossible
-    {V : Type u} [Fintype V] [DecidableEq V]
+    {V : Type u} [Fintype V]
     (G : SimpleGraph V)
     (h_min : IsCubicMinimalCounterExample G)
     (C : Set V) [Fintype C]
@@ -1315,7 +1312,6 @@ lemma exists_internal_path_length_matching_ext1_ext1
       sorry -- cubic-saturation / induced path re-routing
 
 theorem two_attachment_gadget_impossible
-    (G : SimpleGraph V)
     (h_min : IsCubicMinimalCounterExample G)
     (E : TwoAttachmentGadget G)
     (h_int_nonempty : (E.s \ {E.p, E.q}).Nonempty) :
@@ -1372,7 +1368,7 @@ theorem two_attachment_gadget_impossible
 -- =====================================================================
 
 /-- A minimal counterexample to Erdős–Gyárfás has no cut vertices. -/
-theorem minimal_ce_no_cut_vertex {V : Type u} [Fintype V] [DecidableEq V]
+theorem minimal_ce_no_cut_vertex {V : Type u} [Fintype V]
     (G : SimpleGraph V)
     (h_min : IsCubicMinimalCounterExample G) :
     ∀ (v : V), (G.induce {v}ᶜ).Preconnected := by
@@ -1382,7 +1378,6 @@ theorem minimal_ce_no_cut_vertex {V : Type u} [Fintype V] [DecidableEq V]
   dsimp [SimpleGraph.Preconnected] at h_preconn
   push Not at h_preconn
   obtain ⟨⟨x, hx_ne⟩, ⟨y, hy_ne⟩, h_not_reach⟩ := h_preconn
-  have h_cubic : ∀ v, G.deg v = 3 := h_min.2
 
   -- Component of x in G - v0
   let C_v : Set V :=
@@ -1412,7 +1407,7 @@ theorem minimal_ce_no_cut_vertex {V : Type u} [Fintype V] [DecidableEq V]
     have h_deg_eq : (G.induce C_v).deg ⟨w, hw_Cv⟩ = G.deg w := by
       change ((G.induce C_v).neighborSet ⟨w, hw_Cv⟩).ncard = (G.neighborSet w).ncard
       exact deg_eq_of_card_eq _ _ (Fintype.card_congr e_iso)
-    have hw_deg_3 : G.deg w = 3 := h_cubic w
+    have := h_min.deg_eq w
     omega
 
   -- Component of y in G - v0
@@ -1446,7 +1441,7 @@ theorem minimal_ce_no_cut_vertex {V : Type u} [Fintype V] [DecidableEq V]
     have h_deg_eq : (G.induce D_v).deg ⟨w', hw'_Dv⟩ = G.deg w' := by
       change ((G.induce D_v).neighborSet ⟨w', hw'_Dv⟩).ncard = (G.neighborSet w').ncard
       exact deg_eq_of_card_eq _ _ (Fintype.card_congr e_iso)
-    have hw'_deg_3 : G.deg w' = 3 := h_cubic w'
+    have hw'_deg_3 : G.deg w' = 3 := h_min.deg_eq w'
     omega
 
   have e_sum :
@@ -1568,7 +1563,7 @@ theorem minimal_ce_no_cut_vertex {V : Type u} [Fintype V] [DecidableEq V]
       have h_deg_eq : (G.induce C).deg ⟨z, hz_C⟩ = G.deg z := by
         change ((G.induce C).neighborSet ⟨z, hz_C⟩).ncard = (G.neighborSet z).ncard
         exact deg_eq_of_card_eq _ _ (Fintype.card_congr e_iso)
-      rw [h_deg_eq]; exact h_cubic z
+      rw [h_deg_eq]; exact h_min.deg_eq z
     have h_deg_w2 : (G.induce C).deg (⟨w, hw_C⟩ : C) = 2 := by
       have e_right :
           {a : G.neighborSet w // (a : V) ≠ v0} ≃ (G.induce C).neighborSet ⟨w, hw_C⟩ := {
@@ -1587,10 +1582,10 @@ theorem minimal_ce_no_cut_vertex {V : Type u} [Fintype V] [DecidableEq V]
         apply Fintype.card_eq_one_iff.mpr
         refine ⟨⟨⟨v0, hw_adj⟩, rfl⟩, ?_⟩
         rintro ⟨⟨a, ha⟩, rfl⟩; rfl
-      have h_deg_w3 : G.deg w = 3 := h_cubic w
+      have h_deg_w3 : G.deg w = 3 := h_min.deg_eq w
       have h_card_Gw : Fintype.card ↑(G.neighborSet w) = 3 := by
         rw [SimpleGraph.card_neighborSet_eq_degree]
-        have h3 : G.deg w = 3 := h_cubic w
+        have h3 : G.deg w = 3 := h_min.deg_eq w
         rw [SimpleGraph.deg_eq_degree] at h3
         exact h3
       have h_sum := Fintype.card_congr e_split
@@ -1606,9 +1601,7 @@ theorem minimal_ce_no_cut_vertex {V : Type u} [Fintype V] [DecidableEq V]
       h_deg_rest
       h_size
 
-  have hn_deg3 : Fintype.card ↑(G.neighborSet v0) = 3 := by
-    rw [SimpleGraph.card_neighborSet_eq_degree, ← SimpleGraph.deg_eq_degree]
-    exact h_cubic v0
+  have hn_deg3 : Fintype.card ↑(G.neighborSet v0) = 3 := h_min.card_neighborSet_eq v0
 
   have hn_sum : Fintype.card {a : G.neighborSet v0 // (a : V) ∈ C_v} +
                 Fintype.card {a : G.neighborSet v0 // (a : V) ∈ D_v} ≤ 3 := by
@@ -1650,9 +1643,7 @@ theorem minimal_ce_no_cut_vertex {V : Type u} [Fintype V] [DecidableEq V]
         apply Fintype.card_eq_one_iff.mpr
         refine ⟨⟨⟨v0, hx_adj⟩, rfl⟩, ?_⟩
         rintro ⟨⟨a, ha⟩, rfl⟩; rfl
-      have h_card_Gx : Fintype.card ↑(G.neighborSet x) = 3 := by
-        rw [SimpleGraph.card_neighborSet_eq_degree, ← SimpleGraph.deg_eq_degree]
-        exact h_cubic x
+      have h_card_Gx := h_min.card_neighborSet_eq x
       have h_sum := Fintype.card_congr e_split
       rw [Fintype.card_sum, h_left, Fintype.card_congr e_right, h_card_Gx] at h_sum
       rw [SimpleGraph.deg_eq_degree, ← SimpleGraph.card_neighborSet_eq_degree]
@@ -1690,7 +1681,7 @@ theorem minimal_ce_no_cut_vertex {V : Type u} [Fintype V] [DecidableEq V]
       have h_deg_eq : (G.induce C).deg ⟨z, hz_C⟩ = G.deg z := by
         change ((G.induce C).neighborSet ⟨z, hz_C⟩).ncard = (G.neighborSet z).ncard
         exact deg_eq_of_card_eq _ _ (Fintype.card_congr e_iso)
-      rw [h_deg_eq]; exact h_cubic z
+      rw [h_deg_eq]; exact h_min.deg_eq z
 
     have h_sealed_gadget : ∀ v ∈ C, v ≠ n1 → v ≠ n2 → ∀ w, G.Adj v w → w ∈ C := by
       intro v hv_C hv_n1 hv_n2 w hw_adj
@@ -1780,7 +1771,7 @@ theorem minimal_ce_no_cut_vertex {V : Type u} [Fintype V] [DecidableEq V]
 
 
 lemma two_cut_partition_card_sum
-    {V : Type*} [Fintype V] [DecidableEq V]
+    {V : Type*} [Fintype V]
     (S : Set V) [Fintype S] (hS : Fintype.card S = 2)
     (C : Set V) [Fintype C] (hC : C ⊆ Sᶜ)
     [Fintype ↥((Sᶜ \ C) ∪ S)] [Fintype ↥(C ∪ S)] :
@@ -1838,7 +1829,7 @@ lemma two_cut_partition_card_sum
   omega
 
 lemma exists_smaller_side_of_two_cut
-    {V : Type*} [Fintype V] [DecidableEq V]
+    {V : Type*} [Fintype V]
     (S : Set V) [Fintype S] (hS : Fintype.card S = 2)
     (C : Set V) [Fintype C] (hC : C ⊆ Sᶜ)
     [Fintype ↥((Sᶜ \ C) ∪ S)] [Fintype ↥(C ∪ S)] :
@@ -1866,7 +1857,7 @@ lemma induced_deg_of_sealed
 
 
 lemma two_cut_adjacent_port_degree_two
-    {V : Type*} [Fintype V] [DecidableEq V]
+    {V : Type*} [Fintype V]
     {G : SimpleGraph V} [DecidableRel G.Adj]
     (h_cubic : ∀ v : V, G.deg v = 3)
     (S : Set V) (p q : V) (hpq_ne : p ≠ q) (hS_eq : S = {p, q})
@@ -1930,7 +1921,7 @@ lemma two_cut_adjacent_port_degree_two
 
 /-- Bundles an induced subgraph side `C ∪ {p, q}` into a `TwoAttachmentGadget` -/
 def make_two_attachment_gadget
-    {V : Type*} [Fintype V] [DecidableEq V]
+    {V : Type*} [Fintype V]
     {G : SimpleGraph V} [DecidableRel G.Adj]
     [(v : V) → Fintype (G.neighborSet v)]
     (C : Set V) (p q : V) (hpq : p ≠ q)
@@ -2023,7 +2014,6 @@ lemma cut_shift_gadget_both
     (h_size : 2 * Nat.card ↥s ≤ Nat.card V + 2) :
     ∃ E : TwoAttachmentGadget G, (E.s \ {E.p, E.q}).Nonempty := by
   classical
-  have h_cubic : ∀ v, G.deg v = 3 := h_min.2
 
   have : Fintype C := inferInstance
   have (v : C) : Fintype ((G.induce C).neighborSet v) := Subtype.fintype _
@@ -2082,7 +2072,7 @@ lemma cut_shift_gadget_both
       have h_card := Finset.card_le_card h_sub
       have h3 : (G.neighborFinset w).card = 3 := by
         rw [SimpleGraph.card_neighborFinset_eq_degree, ← SimpleGraph.deg_eq_degree]
-        exact h_cubic w
+        exact h_min.deg_eq w
       have h2 : ({p, q} : Finset V).card ≤ 2 := Finset.card_le_two
       omega
     obtain ⟨z, hwz, hzp, hzq⟩ := h_third
@@ -2147,7 +2137,7 @@ lemma cut_shift_gadget_both
         left_inv := fun _ => Subtype.ext (Subtype.ext rfl)
         right_inv := fun _ => Subtype.ext rfl
       }
-    rw [h_eq, h_cubic v]
+    rw [h_eq, h_min.deg_eq v]
 
   -- A vertex of C whose only S-neighbour is y has degree 2 in G[C].
   have h_port_deg : ∀ (x y : V) (hx_C : x ∈ C), y ∈ S → G.Adj x y →
@@ -2181,7 +2171,7 @@ lemma cut_shift_gadget_both
       right_inv := by intro t; ext; rfl
     }
     have h_card_G : Fintype.card ↑(G.neighborSet x) = 3 := by
-      have h3 : G.deg x = 3 := h_cubic x
+      have h3 : G.deg x = 3 := h_min.deg_eq x
       change Nat.card ↑(G.neighborSet x) = 3 at h3
       rwa [Nat.card_eq_fintype_card] at h3
 
@@ -2316,8 +2306,6 @@ lemma cut_shift_gadget [Nonempty V]
     (h_size : 2 * Nat.card ↥s ≤ Nat.card V + 2) :
     ∃ E : TwoAttachmentGadget G, (E.s \ {E.p, E.q}).Nonempty := by
 
-  have h_cubic : ∀ v, G.deg v = 3 := h_min.2
-
   have hp_one_fin : ((G.induce s).neighborFinset ⟨p, hp_mem⟩).card = 1 := by
     rw [SimpleGraph.card_neighborFinset_eq_degree]
     have h := hp_one
@@ -2409,7 +2397,7 @@ lemma cut_shift_gadget [Nonempty V]
         left_inv := fun _ => Subtype.ext (Subtype.ext rfl)
         right_inv := fun _ => Subtype.ext rfl
       }
-    rw [h_eq, h_cubic v]
+    rw [h_eq, h_min.deg_eq v]
 
   have h_deg_w' : (G.induce s').deg ⟨w, hw_s'⟩ = 2 := by
     classical
@@ -2448,7 +2436,7 @@ lemma cut_shift_gadget [Nonempty V]
       right_inv := by intro x; ext; rfl
     }
     have h_card_G : Fintype.card ↑(G.neighborSet w) = 3 := by
-      have h3 : G.deg w = 3 := h_cubic w
+      have h3 : G.deg w = 3 := h_min.deg_eq w
       change Nat.card ↑(G.neighborSet w) = 3 at h3
       rwa [Nat.card_eq_fintype_card] at h3
 
@@ -2632,11 +2620,10 @@ lemma cut_shift_gadget [Nonempty V]
 
 
 lemma exists_gadget_of_component
-    {V : Type*} [Fintype V] [DecidableEq V]
+    {V : Type*} [Fintype V]
     {G : SimpleGraph V} [DecidableRel G.Adj]
     [(v : V) → Fintype (G.neighborSet v)]
     (h_min : IsCubicMinimalCounterExample G)
-    (h_cubic : ∀ v : V, G.deg v = 3)
     (S : Set V) (p q : V) (hpq_ne : p ≠ q) (hS_eq : S = {p, q})
     (hp_S : p ∈ S) (hq_S : q ∈ S)
     (K : Set V) (hK_sub : ∀ ⦃x : V⦄, x ∈ K → x ∉ S)
@@ -2670,7 +2657,7 @@ lemma exists_gadget_of_component
         rw [hS_eq, Set.mem_insert_iff, Set.mem_singleton_iff] at hwS
         exact Set.mem_union_right _ hwS
     have h_ind := induced_deg_of_sealed (K ∪ {p, q}) v hv_U h_closed
-    have h_final := h_ind.trans (h_cubic v)
+    have h_final := h_ind.trans (h_min.deg_eq v)
     convert h_final
 
   have h_sealed_make : ∀ w ∈ K, ∀ z, G.Adj w z → z ∉ K → z = p ∨ z = q := by
@@ -2680,11 +2667,11 @@ lemma exists_gadget_of_component
 
   by_cases hadj_pq : G.Adj p q
   · -- Subcase 1: p adjacent to q -> both degrees = 2
-    have hp_deg2 := two_cut_adjacent_port_degree_two h_cubic S p q hpq_ne hS_eq
+    have hp_deg2 := two_cut_adjacent_port_degree_two h_min.deg_eq S p q hpq_ne hS_eq
       K hK_sub port_degree_ne_three port_has_neighbor
       p q hp_S hq_S hpq_ne hadj_pq (Or.inr (by simp))
 
-    have hq_deg2 := two_cut_adjacent_port_degree_two h_cubic S p q hpq_ne hS_eq
+    have hq_deg2 := two_cut_adjacent_port_degree_two h_min.deg_eq S p q hpq_ne hS_eq
       K hK_sub port_degree_ne_three port_has_neighbor
       q p hq_S hp_S hpq_ne.symm hadj_pq.symm (Or.inr (by simp))
 
@@ -2732,7 +2719,7 @@ lemma exists_gadget_of_component
             have huv : u = v := Subtype.ext_iff.mp h
             subst huv
             rfl)
-      rw [h_cubic p] at h_le; exact h_le
+      rw [h_min.deg_eq p] at h_le; exact h_le
 
     have h_deg_q_le3 : (G.induce s).deg ⟨q, hq_mem⟩ ≤ 3 := by
       have h_le : (G.induce s).deg ⟨q, hq_mem⟩ ≤ G.deg q := by
@@ -2745,7 +2732,7 @@ lemma exists_gadget_of_component
             have huv : u = v := Subtype.ext_iff.mp h
             subst huv
             rfl)
-      rw [h_cubic q] at h_le; exact h_le
+      rw [h_min.deg_eq q] at h_le; exact h_le
 
     have h_deg_p_ne3 := port_degree_ne_three p q hp_S hq_S hpq_ne hp_mem
     have h_deg_q_ne3 := port_degree_ne_three q p hq_S hp_S hpq_ne.symm hq_mem
@@ -2837,12 +2824,15 @@ lemma exists_gadget_of_component
 theorem exists_gadget_of_cut [Nonempty V]
     (h_min : IsCubicMinimalCounterExample G)
     (S : Set V) [Fintype S] [DecidablePred (· ∈ S)]
-    (hS_card : Fintype.card S ≤ 2)
+    (hS_card : S.ncard ≤ 2)
     (h_disc : ¬(G.induce Sᶜ).Preconnected) :
     ∃ E : TwoAttachmentGadget G, (E.s \ {E.p, E.q}).Nonempty := by
   have h_no_cut_vertex := minimal_ce_no_cut_vertex G h_min
   have h_conn := minimal_counterexample_connected G h_min
-  have h_cubic : ∀ v : V, G.deg v = 3 := h_min.2
+  classical
+  have : Fintype S := Fintype.ofFinite S
+  have hS_card' : Fintype.card S ≤ 2 := by
+    rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq]; exact hS_card
 
   -- Rule out |S| < 2
   have hS_card_eq : Fintype.card ↥S = 2 := by
@@ -2960,7 +2950,7 @@ theorem exists_gadget_of_cut [Nonempty V]
       rw [SimpleGraph.deg_eq_degree, ← SimpleGraph.card_neighborSet_eq_degree] at h3
       exact h3
     have h_card_G : Fintype.card (G.neighborSet x) = 3 := by
-      have h3 : G.deg x = 3 := h_min.2 x
+      have h3 : G.deg x = 3 := h_min.deg_eq x
       rw [SimpleGraph.deg_eq_degree, ← SimpleGraph.card_neighborSet_eq_degree] at h3
       exact h3
     have h_bij : Function.Bijective ⇑emb :=
@@ -3066,13 +3056,13 @@ theorem exists_gadget_of_cut [Nonempty V]
     exact hx_not_K hx_in_K
 
   rcases h_small_choices with h_size_C | h_size_D
-  · exact exists_gadget_of_component h_min h_cubic S p q hpq_ne hS_eq hp_S hq_S
+  · exact exists_gadget_of_component h_min S p q hpq_ne hS_eq hp_S hq_S
       C hC_sub h_sealed_C u1 hu1_in_C u2 hu2_Sc hu2_notin_C
       (by rwa [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card])
       (port_degree_ne_three_gen C hC_sub h_sealed_C u2 hu2_Sc hu2_notin_C)
       (port_has_neighbor_gen C hC_sub h_sealed_C u1 hu1_in_C hu1_Sc)
 
-  · exact exists_gadget_of_component h_min h_cubic S p q hpq_ne hS_eq hp_S hq_S
+  · exact exists_gadget_of_component h_min S p q hpq_ne hS_eq hp_S hq_S
       D hD_sub h_sealed_D u2 hu2_in_D u1 hu1_Sc hu1_notin_D
       (by rwa [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card])
       (port_degree_ne_three_gen D hD_sub h_sealed_D u1 hu1_Sc hu1_notin_D)
@@ -3083,38 +3073,28 @@ theorem exists_gadget_of_cut [Nonempty V]
 /-- Standard vertex 3-connectivity: deleting any set of at most 2 vertices
     leaves the remaining induced subgraph connected. -/
 def IsThreeConnected (H : SimpleGraph V) : Prop :=
-  H.Connected ∧ ∀ (S : Set V) [Fintype S],
-    Fintype.card S ≤ 2 → (H.induce (Sᶜ : Set V)).Connected
+  H.Connected ∧ ∀ (S : Set V),
+    Set.ncard S ≤ 2 → (H.induce (Sᶜ : Set V)).Connected
+
+lemma cubic_card_ge_four [Nonempty V] (h_min : IsCubicMinimalCounterExample G) :
+    4 ≤ Fintype.card V := by
+  obtain ⟨v⟩ := ‹Nonempty V›
+  have h := G.degree_lt_card_verts v
+  rw [← SimpleGraph.deg_eq_degree, h_min.deg_eq v] at h
+  omega
 
 /-- The minimal counterexample to the Erdős–Gyárfás conjecture is 3-connected. -/
 theorem minimal_counterexample_is_three_connected [Nonempty V]
-    (h_min : IsCubicMinimalCounterExample G) :
-    IsThreeConnected G := by
-  refine ⟨minimal_counterexample_connected G h_min, ?_⟩
-  intro S _ hS_card
-  by_contra h_not_conn
-  obtain ⟨E, h_nonempty⟩ :=
-    exists_gadget_of_cut G h_min S hS_card (by
-      intro h_pre
-      apply h_not_conn
-      refine { preconnected := h_pre, nonempty := ?_ }
-      have v : V := Classical.arbitrary V
-      have h_deg : G.deg v = 3 := h_min.2 v
-      have h_card_V : 4 ≤ Fintype.card V := by
-        have hv_not_mem : v ∉ G.neighborFinset v := by
-          simp [SimpleGraph.mem_neighborFinset]
-        have h_insert := Finset.card_insert_of_notMem hv_not_mem
-        have h_le : (insert v (G.neighborFinset v)).card ≤ Fintype.card V :=
-          Finset.card_le_univ _
-        rw [h_insert, SimpleGraph.card_neighborFinset_eq_degree] at h_le
-        -- If your project has `deg_eq_degree` or `degree_eq_deg`:
-        rw [← SimpleGraph.deg_eq_degree, h_deg] at h_le
-        omega
-
-      have h_compl : Fintype.card ↥(Sᶜ) = Fintype.card V - Fintype.card ↥S :=
-        Fintype.card_compl_set S
-      have h_pos : 0 < Fintype.card ↥(Sᶜ) := by omega
-      exact Fintype.card_pos_iff.mp h_pos)
-  exact two_attachment_gadget_impossible G h_min E h_nonempty
+    (h_min : IsCubicMinimalCounterExample G) : IsThreeConnected G := by
+  refine ⟨minimal_counterexample_connected G h_min, fun S hS => ?_⟩
+  by_cases h_pre : (G.induce (Sᶜ : Set V)).Preconnected
+  · have h4 := cubic_card_ge_four G h_min
+    have hS' : Fintype.card S ≤ 2 := by
+      rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq]; exact hS
+    have h_compl := Fintype.card_compl_set S
+    have : Nonempty ↥(Sᶜ : Set V) := Fintype.card_pos_iff.mp (by omega)
+    exact ⟨h_pre⟩
+  · obtain ⟨E, hE⟩ := exists_gadget_of_cut G h_min S hS h_pre
+    exact (two_attachment_gadget_impossible G h_min E hE).elim
 
 end DavidNohejl.Erdos.EP64

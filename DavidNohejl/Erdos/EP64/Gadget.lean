@@ -140,7 +140,7 @@ lemma TwoAttachmentGadget.extP_eq_one
     (E : TwoAttachmentGadget G) (h_min : IsCubicMinimalCounterExample G) :
     E.extP G = 1 := by
   unfold TwoAttachmentGadget.extP
-  have := h_min.2 E.p
+  have := h_min.deg_eq E.p
   omega
 
 lemma TwoAttachmentGadget.extQ_eq_one

@@ -1291,6 +1291,9 @@ lemma exists_internal_path_length_matching_ext1_ext1
         · have : 1 ≤ 2 ^ k := Nat.one_le_two_pow; omega
       right; omega
 
+  have h_wext_ge2 : 2 ≤ w_ext.length := by
+      rw [hw_ext_len]; obtain ⟨k, hk, rfl | rfl⟩ := h_shift <;> [have : 2 ^ 1 ≤ 2 ^ k := Nat.pow_le_pow_right (by omega) hk; have : 1 ≤ 2 ^ k := Nat.one_le_two_pow] <;> omega
+
   by_cases h_pow : IsPowerOfTwo (w_int.length + shift)
   · refine ⟨w_int.length, ⟨w_int, hw_int_path, hw_int_supp, rfl⟩, h_pow⟩
   · by_cases h_chord : ∃ (a b : V), a ∈ C_glued.support ∧ b ∈ C_glued.support ∧ a ≠ b ∧
@@ -1323,8 +1326,6 @@ lemma exists_internal_path_length_matching_ext1_ext1
           · have hb_notin_s : b ∉ E.s := fun hb_s =>
               hw_ext_supp b hb_ext ⟨hb_s, fun h => h_not_both_int ⟨SimpleGraph.Walk.start_mem_support w_int', by
   obtain rfl | rfl := h <;> [exact SimpleGraph.Walk.start_mem_support w_int'; exact SimpleGraph.Walk.end_mem_support w_int']⟩⟩
-            have h_wext_ge2 : 2 ≤ w_ext.length := by
-              rw [hw_ext_len]; obtain ⟨k, hk, rfl | rfl⟩ := h_shift <;> [have : 2 ^ 1 ≤ 2 ^ k := Nat.pow_le_pow_right (by omega) hk; have : 1 ≤ 2 ^ k := Nat.one_le_two_pow] <;> omega
             have h_edge_in : s(E.p, b) ∈ w_ext.edges :=
               E.port_external_chord_in_wext_edges G h_min w_ext hw_ext_path hw_ext_supp h_wext_ge2 b hadj hb_notin_s
             exfalso; apply hne_edge
@@ -1335,8 +1336,6 @@ lemma exists_internal_path_length_matching_ext1_ext1
     obtain rfl | rfl := h
     · exact ⟨w_int'.end_mem_support, w_int'.start_mem_support⟩
     · exact ⟨w_int'.end_mem_support, w_int'.end_mem_support⟩)⟩
-            have h_wext_ge2 : 2 ≤ w_ext.length := by
-              rw [hw_ext_len]; obtain ⟨k, hk, rfl | rfl⟩ := h_shift <;> [have : 2 ^ 1 ≤ 2 ^ k := Nat.pow_le_pow_right (by omega) hk; have : 1 ≤ 2 ^ k := Nat.one_le_two_pow] <;> omega
             have h_edge_in : s(E.q, b) ∈ w_ext.edges :=
               TwoAttachmentGadget.port_q_external_chord_in_wext_edges G E h_min w_ext hw_ext_path hw_ext_supp h_wext_ge2 b hadj hb_notin_s
             exfalso; apply hne_edge
@@ -1363,8 +1362,6 @@ lemma exists_internal_path_length_matching_ext1_ext1
   obtain rfl | rfl := h
   · exact ⟨w_int'.start_mem_support, w_int'.start_mem_support⟩
   · exact ⟨w_int'.end_mem_support, w_int'.start_mem_support⟩)⟩
-              have h_wext_ge2 : 2 ≤ w_ext.length := by
-                rw [hw_ext_len]; obtain ⟨k, hk, rfl | rfl⟩ := h_shift <;> [have : 2 ^ 1 ≤ 2 ^ k := Nat.pow_le_pow_right (by omega) hk; have : 1 ≤ 2 ^ k := Nat.one_le_two_pow] <;> omega
               have h_edge_in : s(E.p, a) ∈ w_ext.edges :=
                 TwoAttachmentGadget.port_external_chord_in_wext_edges G E h_min w_ext hw_ext_path hw_ext_supp h_wext_ge2 a hadj.symm ha_notin_s
               exfalso; apply hne_edge
@@ -1376,8 +1373,6 @@ lemma exists_internal_path_length_matching_ext1_ext1
   obtain rfl | rfl := h
   · exact ⟨w_int'.start_mem_support, w_int'.end_mem_support⟩
   · exact ⟨w_int'.end_mem_support, w_int'.end_mem_support⟩)⟩
-              have h_wext_ge2 : 2 ≤ w_ext.length := by
-                rw [hw_ext_len]; obtain ⟨k, hk, rfl | rfl⟩ := h_shift <;> [have : 2 ^ 1 ≤ 2 ^ k := Nat.pow_le_pow_right (by omega) hk; have : 1 ≤ 2 ^ k := Nat.one_le_two_pow] <;> omega
               have h_edge_in : s(E.q, a) ∈ w_ext.edges :=
                 TwoAttachmentGadget.port_q_external_chord_in_wext_edges G E h_min w_ext hw_ext_path hw_ext_supp h_wext_ge2 a hadj.symm ha_notin_s
               exfalso; apply hne_edge

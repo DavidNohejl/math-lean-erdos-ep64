@@ -516,8 +516,7 @@ lemma TwoAttachmentGadget.exists_internal_path
 
     -- Pendant component contradiction
     exfalso
-    have h_pendant := pendant_component_impossible G h_min C_p h_proper_Cp u_p E.p
-      hp_in_Cp hu_p_notin_Cp hu_p_adj h_sealed_Cp
+    have h_pendant := pendant_component_impossible G h_min C_p u_p E.p hp_in_Cp
     apply h_pendant
     · convert h_deg_p_Cp using 1
     · intro ⟨x, hx_Cp⟩ hx_ne

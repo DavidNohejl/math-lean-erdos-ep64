@@ -48,9 +48,7 @@ public theorem pendant_component_impossible
     (G : SimpleGraph V)
     (h_min : IsCubicMinimalCounterExample G)
     (C : Set V) [Fintype C]
-    (h_proper : C ≠ Set.univ) (v0 w : V) (hw_mem : w ∈ C) (hv0_notin : v0 ∉ C)
-    (hadj : G.Adj w v0)
-    (h_sealed : ∀ x ∈ C, ∀ z, G.Adj x z → z ∉ C → z = v0)
+    (_v0 w : V) (hw_mem : w ∈ C)
     (h_deg_w : (G.induce C).deg (⟨w, hw_mem⟩ : C) = 2)
     (h_deg_rest : ∀ x : C, (x : V) ≠ w → (G.induce C).deg x = 3)
     (h_card_le : 2 * Fintype.card C < Fintype.card V) :

@@ -249,13 +249,7 @@ public theorem minimal_ce_no_cut_vertex {V : Type u} [Fintype V]
       (fun a ha hna => by
         by_contra hne
         exact hna (h_sealed w hw_C a ha hne))
-    exact pendant_component_impossible G h_min C h_proper v0 w hw_C hv0_notin hw_adj
-      (fun a ha z hz hz_notin => by
-        by_contra hne
-        exact hz_notin (h_sealed a ha z hz hne))
-      h_deg_w2
-      h_deg_rest
-      h_size
+    exact pendant_component_impossible G h_min C v0 w hw_C h_deg_w2 h_deg_rest h_size
 
   have hn_deg3 : Fintype.card ↑(G.neighborSet v0) = 3 := h_min.card_neighborSet_eq v0
 

@@ -1,6 +1,8 @@
 DavidNohejl.Erdos.EP64.Basic.IsCubicMinimalCounterExample
 DavidNohejl.Erdos.EP64.IsThreeConnected
 DavidNohejl.Erdos.EP64.minimal_counterexample_is_three_connected
-DavidNohejl.Erdos.EP64.minimal_counterexample_is_connected
+DavidNohejl.Erdos.EP64.minimal_counterexample_connected
+DavidNohejl.Erdos.EP64.cubic_card_ge_four
 DavidNohejl.Erdos.EP64.exists_gadget_of_cut
+DavidNohejl.Erdos.EP64.minimal_ce_no_cut_vertex
 DavidNohejl.Erdos.EP64.two_attachment_gadget_impossible

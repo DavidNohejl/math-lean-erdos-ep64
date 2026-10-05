@@ -17,18 +17,19 @@ Every simple graph $G$ with minimum degree $\delta(G) \ge 3$ contains a simple c
 While cycles of specific lengths or parities have been widely investigated, restricting lengths strictly to the sparse sequence $\{4, 8, 16, 32, \dots\}$ 
 remains notoriously resistant to standard cycle-expansion techniques. The general conjecture is open even for restricted classes of graphs.
 
-Problem is listed as Erdos problem 64 on \url{https://www.erdosproblems.com/64}
+Problem is listed as Erdős problem 64 on \url{https://www.erdosproblems.com/64}.
 
 \subsection{What is already known}
 
 Despite its deceptively simple formulation, the Erd\H{o}s--Gy\'arf\'as conjecture remains widely open \cite{erdos1995some}. Substantial research over the last three decades has produced exact verifications for structured graph families, asymptotic cycle-spectrum density theorems, and computational search lower bounds.
 
-\paragraph{Structural Results for Specific Graph Classes}
-A primary theoretical approach has been settling the conjecture on graphs with restricted local topologies:
+\paragraph{Structural Reductions and Cubic Frameworks}
+Because cubic and near-cubic graphs form the natural bottleneck of the conjecture, structural characterizations of potential counterexamples have received renewed attention:
 \begin{itemize}
-    \item \textbf{Claw-free and Planar Families:} Shauger \cite{shauger1998results} initially confirmed the conjecture for $K_{1,m}$-free graphs under specific minimum degree assumptions. Daniel and Shauger \cite{daniel2001planar} subsequently proved that every planar claw-free graph with $\delta(G) \ge 3$ satisfies the conjecture.
-    \item \textbf{Cubic Planar Graphs:} Restricting the conjecture to planar cubic graphs isolates the core topological difficulties. Heckman and Krakovski \cite{heckman2013erdos} proved that the conjecture holds for all $3$-connected cubic planar graphs, showing that any such graph contains a cycle of length $2^m$ for some $2 \le m \le 7$.
-    \item \textbf{High Minors and Connectivity:} While graphs possessing dense clique minors or high connectivity naturally yield long, flexible cycle spaces, sparse graphs—and cubic graphs in particular—exhibit rigid cycle structures where standard cycle-expansion arguments fail.
+    \item \textbf{Predominantly Cubic Reductions:} Carr \cite{carr2026minimal} proved that every minimal counterexample to the Erd\H{o}s--Gy\'arf\'as conjecture is predominantly cubic, heavily constraining the degree sequences and edge distributions of potential counterexamples. This establishes a theoretical foundation for focusing reductions strictly on $3$-connected cubic configurations.
+    \item \textbf{Bounded Diameter Regimes:} In a companion investigation, Carr \cite{carr2025diameter} analyzed small-diameter regimes, establishing the existence of cycles of length $4$ or $8$ in graphs with diameter $2$ and minimum degree at least $3$.
+    \item \textbf{Cubic Planar Graphs:} Heckman and Krakovski \cite{heckman2013erdos} proved that the conjecture holds for all $3$-connected cubic planar graphs, showing that any such graph contains a cycle of length $2^m$ for some $2 \le m \le 7$.
+    \item \textbf{Claw-Free Families:} Shauger \cite{shauger1998results} confirmed the conjecture for $K_{1,m}$-free graphs under specific degree conditions, and Daniel and Shauger \cite{daniel2001planar} verified it for planar claw-free graphs with $\delta(G) \ge 3$.
 \end{itemize}
 
 \paragraph{Extremal and Density Results}
@@ -46,9 +47,7 @@ Exhaustive computational searches have established lower bounds on the vertex co
     \item \textbf{Bipartite Subclasses:} Salehi Nowbandegani and Esfandiari \cite{salehi2011experimental} verified computationally that small bipartite cubic graphs do not yield counterexamples, demonstrating that girth constraints alone do not readily generate counterexamples.
 \end{itemize}
 
-Together, these results establish that any counterexample must be a sparse, $3$-connected cubic graph with high girth and intricate attachment properties, directly motivating our formalization of the reduction to minimal cubic configurations.
-
-
+These structural barriers—and in particular Carr's reduction showing that counterexamples are predominantly cubic \cite{carr2026minimal}—demonstrate that any minimal counterexample must be a sparse, $3$-connected cubic graph with high girth and intricate attachment structure, motivating our formalization of the reduction to minimal cubic configurations.
 
 \section{Scope of this Formalization}
 
@@ -56,18 +55,15 @@ This formalization focuses on the cubic subcase. We investigate the structural c
 
 Since $\delta(G) \ge 3$ is minimal, 3-regular (cubic) graphs represent the primary structural frontier:
 
-
 \begin{theorem}[Erdős–Gyárfás Conjecture for Cubic Graphs]
 \label{conj:cubic_erdos_gyarfas}
-\uses{def:power_of_two_cycle}
 Every simple cubic graph $G$ with at least 4 vertices contains a simple cycle of length $2^k$ for some $k \ge 2$.
 \end{theorem}
 
-
 \begin{definition}[Minimal Cubic Counterexample]
-\label{def:minimal_counterexample}
+\label{def:minimal_cubic_counterexample}
 \lean{DavidNohejl.Erdos.EP64.Basic.IsCubicMinimalCounterExample}
-\uses{conj:cubic_erdos_gyarfas}
+\leanok
 A simple cubic graph $G$ is a \emph{minimal cubic counterexample} if $G$ contains no cycle of length $2^k$ ($k \ge 2$), and every simple cubic graph $H$ with $|V(H)| < |V(G)|$ contains a cycle of length $2^k$.
 \end{definition}
 
@@ -84,6 +80,8 @@ A graph $G = (V, E)$ is \emph{vertex 3-connected} if $G$ is connected and for ev
 The choice of focusing on cubic graphs has interesting implications. In some sense, it is the well structured case, there are no vertices of arbitrary high degree.
 On the other hand it's most restrictive, and the most difficult case, as there is no room to add edges to create cycles of length $2^k$.
 
+Proving 3-connectivity of a minimal cubic counterexample plugs directly into Heckman and Krakovski's \cite{heckman2013erdos} result, proving the conjecture for all 3-connected cubic planar graphs.
+
 \section{The Master Reduction Theorem}
 
 The top-level target of this formalization is the elimination of 1-separators and 2-separators in any minimal counterexample.
@@ -92,7 +90,7 @@ The top-level target of this formalization is the elimination of 1-separators an
 \label{thm:minimal_counterexample_is_three_connected}
 \lean{DavidNohejl.Erdos.EP64.minimal_counterexample_is_three_connected}
 \leanok
-\uses{def:is_three_connected, def:minimal_counterexample, thm:exists_gadget_of_cut, thm:two_attachment_gadget_impossible}
+\uses{def:is_three_connected, def:minimal_counterexample, lem:minimal_counterexample_connected, lem:cubic_card_ge_four, thm:exists_gadget_of_cut, thm:two_attachment_gadget_impossible}
 Let $G$ be a minimal cubic counterexample to the Erdős–Gyárfás conjecture on a nonempty vertex type $V$. Then $G$ is 3-connected:
 \[
 \text{IsThreeConnected}(G).
@@ -100,11 +98,16 @@ Let $G$ be a minimal cubic counterexample to the Erdős–Gyárfás conjecture o
 \end{theorem}
 \begin{proof}
 \proves{thm:minimal_counterexample_is_three_connected}
-We show that $G$ is connected via \lean{DavidNohejl.Erdos.EP64.minimal_counterexample_is_connected}, and that deleting any $S \subseteq V$ with $|S| \le 2$ leaves $G[S^c]$ connected. 
+By definition of \ref{def:is_three_connected}, we show that $G$ is connected and that for any subset $S \subseteq V$ with $|S| \le 2$, the induced subgraph $G[S^c]$ is connected.
 
-If $G[S^c]$ is preconnected, then since $|V| \ge 4$ (by \ref{lem:cubic_card_ge_four}) and $|S| \le 2$, the vertex set $S^c$ is nonempty, so $G[S^c]$ is connected.
+First, connectivity of $G$ is given by \ref{lem:minimal_counterexample_connected}.
 
-If $G[S^c]$ is not preconnected, the 2-separator yields a two-attachment cut gadget $E$ by \ref{thm:exists_gadget_of_cut}. By \ref{thm:two_attachment_gadget_impossible}, no two-attachment gadget can exist in a minimal counterexample, deriving a contradiction.
+Now let $S \subseteq V$ satisfy $|S| \le 2$. We branch on whether the induced subgraph $G[S^c]$ is preconnected:
+\begin{itemize}
+    \item \textbf{Case 1 ($G[S^c]$ is preconnected):} By \ref{lem:cubic_card_ge_four}, $|V| \ge 4$. Since $|S| \le 2$, the complement $S^c$ has cardinality $|S^c| = |V| - |S| \ge 4 - 2 = 2 > 0$, so $S^c$ is nonempty. Because $G[S^c]$ is both preconnected and nonempty, it is connected.
+    \item \textbf{Case 2 ($G[S^c]$ is not preconnected):} The disconnected complement yields a two-attachment cut gadget $E$ via \ref{thm:exists_gadget_of_cut}. However, \ref{thm:two_attachment_gadget_impossible} establishes that no minimal cubic counterexample can contain a two-attachment gadget, yielding a contradiction.
+\end{itemize}
+Hence $G[S^c]$ is connected for all $|S| \le 2$, completing the proof.
 \end{proof}
 
 \section{Blueprint Dependency Layout}
@@ -116,13 +119,58 @@ The inductive elimination decomposes across the remaining chapters:
   \item \textbf{Chapter 3 (Gadget Impossibility):} Proves \ref{thm:two_attachment_gadget_impossible} by contracting or replacing $E$ with a smaller cubic configuration $G'$, lifting its $2^k$-cycle back to $G$ to contradict minimality.
 \end{itemize}
 
+\chapter[prereqs]{Prerequisities}
+
+\begin{lemma}[Connectedness of Minimal Counterexample]
+\label{lem:minimal_counterexample_connected}
+\lean{DavidNohejl.Erdos.EP64.minimal_counterexample_connected}
+\leanok
+\uses{def:minimal_cubic_counterexample}
+Let $G$ be a minimal cubic counterexample on a nonempty vertex type $V$. Then $G$ is connected:
+\[
+G.\text{Connected}.
+\]
+\end{lemma}
+\begin{proof}
+\leanok
+\proves{lem:minimal_counterexample_connected}
+\end{proof}
+
+\begin{lemma}[Order Lower Bound]
+\label{lem:cubic_card_ge_four}
+\lean{DavidNohejl.Erdos.EP64.cubic_card_ge_four}
+\leanok
+\uses{def:minimal_counterexample}
+Let $G$ be a minimal cubic counterexample on a nonempty vertex type $V$. Then $G$ has at least $4$ vertices:
+\[
+|V| \ge 4.
+\]
+\end{lemma}
+\begin{proof}
+\leanok
+\proves{lem:cubic_card_ge_four}
+\end{proof}
+
 \chapter{Gadget Extraction}
 \begin{theorem}[Existence of Gadget from Cut]
 \label{thm:exists_gadget_of_cut}
 \lean{DavidNohejl.Erdos.EP64.exists_gadget_of_cut}
+\leanok
+\uses{
+    def:minimal_cubic_counterexample, 
+    lem:minimal_counterexample_connected, 
+    thm:minimal_ce_no_cut_vertex, 
+    lem:exists_smaller_side_of_two_cut,
+    lem::exists_gadget_of_component
+}   
 Let $G$ be a minimal cubic counterexample and $S \subseteq V$ with $|S| \le 2$. If $G[S^c]$ is not preconnected, there exists a two-attachment gadget $E$.
 \end{theorem}
 
+\begin{theorem}[A minimal counterexample to Erdős–Gyárfás has no cut vertices]
+\label{thm:minimal_ce_no_cut_vertex}
+\lean{DavidNohejl.Erdos.EP64.minimal_ce_no_cut_vertex}
+\leanok
+\end{theorem}
 
 \chapter{Gadget Impossibility} 
 \begin{theorem}[Impossibility of Two-Attachment Gadgets]

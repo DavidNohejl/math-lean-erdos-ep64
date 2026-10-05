@@ -1,18 +1,18 @@
 module
 
-import DavidNohejl.Erdos.Basic
-import DavidNohejl.Erdos.EP64.Basic
-import DavidNohejl.Erdos.EP64.Gadget
-import DavidNohejl.Erdos.EP64.Walks
-import DavidNohejl.Erdos.EP64.ChordResolution
-import DavidNohejl.Erdos.EP64.InducedDegree
-import DavidNohejl.Erdos.EP64.PendantComponent
-import DavidNohejl.Erdos.EP64.GadgetImpossible
-import DavidNohejl.Erdos.EP64.CutVertex
-import DavidNohejl.Erdos.EP64.TwoCut
-import Mathlib.Tactic
-import Mathlib.Combinatorics.SimpleGraph.Finite
-import Mathlib.Data.Finset.Card
+public import DavidNohejl.Erdos.Basic
+public import DavidNohejl.Erdos.EP64.Basic
+public import DavidNohejl.Erdos.EP64.Gadget
+public import DavidNohejl.Erdos.EP64.Walks
+public import DavidNohejl.Erdos.EP64.ChordResolution
+public import DavidNohejl.Erdos.EP64.InducedDegree
+public import DavidNohejl.Erdos.EP64.PendantComponent
+public import DavidNohejl.Erdos.EP64.GadgetImpossible
+public import DavidNohejl.Erdos.EP64.CutVertex
+public import DavidNohejl.Erdos.EP64.TwoCut
+public import Mathlib.Tactic
+public import Mathlib.Combinatorics.SimpleGraph.Finite
+public import Mathlib.Data.Finset.Card
 namespace DavidNohejl.Erdos.EP64
 
 open DavidNohejl.Erdos.Basic
@@ -36,11 +36,11 @@ open scoped Classical
 
 /-- Standard vertex 3-connectivity: deleting any set of at most 2 vertices
     leaves the remaining induced subgraph connected. -/
-def IsThreeConnected (H : SimpleGraph V) : Prop :=
+public def IsThreeConnected (H : SimpleGraph V) : Prop :=
   H.Connected ∧ ∀ (S : Set V),
     Set.ncard S ≤ 2 → (H.induce (Sᶜ : Set V)).Connected
 
-lemma cubic_card_ge_four [Nonempty V] (h_min : IsCubicMinimalCounterExample G) :
+public lemma cubic_card_ge_four [Nonempty V] (h_min : IsCubicMinimalCounterExample G) :
     4 ≤ Fintype.card V := by
   obtain ⟨v⟩ := ‹Nonempty V›
   have h := G.degree_lt_card_verts v
@@ -48,7 +48,7 @@ lemma cubic_card_ge_four [Nonempty V] (h_min : IsCubicMinimalCounterExample G) :
   omega
 
 /-- The minimal counterexample to the Erdős–Gyárfás conjecture is 3-connected. -/
-theorem minimal_counterexample_is_three_connected [Nonempty V]
+public theorem minimal_counterexample_is_three_connected [Nonempty V]
     (h_min : IsCubicMinimalCounterExample G) : IsThreeConnected G := by
   refine ⟨minimal_counterexample_connected G h_min, fun S hS => ?_⟩
   by_cases h_pre : (G.induce (Sᶜ : Set V)).Preconnected

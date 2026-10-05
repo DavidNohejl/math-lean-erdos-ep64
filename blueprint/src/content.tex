@@ -1,23 +1,101 @@
-% In this file you should put the actual content of the blueprint.
-% It will be used both by the web and the print version.
-% It should *not* include the \begin{document}
-%
-% If you want to split the blueprint content into several files then
-% the current file can be a simple sequence of \input. Otherwise It
-% can start with a \section or \chapter for instance.
+%! TEX root = print.tex
 
-\chapter{Gadget Reductions}
+\chapter{Introduction}
 
-\begin{definition}[Two-Attachment Gadget]
-\label{def:gadget}
-\lean{TwoAttachmentGadget}
+\section{The Erdős–Gyárfás Cycle Conjecture}
+
+\subsection{Background: The General Conjecture}
+
+A classic problem in extremal graph theory concerns cycle lengths in graphs with prescribed degree bounds. In 1995, Paul Erdős and András Gyárfás conjectured that every graph with minimum degree at least 3 must contain a cycle whose length is an exact power of two:
+
+\begin{theorem}[General Erdős–Gyárfás Conjecture]
+\label{conj:general_erdos_gyarfas}
+Every simple graph $G$ with minimum degree $\delta(G) \ge 3$ contains a simple cycle whose length is a power of two ($2^k$ for some integer $k \ge 2$).
+\end{theorem}
+
+While cycles of specific lengths or parities have been widely investigated, restricting lengths strictly to the sparse sequence $\{4, 8, 16, 32, \dots\}$ remains notoriously resistant to standard cycle-expansion techniques. The general conjecture is open even for restricted classes of graphs.
+
+\subsection{The Cubic Subcase}
+
+Since $\delta(G) \ge 3$ is minimal, 3-regular (cubic) graphs represent the primary structural frontier:
+
+\begin{definition}[Power-of-Two Cycle]
+\label{def:power_of_two_cycle}
+\lean{DavidNohejl.Erdos.EP64.HasPowerOfTwoCycle}
 \leanok
-A gadget consists of an induced subgraph with two attachment ports.
+Let $G = (V, E)$ be a simple graph. We say that $G$ has a \emph{power-of-two cycle} if there exists a simple cycle $C \subseteq G$ of length $|V(C)| = 2^k$ for some integer $k \ge 2$.
 \end{definition}
 
-\begin{theorem}[Cut Gadget Existence]
-\label{thm:exists_gadget}
-\lean{exists_gadget_of_cut2}
-\uses{def:gadget}
-Every minimal cubic counterexample admits a two-attachment gadget.
+\begin{theorem}[Erdős–Gyárfás Conjecture for Cubic Graphs]
+\label{conj:cubic_erdos_gyarfas}
+\uses{def:power_of_two_cycle}
+Every simple cubic graph $G$ with at least 4 vertices contains a simple cycle of length $2^k$ for some $k \ge 2$.
+\end{theorem}
+
+\section{Scope and Minimal Counterexamples}
+
+This formalization focuses on the cubic subcase. We investigate the structural connectivity of a hypothetical vertex-minimal counterexample.
+
+\begin{definition}[Minimal Cubic Counterexample]
+\label{def:minimal_counterexample}
+\lean{DavidNohejl.Erdos.EP64.IsCubicMinimalCounterExample}
+\uses{conj:cubic_erdos_gyarfas}
+A simple cubic graph $G$ is a \emph{minimal cubic counterexample} if $G$ contains no cycle of length $2^k$ ($k \ge 2$), and every simple cubic graph $H$ with $|V(H)| < |V(G)|$ contains a cycle of length $2^k$.
+\end{definition}
+
+\begin{definition}[3-Connectivity]
+\label{def:is_three_connected}
+\lean{DavidNohejl.Erdos.EP64.IsThreeConnected}
+\leanok
+A graph $G = (V, E)$ is \emph{3-connected} if $G$ is connected and for every vertex subset $S \subseteq V$ with $|S| \le 2$, the induced subgraph $G[S^c]$ on the complement is connected:
+\[
+\forall S \subseteq V,\quad |S| \le 2 \implies G[V \setminus S] \text{ is connected.}
+\]
+\end{definition}
+
+\section{The Master Reduction Theorem}
+
+The top-level target of this formalization is the elimination of 1-separators and 2-separators in any minimal counterexample.
+
+\begin{theorem}[3-Connectivity of Minimal Counterexample]
+\label{thm:minimal_counterexample_is_three_connected}
+\lean{DavidNohejl.Erdos.EP64.minimal_counterexample_is_three_connected}
+\leanok
+\uses{def:is_three_connected, def:minimal_counterexample, thm:exists_gadget_of_cut, thm:two_attachment_gadget_impossible}
+Let $G$ be a minimal cubic counterexample to the Erdős–Gyárfás conjecture on a nonempty vertex type $V$. Then $G$ is 3-connected:
+\[
+\text{IsThreeConnected}(G).
+\]
+\end{theorem}
+\begin{proof}
+\proves{thm:minimal_counterexample_is_three_connected}
+We show that $G$ is connected via \ref{lem:minimal_counterexample_connected}, and that deleting any $S \subseteq V$ with $|S| \le 2$ leaves $G[S^c]$ connected. 
+
+If $G[S^c]$ is preconnected, then since $|V| \ge 4$ (by \ref{lem:cubic_card_ge_four}) and $|S| \le 2$, the vertex set $S^c$ is nonempty, so $G[S^c]$ is connected.
+
+If $G[S^c]$ is not preconnected, the 2-separator yields a two-attachment cut gadget $E$ by \ref{thm:exists_gadget_of_cut}. By \ref{thm:two_attachment_gadget_impossible}, no two-attachment gadget can exist in a minimal counterexample, deriving a contradiction.
+\end{proof}
+
+\section{Blueprint Dependency Layout}
+
+The inductive elimination decomposes across the remaining chapters:
+
+\begin{itemize}
+  \item \textbf{Chapter 2 (Gadget Extraction):} Establishes \ref{thm:exists_gadget_of_cut}, extracting a two-attachment gadget $E$ from any disconnected complement $G[S^c]$ with $|S| \le 2$.
+  \item \textbf{Chapter 3 (Gadget Impossibility):} Proves \ref{thm:two_attachment_gadget_impossible} by contracting or replacing $E$ with a smaller cubic configuration $G'$, lifting its $2^k$-cycle back to $G$ to contradict minimality.
+\end{itemize}
+
+\chapter{Gadget Extraction}
+\begin{theorem}[Existence of Gadget from Cut]
+\label{thm:exists_gadget_of_cut}
+\lean{DavidNohejl.Erdos.EP64.exists_gadget_of_cut}
+Let $G$ be a minimal cubic counterexample and $S \subseteq V$ with $|S| \le 2$. If $G[S^c]$ is not preconnected, there exists a two-attachment gadget $E$.
+\end{theorem}
+
+
+\chapter{Gadget Impossibility} 
+\begin{theorem}[Impossibility of Two-Attachment Gadgets]
+\label{thm:two_attachment_gadget_impossible}
+\lean{DavidNohejl.Erdos.EP64.two_attachment_gadget_impossible}
+No minimal cubic counterexample contains a two-attachment gadget.
 \end{theorem}

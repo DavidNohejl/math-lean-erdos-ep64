@@ -6,25 +6,56 @@
 
 \subsection{Background: The General Conjecture}
 
-A classic problem in extremal graph theory concerns cycle lengths in graphs with prescribed degree bounds. In 1995, Paul Erdős and András Gyárfás conjectured that every graph with minimum degree at least 3 must contain a cycle whose length is an exact power of two:
+A classic problem in extremal graph theory concerns cycle lengths in graphs with prescribed degree bounds. In 1995, 
+Paul Erdős and András Gyárfás conjectured that every graph with minimum degree at least 3 must contain a cycle whose length is an exact power of two:
 
 \begin{theorem}[General Erdős–Gyárfás Conjecture]
 \label{conj:general_erdos_gyarfas}
 Every simple graph $G$ with minimum degree $\delta(G) \ge 3$ contains a simple cycle whose length is a power of two ($2^k$ for some integer $k \ge 2$).
 \end{theorem}
 
-While cycles of specific lengths or parities have been widely investigated, restricting lengths strictly to the sparse sequence $\{4, 8, 16, 32, \dots\}$ remains notoriously resistant to standard cycle-expansion techniques. The general conjecture is open even for restricted classes of graphs.
+While cycles of specific lengths or parities have been widely investigated, restricting lengths strictly to the sparse sequence $\{4, 8, 16, 32, \dots\}$ 
+remains notoriously resistant to standard cycle-expansion techniques. The general conjecture is open even for restricted classes of graphs.
 
-\subsection{The Cubic Subcase}
+Problem is listed as Erdos problem 64 on \url{https://www.erdosproblems.com/64}
+
+\subsection{What is already known}
+
+Despite its deceptively simple formulation, the Erd\H{o}s--Gy\'arf\'as conjecture remains widely open \cite{erdos1995some}. Substantial research over the last three decades has produced exact verifications for structured graph families, asymptotic cycle-spectrum density theorems, and computational search lower bounds.
+
+\paragraph{Structural Results for Specific Graph Classes}
+A primary theoretical approach has been settling the conjecture on graphs with restricted local topologies:
+\begin{itemize}
+    \item \textbf{Claw-free and Planar Families:} Shauger \cite{shauger1998results} initially confirmed the conjecture for $K_{1,m}$-free graphs under specific minimum degree assumptions. Daniel and Shauger \cite{daniel2001planar} subsequently proved that every planar claw-free graph with $\delta(G) \ge 3$ satisfies the conjecture.
+    \item \textbf{Cubic Planar Graphs:} Restricting the conjecture to planar cubic graphs isolates the core topological difficulties. Heckman and Krakovski \cite{heckman2013erdos} proved that the conjecture holds for all $3$-connected cubic planar graphs, showing that any such graph contains a cycle of length $2^m$ for some $2 \le m \le 7$.
+    \item \textbf{High Minors and Connectivity:} While graphs possessing dense clique minors or high connectivity naturally yield long, flexible cycle spaces, sparse graphs—and cubic graphs in particular—exhibit rigid cycle structures where standard cycle-expansion arguments fail.
+\end{itemize}
+
+\paragraph{Extremal and Density Results}
+A parallel line of work examines the distribution of even cycles in dense and sparse graphs:
+\begin{itemize}
+    \item Verstra\"ete \cite{verstraete2005unavoidable} and Sudakov--Verstra\"ete \cite{sudakov2008cycle} proved that any graph of average degree $d$ contains consecutive even cycle lengths covering an interval of size $\Omega(d^2)$.
+    \item While these extremal density theorems guarantee arithmetic progressions of even cycle lengths in dense graphs, they provide no guarantees for the sparse dyadic sequence $\{4, 8, 16, 32, \dots\}$ in graphs restricted to minimum degree $\delta(G) = 3$.
+\end{itemize}
+
+\paragraph{Computational Searches and Lower Bounds}
+Exhaustive computational searches have established lower bounds on the vertex count of any possible counterexample:
+\begin{itemize}
+    \item \textbf{General Graphs ($|V| \ge 17$):} Gordon Royle verified via exhaustive computational generation of all cubic and sub-cubic graphs that every graph with $\delta(G) \ge 3$ on at most $16$ vertices contains a cycle of length $2^k$ \cite{royle1997small}. Thus, any counterexample must have at least $17$ vertices.
+    \item \textbf{Cubic Graphs ($|V| \ge 30$):} Markstr\"om \cite{markstrom2004extremal} extended this search to regular cubic structures, proving that any cubic counterexample must have at least $30$ vertices. Markstr\"om highlighted four extremal cubic graphs on $24$ vertices (one of which is planar) that contain neither $C_4$ nor $C_8$; each of these four graphs, however, contains a $C_{16}$.
+    \item \textbf{Bipartite Subclasses:} Salehi Nowbandegani and Esfandiari \cite{salehi2011experimental} verified computationally that small bipartite cubic graphs do not yield counterexamples, demonstrating that girth constraints alone do not readily generate counterexamples.
+\end{itemize}
+
+Together, these results establish that any counterexample must be a sparse, $3$-connected cubic graph with high girth and intricate attachment properties, directly motivating our formalization of the reduction to minimal cubic configurations.
+
+
+
+\section{Scope of this Formalization}
+
+This formalization focuses on the cubic subcase. We investigate the structural connectivity of a hypothetical vertex-minimal counterexample.
 
 Since $\delta(G) \ge 3$ is minimal, 3-regular (cubic) graphs represent the primary structural frontier:
 
-\begin{definition}[Power-of-Two Cycle]
-\label{def:power_of_two_cycle}
-\lean{DavidNohejl.Erdos.EP64.HasPowerOfTwoCycle}
-\leanok
-Let $G = (V, E)$ be a simple graph. We say that $G$ has a \emph{power-of-two cycle} if there exists a simple cycle $C \subseteq G$ of length $|V(C)| = 2^k$ for some integer $k \ge 2$.
-\end{definition}
 
 \begin{theorem}[Erdős–Gyárfás Conjecture for Cubic Graphs]
 \label{conj:cubic_erdos_gyarfas}
@@ -32,26 +63,26 @@ Let $G = (V, E)$ be a simple graph. We say that $G$ has a \emph{power-of-two cyc
 Every simple cubic graph $G$ with at least 4 vertices contains a simple cycle of length $2^k$ for some $k \ge 2$.
 \end{theorem}
 
-\section{Scope and Minimal Counterexamples}
-
-This formalization focuses on the cubic subcase. We investigate the structural connectivity of a hypothetical vertex-minimal counterexample.
 
 \begin{definition}[Minimal Cubic Counterexample]
 \label{def:minimal_counterexample}
-\lean{DavidNohejl.Erdos.EP64.IsCubicMinimalCounterExample}
+\lean{DavidNohejl.Erdos.EP64.Basic.IsCubicMinimalCounterExample}
 \uses{conj:cubic_erdos_gyarfas}
 A simple cubic graph $G$ is a \emph{minimal cubic counterexample} if $G$ contains no cycle of length $2^k$ ($k \ge 2$), and every simple cubic graph $H$ with $|V(H)| < |V(G)|$ contains a cycle of length $2^k$.
 \end{definition}
 
-\begin{definition}[3-Connectivity]
+\begin{definition}[Vertex 3-Connectivity]
 \label{def:is_three_connected}
 \lean{DavidNohejl.Erdos.EP64.IsThreeConnected}
 \leanok
-A graph $G = (V, E)$ is \emph{3-connected} if $G$ is connected and for every vertex subset $S \subseteq V$ with $|S| \le 2$, the induced subgraph $G[S^c]$ on the complement is connected:
+A graph $G = (V, E)$ is \emph{vertex 3-connected} if $G$ is connected and for every vertex subset $S \subseteq V$ with $|S| \le 2$, the induced subgraph $G[S^c]$ on the complement is connected:
 \[
 \forall S \subseteq V,\quad |S| \le 2 \implies G[V \setminus S] \text{ is connected.}
 \]
 \end{definition}
+
+The choice of focusing on cubic graphs has interesting implications. In some sense, it is the well structured case, there are no vertices of arbitrary high degree.
+On the other hand it's most restrictive, and the most difficult case, as there is no room to add edges to create cycles of length $2^k$.
 
 \section{The Master Reduction Theorem}
 
@@ -69,7 +100,7 @@ Let $G$ be a minimal cubic counterexample to the Erdős–Gyárfás conjecture o
 \end{theorem}
 \begin{proof}
 \proves{thm:minimal_counterexample_is_three_connected}
-We show that $G$ is connected via \ref{lem:minimal_counterexample_connected}, and that deleting any $S \subseteq V$ with $|S| \le 2$ leaves $G[S^c]$ connected. 
+We show that $G$ is connected via \lean{DavidNohejl.Erdos.EP64.minimal_counterexample_is_connected}, and that deleting any $S \subseteq V$ with $|S| \le 2$ leaves $G[S^c]$ connected. 
 
 If $G[S^c]$ is preconnected, then since $|V| \ge 4$ (by \ref{lem:cubic_card_ge_four}) and $|S| \le 2$, the vertex set $S^c$ is nonempty, so $G[S^c]$ is connected.
 
@@ -99,3 +130,6 @@ Let $G$ be a minimal cubic counterexample and $S \subseteq V$ with $|S| \le 2$. 
 \lean{DavidNohejl.Erdos.EP64.two_attachment_gadget_impossible}
 No minimal cubic counterexample contains a two-attachment gadget.
 \end{theorem}
+
+\bibliographystyle{plain}
+\bibliography{references.bib}

@@ -171,3 +171,5 @@ Copy-Item -Recurse -Force ".lake\build\doc\*" ".lake\build\blueprint\docs\"
 ```
 
 Deploying `.lake/build/blueprint/` will ensure all blueprint nodes and declaration links resolve properly.
+
+There is known issue with bibliografy - has to do leanblueprint pdf before leanblueprint web

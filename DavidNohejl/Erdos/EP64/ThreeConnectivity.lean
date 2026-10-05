@@ -40,6 +40,7 @@ public def IsThreeConnected (H : SimpleGraph V) : Prop :=
   H.Connected ∧ ∀ (S : Set V),
     Set.ncard S ≤ 2 → (H.induce (Sᶜ : Set V)).Connected
 
+/-- A lemma stating that a cubic graph has at least 4 vertices. -/
 public lemma cubic_card_ge_four [Nonempty V] (h_min : IsCubicMinimalCounterExample G) :
     4 ≤ Fintype.card V := by
   obtain ⟨v⟩ := ‹Nonempty V›

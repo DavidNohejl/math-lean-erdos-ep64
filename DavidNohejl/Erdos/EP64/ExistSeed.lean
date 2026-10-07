@@ -1,12 +1,10 @@
 /-
-  exists_seed_S : staged proof (UNCOMPILED), written against your Basic.lean / Gadget.lean.
+  exists_seed_S
   Facts used:
     deg v = (neighborSet v).ncard ;  MinDegreeThree G = ∀ v, G.deg v ≥ 3
     IsPowerOfTwo n = ∃ k, n = 2^k   (so j ≥ 2 must be derived from length ≥ 3)
     cycle_lengths_induce_subset G s : CycleLengths (G.induce s) ⊆ CycleLengths G
-       -- NOTE: this lemma (and induceEmbedding) is not marked `public` in Basic.lean;
-       -- in a `module` file it must be `public` to be used from another file.
-  Block status:  1 ✔ (proof)   2 ✔ (proof)   3 ✔ (proof)   4 sorry + plan   5 ✔ (assembly)
+  Block status:  1 ✔ (proof)   2 ✔ (proof)   3 ✔ (proof)   4 ✔ (proof)    5 ✔ (assembly)
 -/
 module
 
@@ -27,7 +25,7 @@ universe u
 
 /-- `ℓ` is the length of a path from `a` to `b` in `G` all of whose vertices lie in `s`.
 (Also defined in GadgetImpossibleFlip.lean; keep only one copy.) -/
-def PathLenIn {V : Type*} (G : SimpleGraph V) (s : Set V) (a b : V) (ℓ : ℕ) : Prop :=
+public def PathLenIn {V : Type*} (G : SimpleGraph V) (s : Set V) (a b : V) (ℓ : ℕ) : Prop :=
   ∃ w : G.Walk a b, w.IsPath ∧ (∀ x ∈ w.support, x ∈ s) ∧ w.length = ℓ
 
 /-! ### Generic edge-adding lemmas -/
@@ -238,12 +236,12 @@ lemma TwoAttachmentGadget.closureS_cycle_to_path (E : TwoAttachmentGadget G)
   have hW' : W'.IsPath := hW.transfer hsub
 
   -- The walk mapped to G:
-  let W_map := W'.map (induceEmbedding G E.s).toHom
+  --let W_map := W'.map (induceEmbedding G E.s).toHom
   -- Re-anchor endpoints to E.p and E.q:
-  have ha_eq : (induceEmbedding G E.s a : V) = E.p := rfl
-  have hb_eq : (induceEmbedding G E.s b : V) = E.q := rfl
-  have W_G : G.Walk E.p E.q := by
-    cases ha_eq; cases hb_eq; exact W_map
+  --have ha_eq : (induceEmbedding G E.s a : V) = E.p := rfl
+  --have hb_eq : (induceEmbedding G E.s b : V) = E.q := rfl
+  --have W_G : G.Walk E.p E.q := by
+--    cases ha_eq; cases hb_eq; exact W_map
 
   let W' := W.transfer (G.induce E.s) hsub
   have hW' : W'.IsPath := hW.transfer hsub

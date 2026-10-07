@@ -31,12 +31,6 @@ open scoped Classical
 universe u
 variable {V : Type u} [Fintype V]
 
-/-! ### Path-length predicates -/
-
-/-- `ℓ` is the length of a path from `a` to `b` in `G` all of whose vertices lie in `s`. -/
-public def PathLenIn (G : SimpleGraph V) (s : Set V) (a b : V) (ℓ : ℕ) : Prop :=
-  ∃ w : G.Walk a b, w.IsPath ∧ (∀ x ∈ w.support, x ∈ s) ∧ w.length = ℓ
-
 /-! ### 1. Seed on the S side -/
 
 /-- (ROUTINE, uses closure) If the gadget side `S` closed by the edge `pq` is a smaller

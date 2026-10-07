@@ -13,6 +13,7 @@ module
 public import DavidNohejl.Erdos.Basic
 public import DavidNohejl.Erdos.EP64.Basic
 public import DavidNohejl.Erdos.EP64.Gadget
+public import DavidNohejl.Erdos.EP64.Walks
 public import Mathlib.Tactic
 
 namespace DavidNohejl.Erdos.EP64
@@ -157,26 +158,113 @@ lemma TwoAttachmentGadget.closureS_lift_cycle (E : TwoAttachmentGadget G)
   rw [SimpleGraph.Walk.length_transfer] at hmem
   exact cycle_lengths_induce_subset G E.s hmem
 
+
+/-- A cycle through the edge `ab` (based at `a`) yields an `a`–`b` path of length `L - 1`
+that avoids the edge `ab`. -/
+lemma cycle_edge_path {α : Type*} {K : SimpleGraph α} {a b : α} (C : K.Walk a a)
+    (hC : C.IsCycle) (hab : s(a, b) ∈ C.edges) :
+    ∃ W : K.Walk a b, W.IsPath ∧ W.length + 1 = C.length ∧ s(a, b) ∉ W.edges := by
+  cases C with
+  | nil =>
+    have := hC.three_le_length
+    simp at this
+  | cons h P =>
+    rename_i x
+    rw [SimpleGraph.Walk.cons_isCycle_iff] at hC
+    obtain ⟨hPpath, hnot⟩ := hC
+    rw [SimpleGraph.Walk.edges_cons, List.mem_cons] at hab
+    rcases hab with hab | hab
+    · -- first step of the cycle is the edge ab
+      have hbx : b = x := Sym2.congr_right.mp hab
+      subst hbx
+      refine ⟨P.reverse, hPpath.reverse, by simp, ?_⟩
+      rw [SimpleGraph.Walk.edges_reverse, List.mem_reverse]
+      exact hnot
+    · -- ab is the last edge of the cycle: reverse P and peel its first step
+      have hxa : a ≠ x := h.ne
+      generalize hR : P.reverse = R
+      have hRpath : R.IsPath := hR ▸ hPpath.reverse
+      have hRedges : s(a, b) ∈ R.edges := by
+        rw [← hR, SimpleGraph.Walk.edges_reverse, List.mem_reverse]
+        exact hab
+      cases R with
+      | nil => exact absurd rfl hxa
+      | cons h' Q =>
+        rename_i y
+        rw [SimpleGraph.Walk.cons_isPath_iff] at hRpath
+        obtain ⟨hQpath, haQ⟩ := hRpath
+        rw [SimpleGraph.Walk.edges_cons, List.mem_cons] at hRedges
+        have hby : b = y := by
+          rcases hRedges with hE | hE
+          · exact Sym2.congr_right.mp hE
+          · exact absurd (SimpleGraph.Walk.fst_mem_support_of_mem_edges Q hE) haQ
+        subst hby
+        refine ⟨SimpleGraph.Walk.cons h Q.reverse, ?_, ?_, ?_⟩
+        · rw [SimpleGraph.Walk.cons_isPath_iff]
+          refine ⟨hQpath.reverse, ?_⟩
+          rw [SimpleGraph.Walk.support_reverse, List.mem_reverse]
+          exact haQ
+        · have hlen := congrArg SimpleGraph.Walk.length hR
+          simp at hlen ⊢
+          omega
+        · rw [SimpleGraph.Walk.edges_cons, List.mem_cons]
+          rintro (hE | hE)
+          · exact hnot (by
+              have : b = x := Sym2.congr_right.mp hE
+              exact this ▸ hab)
+          · rw [SimpleGraph.Walk.edges_reverse, List.mem_reverse] at hE
+            exact haQ (SimpleGraph.Walk.fst_mem_support_of_mem_edges Q hE)
+
 omit [Fintype V] in
 /-- BLOCK 4 (a cycle through the new edge gives a `p`–`q` path of length `L - 1` inside `S`). -/
 lemma TwoAttachmentGadget.closureS_cycle_to_path (E : TwoAttachmentGadget G)
     {v : ↥E.s} (C : E.closureS.Walk v v) (hC : C.IsCycle)
     (hyes : s(⟨E.p, E.hp_mem⟩, ⟨E.q, E.hq_mem⟩) ∈ C.edges) :
     PathLenIn G E.s E.p E.q (C.length - 1) := by
-  sorry
-  /- PLAN.  a := ⟨p,_⟩, b := ⟨q,_⟩.
-     1. `a ∈ C.support` (fst_mem_support_of_mem_edges); `C' := C.rotate`; it is a cycle
-        (`IsCycle.rotate`), has the same length and the same edge set up to permutation
-        (`Walk.rotate_edges : (c.rotate h).edges ~r c.edges`).
-     2. `cases C'`: `cons h P` with `P : Walk x a`, `P.IsPath`, `s(a,x) ∉ P.edges`
-        (`Walk.cons_isCycle_iff`).
-     3. Case x = b : `P : Walk b a`, a path avoiding the edge ab.
-        Case x ≠ b : then `s(a,b) ∈ P.edges`; write `P.reverse = cons h' Q` (path from a);
-        `a ∉ Q.support` forces `y = b`, so `Q : Walk b x` and `Q.concat h.symm : Walk b a`
-        is a path of length `C.length - 1` avoiding ab.
-     4. All its edges are non-ab, so by `closureS_edge_mem` it transfers to `G.induce E.s`;
-        reverse it and push along `Walk.map (induceEmbedding G E.s).toHom`
-        to get a `G.Walk p q` with support in `E.s`. -/
+  let a : ↥E.s := ⟨E.p, E.hp_mem⟩
+  let b : ↥E.s := ⟨E.q, E.hq_mem⟩
+  have ha : a ∈ C.support :=
+    SimpleGraph.Walk.fst_mem_support_of_mem_edges C hyes
+  have hC' : (C.rotate a ha).IsCycle := hC.rotate ha
+  have hrot : (C.rotate a ha).edges.IsRotated C.edges := C.rotate_edges a ha
+  have hyes' : s(a, b) ∈ (C.rotate a ha).edges :=
+    hrot.perm.mem_iff.mpr hyes
+  have hlen : (C.rotate a ha).length = C.length := by
+    simp
+  obtain ⟨W, hW, hWlen, hWnot⟩ := cycle_edge_path (C.rotate a ha) hC' hyes'
+  have hsub : ∀ e ∈ W.edges, e ∈ (G.induce E.s).edgeSet := fun e he =>
+    E.closureS_edge_mem (W.edges_subset_edgeSet he) (fun h => hWnot (h ▸ he))
+  let W' := W.transfer (G.induce E.s) hsub
+  have hW' : W'.IsPath := hW.transfer hsub
+
+  -- The walk mapped to G:
+  let W_map := W'.map (induceEmbedding G E.s).toHom
+  -- Re-anchor endpoints to E.p and E.q:
+  have ha_eq : (induceEmbedding G E.s a : V) = E.p := rfl
+  have hb_eq : (induceEmbedding G E.s b : V) = E.q := rfl
+  have W_G : G.Walk E.p E.q := by
+    cases ha_eq; cases hb_eq; exact W_map
+
+  let W' := W.transfer (G.induce E.s) hsub
+  have hW' : W'.IsPath := hW.transfer hsub
+
+  let φ : (G.induce E.s) →g G := {
+    toFun := Subtype.val
+    map_rel' := fun hadj => hadj
+  }
+  let W_G : G.Walk E.p E.q := W'.map φ
+
+  refine ⟨W_G, ?_, ?_, ?_⟩
+  · exact SimpleGraph.Walk.IsPath.map Subtype.val_injective hW'
+  · intro x hx
+    dsimp [W_G] at hx
+    rw [SimpleGraph.Walk.support_map] at hx
+    obtain ⟨y, -, rfl⟩ := List.mem_map.mp hx
+    exact y.2
+  · dsimp [W_G]
+    rw [SimpleGraph.Walk.length_map]
+    simp only [W', SimpleGraph.Walk.length_transfer]
+    omega
 
 /-- BLOCK 5 (assembly). -/
 lemma TwoAttachmentGadget.exists_seed_S

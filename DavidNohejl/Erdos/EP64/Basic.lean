@@ -78,7 +78,8 @@ variable (G : SimpleGraph V)
 
 /-- The induced-subgraph embedding `G.induce s ↪g G`, built directly from
     the definition of `induce`. -/
-def induceEmbedding (s : Set V) : (G.induce s) ↪g G where
+@[expose]
+public def induceEmbedding (s : Set V) : (G.induce s) ↪g G where
   toFun := Subtype.val
   inj' := Subtype.val_injective
   map_rel_iff' := by intro a b; rfl

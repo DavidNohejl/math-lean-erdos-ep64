@@ -1,0 +1,73 @@
+\chapter{Gadget Impossibility} 
+
+In this chapter, we prove that no minimal cubic counterexample can contain a two-attachment gadget.
+
+
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+The approach to proving \texttt{two\_attachment\_gadget\_impossible} relies on a minimality contradiction via cycle lifting. The strategy unfolds in three main steps:
+
+\begin{enumerate}
+    \item \textbf{Exploiting Minimality:} 
+    We start with the defining property of a minimal counterexample: $G$ contains no cycle of length $2^k$ ($k \ge 2$), but every strictly smaller cubic graph $H$ ($|V(H)| < |V(G)|$) is guaranteed to contain one.
+    
+    \item \textbf{Shrinking the Gadget (Reduction):} 
+    If a two-attachment gadget exists—meaning a local subgraph connected to the rest of the graph through only two cut vertices—we can structurally modify, contract, or replace that gadget to form a new, smaller cubic graph $H$. Because we removed or compressed the gadget, $H$ has strictly fewer vertices than $G$ ($|V(H)| < |V(G)|$).
+    
+    \item \textbf{Lifting the Cycle Back:} 
+    Because $H$ is smaller, minimality forces $H$ to contain a power-of-two cycle ($C_H$ of length $2^k$). We then analyze how that cycle behaves when mapped back to the original graph $G$:
+    \begin{itemize}
+        \item If the cycle in $H$ avoids the contracted region, it exists directly in $G$.
+        \item If it passes through the modified gadget, we show that it can be unpacked or routed through the full gadget structure in $G$ without breaking the power-of-two constraint.
+    \end{itemize}
+\end{enumerate}
+
+In either case, finding a $2^k$-cycle in $G$ contradicts our initial assumption that $G$ was a counterexample. Therefore, no minimal counterexample can contain a two-attachment gadget, forcing any counterexample to be fully $3$-connected.
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+
+The current path is blocked. We are unable to prove \ref{thm:branch2_interior_chord_impossible}.
+And \ref{thm:exists_internal_path_length_matching_ext1_ext1} is also missing proof 
+
+\begin{theorem}[Impossibility of Two-Attachment Gadgets]
+\label{thm:two_attachment_gadget_impossible}
+\leanok
+\lean{DavidNohejl.Erdos.EP64.two_attachment_gadget_impossible}
+\uses{thm:exists_external_path_of_forced_cycle_ext1_ext1, thm:exists_internal_path_length_matching_ext1_ext1}
+No minimal cubic counterexample contains a two-attachment gadget.
+\end{theorem}
+
+\begin{theorem}[exists external path of forced cycle ext1 ext1]
+\label{thm:exists_external_path_of_forced_cycle_ext1_ext1}
+\lean{DavidNohejl.Erdos.EP64.exists_external_path_of_forced_cycle_ext1_ext1}
+\leanok
+\end{theorem}
+
+\begin{theorem}[exists external path of forced cycle ext1 ext1]
+\label{thm:exists_external_path_of_forced_cycle_ext1_ext1}
+\lean{DavidNohejl.Erdos.EP64.exists_external_path_of_forced_cycle_ext1_ext1}
+\leanok
+\uses{thm:branch2_interior_chord_impossible}
+\end{theorem}
+
+\begin{theorem}[exists internal path of forced cycle ext1 ext1 [SORRY]]
+\label{thm:exists_internal_path_length_matching_ext1_ext1}
+\lean{DavidNohejl.Erdos.EP64.exists_internal_path_of_forced_cycle_ext1_ext1}
+\leanok
+\end{theorem}
+
+\begin{theorem}[pendant component impossibl]
+\label{thm:pendant_component_impossible}
+\lean{DavidNohejl.Erdos.EP64.pendant_component_impossible}
+\leanok
+\end{theorem}
+
+\begin{theorem}[pendant component impossibl]
+\label{thm:exists_internal_path}
+\lean{DavidNohejl.Erdos.EP64.TwoAttachmentGadget.exists_internal_path}
+\leanok
+\end{theorem}
+
+\begin{theorem}[branch2 interior chord impossible [SORRY]]
+\label{thm:branch2_interior_chord_impossible}
+\lean{DavidNohejl.Erdos.EP64.branch2_interior_chord_impossible}
+\leanok
+\end{theorem}

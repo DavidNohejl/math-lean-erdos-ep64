@@ -1,0 +1,50 @@
+
+\chapter{Gadget Extraction}
+
+In this chapter, we show that if there exists a cut in minimal counterexample, then it must contain TwoAttachmentGadget.
+
+\begin{theorem}[Existence of Gadget from Cut]
+\label{thm:exists_gadget_of_cut}
+\lean{DavidNohejl.Erdos.EP64.exists_gadget_of_cut}
+\leanok
+\uses{
+    def:minimal_cubic_counterexample, 
+    lem:minimal_counterexample_connected, 
+    thm:minimal_ce_no_cut_vertex, 
+    lem:exists_smaller_side_of_two_cut,
+    lem::exists_gadget_of_component
+}   
+Let $G$ be a minimal cubic counterexample and $S \subseteq V$ with $|S| \le 2$. If $G[S^c]$ is not preconnected, there exists a two-attachment gadget $E$.
+\end{theorem}
+
+\begin{theorem}[A minimal counterexample to Erdős–Gyárfás has no cut vertices]
+\label{thm:minimal_ce_no_cut_vertex}
+\lean{DavidNohejl.Erdos.EP64.minimal_ce_no_cut_vertex}
+\leanok
+\uses{thm:exists_cut_vertex_attachment}
+\proves{thm:exists_gadget_of_cut}
+\end{theorem}
+
+\begin{theorem}[exists cut vertex attachment]
+\label{thm:exists_cut_vertex_attachment}
+\lean{DavidNohejl.Erdos.EP64.exists_cut_vertex_attachment}
+\leanok
+\uses{lem:minimal_ce_proper_induced_low_degree}
+\proves{thm:minimal_ce_no_cut_vertex}
+\end{theorem}
+
+\begin{lemma}[minimal ce proper induced low degree]
+\label{lem:minimal_ce_proper_induced_low_degree}
+\lean{DavidNohejl.Erdos.EP64.minimal_ce_proper_induced_low_degree}
+\leanok
+\uses{thm:cycle_lengths_induce_subset}
+\proves{thm:exists_cut_vertex_attachment}
+\end{lemma}
+
+\begin{theorem}[cycle lengths induce subset]
+\label{thm:cycle_lengths_induce_subset}
+\lean{DavidNohejl.Erdos.EP64.cycle_lengths_induce_subset}
+\leanok
+\proves{lem:minimal_ce_proper_induced_low_degree}
+\proves{thm:cycle_lengths_induce_subset}
+\end{theorem}

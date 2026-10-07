@@ -86,7 +86,7 @@ def induceEmbedding (s : Set V) : (G.induce s) ↪g G where
 /-- Every cycle length realized inside the induced subgraph on `s` is also
     realized in `G` itself: cycles are preserved (and hence their lengths)
     under the injective graph embedding `G.induce s ↪g G`. -/
-theorem cycle_lengths_induce_subset (s : Set V) :
+public theorem cycle_lengths_induce_subset (s : Set V) :
     CycleLengths (G.induce s) ⊆ CycleLengths G := by
 
   rintro n ⟨v, w, hw, hlen⟩

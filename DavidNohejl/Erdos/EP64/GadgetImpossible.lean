@@ -725,7 +725,7 @@ omit [Fintype V] in
 /-- Gluing an internal gadget path `w_int` to an external path `w_ext.reverse` forms a cycle,
 provided `w_int` is strictly internal to `E.s`, `w_ext` avoids `E.s \ {p, q}`, and `w_ext`
 has length at least 2. -/
-lemma TwoAttachmentGadget.isCycle_append_reverse
+public lemma TwoAttachmentGadget.isCycle_append_reverse
     {G : SimpleGraph V}(E : TwoAttachmentGadget G)
     {w_int : G.Walk E.p E.q} (hw_int_path : w_int.IsPath)
     (hw_int_supp : ∀ x ∈ w_int.support, x ∈ E.s)

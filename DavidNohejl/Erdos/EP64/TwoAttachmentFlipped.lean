@@ -4,8 +4,7 @@
 
   Seed comes from the SMALL side S = E.s (closure S + pq), the match is found inside
   the LARGE side T = E.sᶜ (u_p – u_q paths).  The only mathematical gap is the
-  hypothesis `TSideRun` (the run lemma on the T side).  The routine lemmas are marked
-  `sorry -- ROUTINE`; they are expected to be provable with the existing machinery.
+  hypothesis `TSideRun` (the run lemma on the T side).
 
   Names taken from the existing file: TwoAttachmentGadget (fields s p q hp_mem hq_mem
   h_ne h_proper h_deg_p h_deg_q h_deg_rest h_sealed h_size), CycleLengths, IsPowerOfTwo,
@@ -31,20 +30,7 @@ open scoped Classical
 universe u
 variable {V : Type u} [Fintype V]
 
-/-! ### 1. Seed on the S side -/
-
-/-- (ROUTINE, uses closure) If the gadget side `S` closed by the edge `pq` is a smaller
-min-degree-3 graph, minimality gives a dyadic cycle in it; it must use `pq`, so there is a
-`p`–`q` path inside `S` of length `2^j - 1`, with `j ≥ 2`. -/
-public lemma TwoAttachmentGadget.exists_seed_S
-    {G : SimpleGraph V} (h_min : IsCubicMinimalCounterExample G)
-    (E : TwoAttachmentGadget G)
-
-    (h_not_adj : ¬ G.Adj E.p E.q) :
-    ∃ j, 2 ≤ j ∧ PathLenIn G E.s E.p E.q (2 ^ j - 1) := by
-  sorry -- ROUTINE: closure lemma (new, S side), see notes
-
-/-! ### 2. The one hypothesis: run lemma on the T side -/
+/-! ### The one hypothesis: run lemma on the T side -/
 
 /-- THE OPEN STATEMENT.  For a gadget `E` of minimal size, with seed exponent `j`
 (`PathLenIn G E.s E.p E.q (2^j - 1)`), and external neighbours `u_p u_q` of `p q`,

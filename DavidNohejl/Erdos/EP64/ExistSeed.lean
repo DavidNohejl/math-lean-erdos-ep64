@@ -25,6 +25,7 @@ universe u
 
 /-- `ℓ` is the length of a path from `a` to `b` in `G` all of whose vertices lie in `s`.
 (Also defined in GadgetImpossibleFlip.lean; keep only one copy.) -/
+@[expose]
 public def PathLenIn {V : Type*} (G : SimpleGraph V) (s : Set V) (a b : V) (ℓ : ℕ) : Prop :=
   ∃ w : G.Walk a b, w.IsPath ∧ (∀ x ∈ w.support, x ∈ s) ∧ w.length = ℓ
 
@@ -265,7 +266,7 @@ lemma TwoAttachmentGadget.closureS_cycle_to_path (E : TwoAttachmentGadget G)
     omega
 
 /-- BLOCK 5 (assembly). -/
-lemma TwoAttachmentGadget.exists_seed_S
+public lemma TwoAttachmentGadget.exists_seed_S
     (h_min : IsCubicMinimalCounterExample G)
     (E : TwoAttachmentGadget G) (h_pq : ¬ G.Adj E.p E.q) :
     ∃ j, 2 ≤ j ∧ PathLenIn G E.s E.p E.q (2 ^ j - 1) := by

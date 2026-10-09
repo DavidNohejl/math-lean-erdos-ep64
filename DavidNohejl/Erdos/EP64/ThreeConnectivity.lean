@@ -48,14 +48,6 @@ public lemma cubic_card_ge_four [Nonempty V] (h_min : IsCubicMinimalCounterExamp
   rw [← SimpleGraph.deg_eq_degree, h_min.deg_eq v] at h
   omega
 
-/-- All remaining open mathematical reductions for the 2-attachment gadget step. -/
-public structure TwoCutReductionHypotheses : Prop where
-  run : TSideRun.{u}
-  no_chord : ∀ {V : Type u} [Fintype V] (G : SimpleGraph V) (E : TwoAttachmentGadget G) {up uq : V},
-    G.Adj E.p up → G.Adj E.q uq → up ∉ E.s → uq ∉ E.s → ¬ G.Adj up uq
-  balanced_scale : ∀ {V : Type u} [Fintype V] (G : SimpleGraph V) (E : TwoAttachmentGadget G) (j : ℕ),
-    2 ≤ j → PathLenIn G E.s E.p E.q (2 ^ j - 1) → 3 * 2 ^ j ≤ Nat.card (E.sᶜ : Set V)
-
 /-- The minimal counterexample to the Erdős–Gyárfás conjecture is 3-connected. -/
 public theorem minimal_counterexample_is_three_connected
     [Nonempty V]

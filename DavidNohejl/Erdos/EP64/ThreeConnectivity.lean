@@ -48,12 +48,24 @@ public lemma cubic_card_ge_four [Nonempty V] (h_min : IsCubicMinimalCounterExamp
   rw [← SimpleGraph.deg_eq_degree, h_min.deg_eq v] at h
   omega
 
+/-- All remaining open mathematical reductions for the 2-attachment gadget step. -/
+public structure TwoCutReductionHypotheses : Prop where
+  run : TSideRun.{u}
+  no_chord : ∀ {V : Type u} [Fintype V] (G : SimpleGraph V) (E : TwoAttachmentGadget G) {up uq : V},
+    G.Adj E.p up → G.Adj E.q uq → up ∉ E.s → uq ∉ E.s → ¬ G.Adj up uq
+  balanced_scale : ∀ {V : Type u} [Fintype V] (G : SimpleGraph V) (E : TwoAttachmentGadget G) (j : ℕ),
+    2 ≤ j → PathLenIn G E.s E.p E.q (2 ^ j - 1) → 3 * 2 ^ j ≤ Nat.card (E.sᶜ : Set V)
+
 /-- The minimal counterexample to the Erdős–Gyárfás conjecture is 3-connected. -/
 public theorem minimal_counterexample_is_three_connected
     [Nonempty V]
     (h_min : IsCubicMinimalCounterExample G)
     (hBal : NoBalancedBridge G)
     (tRun : TSideRun.{u})
+    (h_nadj_all : ∀ (E' : TwoAttachmentGadget G) {up uq : V},
+      G.Adj E'.p up → G.Adj E'.q uq → up ∉ E'.s → uq ∉ E'.s → ¬ G.Adj up uq)
+    (h_balanced_excluded : ∀ (E' : TwoAttachmentGadget G) (j : ℕ),
+      2 ≤ j → PathLenIn G E'.s E'.p E'.q (2 ^ j - 1) → 3 * 2 ^ j ≤ Nat.card (E'.sᶜ : Set V))
      : IsThreeConnected G := by
   refine ⟨minimal_counterexample_connected G h_min, fun S hS => ?_⟩
   by_cases h_pre : (G.induce (Sᶜ : Set V)).Preconnected
@@ -64,16 +76,19 @@ public theorem minimal_counterexample_is_three_connected
     have : Nonempty ↥(Sᶜ : Set V) := Fintype.card_pos_iff.mp (by omega)
     exact ⟨h_pre⟩
   · obtain ⟨E, hE⟩ := exists_gadget_of_cut hBal h_min S hS h_pre
-    exact (two_attachment_gadget_impossible tRun h_min E).elim
-
+    exact (two_attachment_gadget_impossible tRun h_min hBal E h_nadj_all h_balanced_excluded).elim
 
 public theorem minimal_ce_three_connected_or_balanced_bridge
     [Nonempty V]
     (tRun : TSideRun.{u})
-    (h_min : IsCubicMinimalCounterExample G) :
+    (h_min : IsCubicMinimalCounterExample G)
+    (h_nadj_all : ∀ (E' : TwoAttachmentGadget G) {up uq : V},
+      G.Adj E'.p up → G.Adj E'.q uq → up ∉ E'.s → uq ∉ E'.s → ¬ G.Adj up uq)
+    (h_balanced_excluded : ∀ (E' : TwoAttachmentGadget G) (j : ℕ),
+      2 ≤ j → PathLenIn G E'.s E'.p E'.q (2 ^ j - 1) → 3 * 2 ^ j ≤ Nat.card (E'.sᶜ : Set V)) :
     IsThreeConnected G ∨ ¬ NoBalancedBridge G := by
   by_cases hBal : NoBalancedBridge G
-  · exact Or.inl (minimal_counterexample_is_three_connected G h_min hBal tRun)
+  · exact Or.inl (minimal_counterexample_is_three_connected G h_min hBal tRun h_nadj_all h_balanced_excluded)
   · exact Or.inr hBal
 
 end DavidNohejl.Erdos.EP64

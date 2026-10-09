@@ -71,33 +71,6 @@ public lemma induced_deg_of_one_exit
   omega
 
 
-/-- If a vertex `a ∈ C` has degree 2 in `G.induce C`, then `C \ {a, b}` is nonempty
-    for any vertex `b`. (Since `a` has 2 distinct neighbors in `C`, at most one can be `b`). -/
-public lemma nonempty_interior_of_deg_two {V : Type*} {G : SimpleGraph V} [Fintype V]
-    (C : Set V) {a b : V} (ha : a ∈ C)
-    (h2 : (G.induce C).deg ⟨a, ha⟩ = 2) :
-    (C \ {a, b}).Nonempty := by
-  let center : C := ⟨a, ha⟩
-  have h_card : ((G.induce C).neighborSet center).ncard = 2 := h2
-
-  obtain ⟨u, hu_adj, w, hw_adj, huw_ne⟩ :
-      ∃ u ∈ (G.induce C).neighborSet center, ∃ w ∈ (G.induce C).neighborSet center, u ≠ w := by
-    have h_ge : 2 ≤ ((G.induce C).neighborSet center).ncard := by rw [h_card]
-    exact Set.one_lt_ncard_iff_nontrivial.mp h_ge
-  have hu_ne_center : u ≠ center := (SimpleGraph.ne_of_adj (G.induce C) hu_adj).symm
-  have hw_ne_center : w ≠ center := (SimpleGraph.ne_of_adj (G.induce C) hw_adj).symm
-  have hu_ne_a : (u : V) ≠ a := fun h => hu_ne_center (Subtype.ext h)
-  have hw_ne_a : (w : V) ≠ a := fun h => hw_ne_center (Subtype.ext h)
-  have huw_val_ne : (u : V) ≠ (w : V) := fun h => huw_ne (Subtype.ext h)
-  by_cases hu_eq_b : (u : V) = b
-  · refine ⟨w.1, w.2, ?_⟩
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or]
-    exact ⟨hw_ne_a, fun h => huw_val_ne (hu_eq_b.trans h.symm)⟩
-  · refine ⟨u.1, u.2, ?_⟩
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or]
-    exact ⟨hu_ne_a, hu_eq_b⟩
-
-
 /-- Shows that an attachment port of a 2-cut has induced degree 2
     in $K \cup \{p, q\}$ when the two cut vertices are adjacent -/
 public lemma two_cut_adjacent_port_degree_two

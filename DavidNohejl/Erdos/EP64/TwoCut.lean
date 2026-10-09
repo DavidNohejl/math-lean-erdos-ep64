@@ -189,7 +189,6 @@ lemma reachable_stays {W : Type*} (H : SimpleGraph W) (R : Set W)
   | nil => intro ha; exact ha
   | cons hadj _ ih => intro ha; exact ih (hR _ ha _ hadj)
 
-
 /-- Component `C` of a 2-cut `{p, q}` where both `p` and `q` have exactly one neighbour in `C`.
     Shifting both ports inward gives a gadget on `C` itself with ports `w`, `w'`. -/
 lemma cut_shift_gadget_both
@@ -205,7 +204,8 @@ lemma cut_shift_gadget_both
     (hp_mem : p ∈ s) (hq_mem : q ∈ s)
     (hp_one : (G.induce s).deg ⟨p, hp_mem⟩ = 1)
     (hq_one : (G.induce s).deg ⟨q, hq_mem⟩ = 1)
-    (h_size : 2 * Nat.card ↥s ≤ Nat.card V + 2) :
+    (h_size : 2 * Nat.card ↥s ≤ Nat.card V + 2)
+    (hBal : NoBalancedBridge G):
     ∃ E : TwoAttachmentGadget G, (E.s \ {E.p, E.q}).Nonempty := by
   classical
 
@@ -277,7 +277,7 @@ lemma cut_shift_gadget_both
       rcases hz_S with h | h
       · exact hzp h
       · exact hzq h
-    have h_pre := minimal_ce_no_cut_vertex G h_min w
+    have h_pre := minimal_ce_no_cut_vertex G h_min hBal w
     have hz_w : z ∈ ({w}ᶜ : Set V) := Set.mem_compl_singleton_iff.mpr hwz.ne.symm
     have hp_w : p ∈ ({w}ᶜ : Set V) := Set.mem_compl_singleton_iff.mpr hpw_adj.ne
     have h_reach := h_pre ⟨z, hz_w⟩ ⟨p, hp_w⟩
@@ -383,7 +383,6 @@ lemma cut_shift_gadget_both
   · -- Case v = gadget'.q
     -- Since gadget'.q is definitionally w':
     exact hv_ne_w' hq
-
 
 /-- Given a component C and a 2-cut {p, q} where p has exactly 1 neighbor w in C
     and q has 2 neighbors in C, shifting the cut to {w, q} on C ∪ {q} yields
@@ -634,6 +633,7 @@ lemma exists_gadget_of_component
     {V : Type*} [Fintype V]
     {G : SimpleGraph V} [DecidableRel G.Adj]
     [(v : V) → Fintype (G.neighborSet v)]
+    (hBal : NoBalancedBridge G)
     (h_min : IsCubicMinimalCounterExample G)
     (S : Set V) (p q : V) (hpq_ne : p ≠ q) (hS_eq : S = {p, q})
     (hp_S : p ∈ S) (hq_S : q ∈ S)
@@ -815,7 +815,7 @@ lemma exists_gadget_of_component
           have h_size_s : 2 * Nat.card ↑s ≤ Nat.card V + 2 := by
             convert h_size_K using 2
           exact cut_shift_gadget_both h_min S p q hp_S hq_S hS_eq hadj_pq
-            K hK_sub h_sealed_K s rfl hp_mem hq_mem hp1 hq1 h_size_s
+            K hK_sub h_sealed_K s rfl hp_mem hq_mem hp1 hq1 h_size_s hBal
 
         · -- Deg p = 1, Deg q = 2: cut-shift on p
           have : Nonempty V := ⟨p⟩
@@ -863,13 +863,18 @@ lemma mem_of_preconnected_compl_singleton {W : Type*} (H : SimpleGraph W) (y : W
     (h_pre ⟨u, hu_ne⟩ ⟨x, hx_ne⟩) hu
 
 
+section NeedsBal
+variable {V : Type u} [Fintype V] {G : SimpleGraph V}
+  (h_min : IsCubicMinimalCounterExample G) (hBal : NoBalancedBridge G)
+include hBal
+
 public theorem exists_gadget_of_cut [Nonempty V]
     (h_min : IsCubicMinimalCounterExample G)
     (S : Set V)
     (hS_card : S.ncard ≤ 2)
     (h_disc : ¬(G.induce Sᶜ).Preconnected) :
     ∃ E : TwoAttachmentGadget G, (E.s \ {E.p, E.q}).Nonempty := by
-  have h_no_cut_vertex := minimal_ce_no_cut_vertex G h_min
+  have h_no_cut_vertex := minimal_ce_no_cut_vertex G h_min hBal
   have h_conn := minimal_counterexample_connected G h_min
   classical
   have : Fintype S := Fintype.ofFinite S
@@ -1077,14 +1082,16 @@ public theorem exists_gadget_of_cut [Nonempty V]
         hu_in hu_in_ne_y hxy)
 
   rcases h_small_choices with h_size_C | h_size_D
-  · exact exists_gadget_of_component h_min S p q hpq_ne hS_eq hp_S hq_S
+  · exact exists_gadget_of_component hBal h_min S p q hpq_ne hS_eq hp_S hq_S
       C hC_sub h_sealed_C u1 hu1_in_C u2 hu2_Sc hu2_notin_C
       (by rwa [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card])
       (port_degree_ne_three_gen C hC_sub h_sealed_C u2 hu2_Sc hu2_notin_C)
       (port_has_neighbor_gen C hC_sub h_sealed_C u1 hu1_in_C hu1_Sc)
 
-  · exact exists_gadget_of_component h_min S p q hpq_ne hS_eq hp_S hq_S
+  · exact exists_gadget_of_component hBal h_min S p q hpq_ne hS_eq hp_S hq_S
       D hD_sub h_sealed_D u2 hu2_in_D u1 hu1_Sc hu1_notin_D
       (by rwa [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card])
       (port_degree_ne_three_gen D hD_sub h_sealed_D u1 hu1_Sc hu1_notin_D)
       (port_has_neighbor_gen D hD_sub h_sealed_D u2 hu2_in_D hu2_Sc)
+
+end NeedsBal

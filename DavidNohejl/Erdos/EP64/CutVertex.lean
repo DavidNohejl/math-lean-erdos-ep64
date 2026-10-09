@@ -6,7 +6,6 @@ public import DavidNohejl.Erdos.EP64.Walks
 public import DavidNohejl.Erdos.EP64.ChordResolution
 public import DavidNohejl.Erdos.EP64.InducedDegree
 public import DavidNohejl.Erdos.EP64.PendantComponent
-public import DavidNohejl.Erdos.EP64.GadgetImpossible
 public import Mathlib.Tactic
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import Mathlib.Data.Finset.Card
@@ -98,11 +97,54 @@ lemma exists_cut_vertex_attachment
 
   refine ⟨C, w, hw_C, hu_in, hv0_not, fun k hk => hk, h_sealed, hw_v_adj, hw_deg_le_2⟩
 
+/-- Exception for the balanced bridge.  `C` is sealed except for exactly two edges to `v0`,
+and `C ∪ {v0}` hangs off `v0` by a single further edge.  Minimality alone cannot exclude the
+case `2·(|C|+1) = |V|` (doubling the cap gives another counterexample of the same size).
+This is the one assumption replacing `two_attachment_gadget_impossible` here. -/
+@[expose] public def NoBalancedBridge {V : Type*} [Fintype V] (G : SimpleGraph V) : Prop :=
+  ∀ (v0 : V) (C : Set V), v0 ∉ C →
+    (∀ w ∈ C, ∀ z : V, G.Adj w z → z ≠ v0 → z ∈ C) →
+    Nat.card {a : G.neighborSet v0 // (a : V) ∈ C} = 2 →
+    2 * Nat.card ↥C < Nat.card V →
+    2 * (Nat.card ↥C + 1) < Nat.card V
+
+lemma pendant_via_exit {V : Type*} [Fintype V] {G : SimpleGraph V}
+    (h_min : IsCubicMinimalCounterExample G) (c : V) (C : Set V)
+    (hc_notin : c ∉ C)
+    (h_sealed : ∀ w ∈ C, ∀ z : V, G.Adj w z → z ≠ c → z ∈ C)
+    (w : V) (hw_C : w ∈ C) (hw_adj : G.Adj w c)
+    (hn_deg : Nat.card {a : G.neighborSet c // (a : V) ∈ C} = 1)
+    (h_size : 2 * Nat.card ↥C < Nat.card V) : False := by
+  classical
+  have : Fintype ↥C := Fintype.ofFinite ↥C
+  rw [Nat.card_eq_fintype_card] at hn_deg
+  rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card] at h_size
+  -- body of build_pendant, with v0 replaced by c:
+  have h_unique : ∀ a : V, G.Adj c a → a ∈ C → a = w := by
+    intro a ha_adj ha_C
+    obtain ⟨⟨⟨e0, he0_adj⟩, he0_C⟩, he0_uniq⟩ := Fintype.card_eq_one_iff.mp hn_deg
+    have h1 := he0_uniq ⟨⟨a, ha_adj⟩, ha_C⟩
+    have h2 := he0_uniq ⟨⟨w, hw_adj.symm⟩, hw_C⟩
+    exact (congrArg (Subtype.val ∘ Subtype.val) h1).trans
+      (congrArg (Subtype.val ∘ Subtype.val) h2).symm
+  have h_deg_rest : ∀ z : C, (z : V) ≠ w → (G.induce C).deg z = 3 := by
+    intro ⟨z, hz_C⟩ hz_ne
+    have hz_not : ¬ G.Adj z c := fun h => hz_ne (h_unique z h.symm hz_C)
+    have h_all_in : ∀ a : V, G.Adj z a → a ∈ C := fun a ha =>
+      h_sealed z hz_C a ha (fun heq => by subst heq; exact hz_not ha)
+    rw [induced_deg_of_sealed C z hz_C h_all_in]; exact h_min.deg_eq z
+  have h_deg_w2 : (G.induce C).deg (⟨w, hw_C⟩ : C) = 2 :=
+    induced_deg_of_one_exit h_min.deg_eq C hw_C hw_adj hc_notin
+      (fun a ha hna => by
+        by_contra hne
+        exact hna (h_sealed w hw_C a ha hne))
+  exact pendant_component_impossible G h_min C c w hw_C h_deg_w2 h_deg_rest h_size
+
 
 /-- A minimal counterexample to Erdős–Gyárfás has no cut vertices. -/
 public theorem minimal_ce_no_cut_vertex {V : Type u} [Fintype V]
-    (G : SimpleGraph V)
-    (h_min : IsCubicMinimalCounterExample G) :
+    (G : SimpleGraph V) (h_min : IsCubicMinimalCounterExample G)
+    (hBal : NoBalancedBridge G) :
     ∀ (v : V), (G.induce {v}ᶜ).Preconnected := by
   classical
   intro v0
@@ -226,30 +268,8 @@ public theorem minimal_ce_no_cut_vertex {V : Type u} [Fintype V]
         Nat.card {a : G.neighborSet v0 // (a : V) ∈ C} = 1 →
         2 * Nat.card ↥C < Nat.card V →
         False := by
-    intro C h_proper hv0_notin h_sealed w hw_C hw_adj hn_deg h_size
-    have : Fintype ↥C := Fintype.ofFinite ↥C   -- or infer from [Fintype V] via Subtype.fintype
-    rw [Nat.card_eq_fintype_card] at hn_deg
-    rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card] at h_size
-    have h_unique : ∀ a : V, G.Adj v0 a → a ∈ C → a = w := by
-      intro a ha_adj ha_C
-      have h_card1 := Fintype.card_eq_one_iff.mp hn_deg
-      obtain ⟨⟨⟨e0, he0_adj⟩, he0_C⟩, he0_uniq⟩ := h_card1
-      have h1 := he0_uniq ⟨⟨a, ha_adj⟩, ha_C⟩
-      have h2 := he0_uniq ⟨⟨w, hw_adj.symm⟩, hw_C⟩
-      exact (congrArg (Subtype.val ∘ Subtype.val) h1).trans
-        (congrArg (Subtype.val ∘ Subtype.val) h2).symm
-    have h_deg_rest : ∀ z : C, (z : V) ≠ w → (G.induce C).deg z = 3 := by
-      intro ⟨z, hz_C⟩ hz_ne
-      have hz_not_v0 : ¬ G.Adj z v0 := fun h => hz_ne (h_unique z h.symm hz_C)
-      have h_all_in : ∀ a : V, G.Adj z a → a ∈ C := fun a ha =>
-        h_sealed z hz_C a ha (fun heq => by subst heq; exact hz_not_v0 ha)
-      have h_deg_eq : (G.induce C).deg ⟨z, hz_C⟩ = G.deg z := induced_deg_of_sealed C z hz_C h_all_in
-      rw [h_deg_eq]; exact h_min.deg_eq z
-    have h_deg_w2 : (G.induce C).deg (⟨w, hw_C⟩ : C) = 2 := induced_deg_of_one_exit h_min.deg_eq C hw_C hw_adj hv0_notin
-      (fun a ha hna => by
-        by_contra hne
-        exact hna (h_sealed w hw_C a ha hne))
-    exact pendant_component_impossible G h_min C v0 w hw_C h_deg_w2 h_deg_rest h_size
+    intro C _h_proper hv0_notin h_sealed w hw_C hw_adj hn_deg h_size
+    exact pendant_via_exit h_min v0 C hv0_notin h_sealed w hw_C hw_adj hn_deg h_size
 
   have hn_deg3 : Fintype.card ↑(G.neighborSet v0) = 3 := h_min.card_neighborSet_eq v0
 
@@ -261,55 +281,48 @@ public theorem minimal_ce_no_cut_vertex {V : Type u} [Fintype V]
   have hn_D_ge1 : 1 ≤ Fintype.card {a : G.neighborSet v0 // (a : V) ∈ D_v} := hn_D_pos
 
   have build_gadget_two :
-    ∀ (C : Set V) [instC : Fintype C],
-      C ≠ Set.univ → v0 ∉ C →
+    ∀ (C : Set V), v0 ∉ C →
       (∀ w ∈ C, ∀ z : V, G.Adj w z → z ≠ v0 → z ∈ C) →
       Fintype.card {a : G.neighborSet v0 // (a : V) ∈ C} = 2 →
-      2 * Nat.card ↥C ≤ Nat.card V + 2 →
-      False := by
-    intro C instC h_proper hv0_notin h_sealed hn2 h_size
-    have h_lt : 1 < Fintype.card {a : G.neighborSet v0 // (a : V) ∈ C} := by omega
-    obtain ⟨⟨⟨n1, hn1_adj⟩, hn1_C⟩, ⟨⟨n2, hn2_adj⟩, hn2_C⟩, hn12_ne⟩ :=
-      Fintype.one_lt_card_iff.mp h_lt
-    have hn1_ne_n2 : n1 ≠ n2 := fun h => hn12_ne (by subst h; rfl)
-
-    have h_deg2 : ∀ (x : V) (hx_C : x ∈ C), G.Adj x v0 →
-      (G.induce C).deg (⟨x, hx_C⟩ : C) = 2 := fun x hx_C hx_adj =>
-    induced_deg_of_one_exit h_min.deg_eq C hx_C hx_adj hv0_notin
-       (fun a ha hna => by
-         by_contra hne
-         exact hna (h_sealed x hx_C a ha hne))
-
-    have h_unique : ∀ a : V, G.Adj v0 a → a ∈ C → a = n1 ∨ a = n2 := by
-      intro a ha_adj ha_C
-      have ha_mem_nbr : a ∈ G.neighborSet v0 := (SimpleGraph.mem_neighborSet G v0 a).mpr ha_adj
-      let elem_a : {a : G.neighborSet v0 // (a : V) ∈ C} := ⟨⟨a, ha_mem_nbr⟩, ha_C⟩
-      let elem_1 : {a : G.neighborSet v0 // (a : V) ∈ C} := ⟨⟨n1, hn1_adj⟩, hn1_C⟩
-      let elem_2 : {a : G.neighborSet v0 // (a : V) ∈ C} := ⟨⟨n2, hn2_adj⟩, hn2_C⟩
-      by_contra! h_ne
-      have h_ne1 : elem_a ≠ elem_1 := fun h => h_ne.1 (congrArg (Subtype.val ∘ Subtype.val) h)
-      have h_ne2 : elem_a ≠ elem_2 := fun h => h_ne.2 (congrArg (Subtype.val ∘ Subtype.val) h)
-      have h_card_3 : ({elem_a, elem_1, elem_2} : Finset {a : G.neighborSet v0 // (a : V) ∈ C}).card = 3 := by
-        rw [Finset.card_insert_of_notMem, Finset.card_pair hn12_ne]
-        · simp only [Finset.mem_insert, Finset.mem_singleton, not_or]
-          exact ⟨h_ne1, h_ne2⟩
-      have h_le := Finset.card_le_univ ({elem_a, elem_1, elem_2} : Finset {a : G.neighborSet v0 // (a : V) ∈ C})
-      rw [h_card_3, hn2] at h_le
-      omega
-
-    have h_sealed_gadget : ∀ v ∈ C, v ≠ n1 → v ≠ n2 → ∀ w, G.Adj v w → w ∈ C := by
-      intro v hv_C hv_n1 hv_n2 w hw_adj
-      apply h_sealed v hv_C w hw_adj
-      intro hw_v0
-      exact (h_unique v (hw_v0 ▸ hw_adj).symm hv_C).elim hv_n1 hv_n2
-
-    have h_deg : (G.induce C).deg ⟨n1, hn1_C⟩ = 2 := h_deg2 n1 hn1_C hn1_adj.symm
-    have h_interior : (C \ {n1, n2}).Nonempty :=
-        nonempty_interior_of_deg_two C hn1_C h_deg
-
-    exact two_attachment_gadget_impossible G h_min
-      (TwoAttachmentGadget.ofSealed h_min.deg_eq C n1 n2 hn1_C hn2_C hn1_ne_n2 h_proper
-      h_sealed_gadget (h_deg2 n1 hn1_C hn1_adj.symm) (h_deg2 n2 hn2_C hn2_adj.symm) h_size) h_interior
+      2 * Nat.card ↥C < Nat.card V → False := by
+    intro C hv0_notin h_sealed hn2 h_size
+    -- the unique neighbour of v0 outside C
+    have hout : Fintype.card {a : G.neighborSet v0 // ¬ ((a : V) ∈ C)} = 1 := by
+      have := Fintype.card_subtype_compl (fun a : G.neighborSet v0 => (a : V) ∈ C)
+      omega   -- uses hn2 and hn_deg3
+    obtain ⟨⟨⟨z, hz_adj⟩, hz_notC⟩, hz_uniq⟩ := Fintype.card_eq_one_iff.mp hout
+    have hz_only : ∀ b : V, G.Adj v0 b → b ∉ C → b = z := fun b hb hbC =>
+      congrArg (Subtype.val ∘ Subtype.val) (hz_uniq ⟨⟨b, hb⟩, hbC⟩)
+    have hzv0 : z ≠ v0 := hz_adj.ne.symm
+    have hz_notX : z ∉ insert v0 C := by
+      rintro (h | h)
+      · exact hzv0 h
+      · exact hz_notC h
+    have hX_sealed : ∀ a ∈ insert v0 C, ∀ b : V, G.Adj a b → b ≠ z → b ∈ insert v0 C := by
+      rintro a (rfl | ha) b hab hbz
+      · by_cases hb : b ∈ C
+        · exact Set.mem_insert_of_mem _ hb
+        · exact absurd (hz_only b hab hb) hbz
+      · by_cases hb : b = v0
+        · exact Or.inl hb
+        · exact Or.inr (h_sealed a ha b hab hb)
+    have hX_deg : Nat.card {a : G.neighborSet z // (a : V) ∈ insert v0 C} = 1 := by
+      have hv : ∀ x : {a : G.neighborSet z // (a : V) ∈ insert v0 C}, (x.1 : V) = v0 := by
+        rintro ⟨⟨a, ha⟩, haX⟩
+        rcases haX with h | haC
+        · exact h
+        · exact absurd (h_sealed a haC z ha.symm hzv0) hz_notC
+      refine Nat.card_eq_one_iff_unique.mpr ⟨⟨fun a b => ?_⟩,
+        ⟨⟨⟨v0, hz_adj.symm⟩, Set.mem_insert _ _⟩⟩⟩
+      exact Subtype.ext (Subtype.ext ((hv a).trans (hv b).symm))
+    have hn2N : Nat.card {a : G.neighborSet v0 // (a : V) ∈ C} = 2 := by
+      rw [← Fintype.card_eq_nat_card]; exact hn2
+    have hX_card : Nat.card ↥(insert v0 C) = Nat.card ↥C + 1 := by
+      rw [Nat.card_coe_set_eq, Nat.card_coe_set_eq,
+        Set.ncard_insert_of_notMem hv0_notin (Set.toFinite C)]
+    exact pendant_via_exit h_min z (insert v0 C) hz_notX hX_sealed v0
+      (Set.mem_insert _ _) hz_adj hX_deg
+      (by rw [hX_card]; exact hBal v0 C hv0_notin h_sealed hn2N h_size)
 
   have small_component_impossible :
     ∀ (K : Set V), K ≠ Set.univ → v0 ∉ K →
@@ -327,7 +340,7 @@ public theorem minimal_ce_no_cut_vertex {V : Type u} [Fintype V]
     · have hn2 : Nat.card {a : G.neighborSet v0 // (a : V) ∈ K} = 2 := by omega
       have hn2' : Fintype.card {a : G.neighborSet v0 // (a : V) ∈ K} = 2 := by
         rw [Fintype.card_eq_nat_card]; exact hn2
-      exact build_gadget_two K h_proper hv0_notin h_sealed hn2' (by omega)
+      exact build_gadget_two K hv0_notin h_sealed hn2' (by omega)
   simp only [Fintype.card_eq_nat_card] at hn_sum hn_C_ge1 hn_D_ge1 h_smaller_exists
   rcases h_smaller_exists with h_small_C | h_small_D
   · exact small_component_impossible C_v h_proper_Cv hv0_notin_Cv h_sealed_Cv

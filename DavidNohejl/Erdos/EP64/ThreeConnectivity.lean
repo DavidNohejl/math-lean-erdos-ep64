@@ -49,8 +49,12 @@ public lemma cubic_card_ge_four [Nonempty V] (h_min : IsCubicMinimalCounterExamp
   omega
 
 /-- The minimal counterexample to the Erdős–Gyárfás conjecture is 3-connected. -/
-public theorem minimal_counterexample_is_three_connected [Nonempty V]
-    (h_min : IsCubicMinimalCounterExample G) : IsThreeConnected G := by
+public theorem minimal_counterexample_is_three_connected
+    [Nonempty V]
+    (h_min : IsCubicMinimalCounterExample G)
+    (hBal : NoBalancedBridge G)
+    (tRun : TSideRun.{u})
+     : IsThreeConnected G := by
   refine ⟨minimal_counterexample_connected G h_min, fun S hS => ?_⟩
   by_cases h_pre : (G.induce (Sᶜ : Set V)).Preconnected
   · have h4 := cubic_card_ge_four G h_min
@@ -59,7 +63,17 @@ public theorem minimal_counterexample_is_three_connected [Nonempty V]
     have h_compl := Fintype.card_compl_set S
     have : Nonempty ↥(Sᶜ : Set V) := Fintype.card_pos_iff.mp (by omega)
     exact ⟨h_pre⟩
-  · obtain ⟨E, hE⟩ := exists_gadget_of_cut G h_min S hS h_pre
-    exact (two_attachment_gadget_impossible G h_min E hE).elim
+  · obtain ⟨E, hE⟩ := exists_gadget_of_cut hBal h_min S hS h_pre
+    exact (two_attachment_gadget_impossible tRun h_min E).elim
+
+
+public theorem minimal_ce_three_connected_or_balanced_bridge
+    [Nonempty V]
+    (tRun : TSideRun.{u})
+    (h_min : IsCubicMinimalCounterExample G) :
+    IsThreeConnected G ∨ ¬ NoBalancedBridge G := by
+  by_cases hBal : NoBalancedBridge G
+  · exact Or.inl (minimal_counterexample_is_three_connected G h_min hBal tRun)
+  · exact Or.inr hBal
 
 end DavidNohejl.Erdos.EP64

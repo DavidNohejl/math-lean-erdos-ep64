@@ -7,7 +7,6 @@ public import DavidNohejl.Erdos.EP64.Walks
 public import DavidNohejl.Erdos.EP64.ChordResolution
 public import DavidNohejl.Erdos.EP64.InducedDegree
 public import DavidNohejl.Erdos.EP64.PendantComponent
-public import DavidNohejl.Erdos.EP64.GadgetImpossible
 public import DavidNohejl.Erdos.EP64.CutVertex
 public import Mathlib.Tactic
 public import Mathlib.Combinatorics.SimpleGraph.Finite
@@ -178,16 +177,6 @@ def make_two_attachment_gadget
     · exact False.elim (hv_not_p rfl)
     · exact False.elim (hv_not_q rfl)
 
-
-/-- A walk in `H` starting inside a set `R` that `H`-edges cannot leave stays inside `R`. -/
-lemma reachable_stays {W : Type*} (H : SimpleGraph W) (R : Set W)
-    (hR : ∀ a ∈ R, ∀ b, H.Adj a b → b ∈ R) {a b : W}
-    (h : H.Reachable a b) (ha : a ∈ R) : b ∈ R := by
-  obtain ⟨walk⟩ := h
-  revert ha
-  induction walk with
-  | nil => intro ha; exact ha
-  | cons hadj _ ih => intro ha; exact ih (hR _ ha _ hadj)
 
 /-- Component `C` of a 2-cut `{p, q}` where both `p` and `q` have exactly one neighbour in `C`.
     Shifting both ports inward gives a gadget on `C` itself with ports `w`, `w'`. -/
@@ -848,19 +837,6 @@ lemma exists_smaller_side_of_two_cut
     2 * Fintype.card ↥((Sᶜ \ C) ∪ S) ≤ Fintype.card V + 2 := by
   have h_sum := two_cut_partition_card_sum S hS C hC
   omega
-
-/-- If `K` is closed under adjacency away from `y`, and `H - y` is preconnected,
-    then `K` contains every vertex other than `y` as soon as it contains one. -/
-lemma mem_of_preconnected_compl_singleton {W : Type*} (H : SimpleGraph W) (y : W)
-    (h_pre : (H.induce ({y}ᶜ : Set W)).Preconnected)
-    (K : Set W) (h_closed : ∀ z ∈ K, ∀ v, v ≠ y → H.Adj z v → v ∈ K)
-    {u x : W} (hu : u ∈ K) (hu_ne : u ≠ y) (hx_ne : x ≠ y) : x ∈ K := by
-  have h_R : ∀ a ∈ {a : ↥({y}ᶜ : Set W) | (a : W) ∈ K}, ∀ b,
-      (H.induce ({y}ᶜ : Set W)).Adj a b →
-      b ∈ {a : ↥({y}ᶜ : Set W) | (a : W) ∈ K} :=
-    fun a ha b hab => h_closed a.1 ha b.1 b.2 hab
-  exact reachable_stays (H.induce ({y}ᶜ : Set W)) _ h_R
-    (h_pre ⟨u, hu_ne⟩ ⟨x, hx_ne⟩) hu
 
 
 section NeedsBal

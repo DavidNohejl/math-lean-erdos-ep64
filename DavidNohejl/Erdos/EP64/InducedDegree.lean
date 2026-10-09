@@ -133,3 +133,26 @@ public lemma two_cut_adjacent_port_degree_two
     rw [← hS_eq]
   have : ({p, q} : Set V) = S := hS_eq.symm
   convert hx_deg2_s
+
+/-- A walk in `H` starting inside a set `R` that `H`-edges cannot leave stays inside `R`. -/
+public lemma reachable_stays {W : Type*} (H : SimpleGraph W) (R : Set W)
+    (hR : ∀ a ∈ R, ∀ b, H.Adj a b → b ∈ R) {a b : W}
+    (h : H.Reachable a b) (ha : a ∈ R) : b ∈ R := by
+  obtain ⟨walk⟩ := h
+  revert ha
+  induction walk with
+  | nil => intro ha; exact ha
+  | cons hadj _ ih => intro ha; exact ih (hR _ ha _ hadj)
+
+/-- If `K` is closed under adjacency away from `y`, and `H - y` is preconnected,
+    then `K` contains every vertex other than `y` as soon as it contains one. -/
+public lemma mem_of_preconnected_compl_singleton {W : Type*} (H : SimpleGraph W) (y : W)
+    (h_pre : (H.induce ({y}ᶜ : Set W)).Preconnected)
+    (K : Set W) (h_closed : ∀ z ∈ K, ∀ v, v ≠ y → H.Adj z v → v ∈ K)
+    {u x : W} (hu : u ∈ K) (hu_ne : u ≠ y) (hx_ne : x ≠ y) : x ∈ K := by
+  have h_R : ∀ a ∈ {a : ↥({y}ᶜ : Set W) | (a : W) ∈ K}, ∀ b,
+      (H.induce ({y}ᶜ : Set W)).Adj a b →
+      b ∈ {a : ↥({y}ᶜ : Set W) | (a : W) ∈ K} :=
+    fun a ha b hab => h_closed a.1 ha b.1 b.2 hab
+  exact reachable_stays (H.induce ({y}ᶜ : Set W)) _ h_R
+    (h_pre ⟨u, hu_ne⟩ ⟨x, hx_ne⟩) hu

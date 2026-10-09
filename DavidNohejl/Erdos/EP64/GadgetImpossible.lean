@@ -8,6 +8,7 @@ public import DavidNohejl.Erdos.EP64.ChordResolution
 public import DavidNohejl.Erdos.EP64.InducedDegree
 public import DavidNohejl.Erdos.EP64.PendantComponent
 public import DavidNohejl.Erdos.EP64.ExistSeed
+public import DavidNohejl.Erdos.EP64.CutVertex
 public import Mathlib.Tactic
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 public import Mathlib.Data.Finset.Card
@@ -175,6 +176,84 @@ public theorem two_attachment_gadget_impossible_of_run
   * The assumptions `h_ne`, `h_nadj`, `h_pq` (u_p ≠ u_q, no chord u_p u_q, p not adjacent q)
     are the old shift-2 / shift-3 / chord cases; they still need their own short arguments.
 -/
+
+/-- Third neighbour of a cubic vertex. -/
+lemma exists_third_nbr {G : SimpleGraph V} (h_min : IsCubicMinimalCounterExample G)
+    {v x y : V} (_hx : G.Adj v x) (_hy : G.Adj v y) (_hxy : x ≠ y) :
+    ∃ z, G.Adj v z ∧ z ≠ x ∧ z ≠ y := by
+  classical
+  by_contra h_none
+  have h_sub : G.neighborFinset v ⊆ ({x, y} : Finset V) := by
+    intro z hz
+    rw [SimpleGraph.mem_neighborFinset] at hz
+    simp only [Finset.mem_insert, Finset.mem_singleton]
+    by_contra hcon
+    exact h_none ⟨z, hz, fun h => hcon (Or.inl h), fun h => hcon (Or.inr h)⟩
+  have h_card := Finset.card_le_card h_sub
+  have h3 : (G.neighborFinset v).card = 3 := by
+    rw [SimpleGraph.card_neighborFinset_eq_degree, ← SimpleGraph.deg_eq_degree]
+    exact h_min.deg_eq v
+  have h2 : ({x, y} : Finset V).card ≤ 2 := Finset.card_le_two
+  omega
+
+/-- A cubic vertex with three distinct known neighbours has no others. -/
+lemma nbr_of_three {G : SimpleGraph V} (h_min : IsCubicMinimalCounterExample G)
+    {v x y z : V} (hx : G.Adj v x) (hy : G.Adj v y) (hz : G.Adj v z)
+    (hxy : x ≠ y) (hxz : x ≠ z) (hyz : y ≠ z) :
+    ∀ n, G.Adj v n → n = x ∨ n = y ∨ n = z := by
+  classical
+  intro n hn
+  by_contra! h
+  obtain ⟨hnx, hny, hnz⟩ := h
+  have hsub : ({x, y, z, n} : Finset V) ⊆ G.neighborFinset v := by
+    intro t ht
+    simp only [Finset.mem_insert, Finset.mem_singleton] at ht
+    rw [SimpleGraph.mem_neighborFinset]
+    rcases ht with rfl | rfl | rfl | rfl <;> assumption
+
+  have h4 : ({x, y, z, n} : Finset V).card = 4 := by
+    repeat rw [Finset.card_insert_of_notMem]
+    · rfl
+    all_goals aesop
+
+  have h3 : (G.neighborFinset v).card = 3 := by
+    rw [SimpleGraph.card_neighborFinset_eq_degree, ← SimpleGraph.deg_eq_degree]
+    exact h_min.deg_eq v
+
+  have h_le := Finset.card_le_card hsub
+  rw [h4, h3] at h_le
+  omega
+
+/-- A set closed under adjacency contains everything reachable from it. -/
+lemma reachable_closed {W : Type*} {K : SimpleGraph W} (R : Set W)
+    (hR : ∀ a ∈ R, ∀ b, K.Adj a b → b ∈ R) {a b : W}
+    (h : K.Reachable a b) (ha : a ∈ R) : b ∈ R := by
+  obtain ⟨wk⟩ := h
+  revert ha
+  induction wk with
+  | nil => intro ha; exact ha
+  | cons hadj _ ih => intro ha; exact ih (hR _ ha _ hadj)
+
+lemma TwoAttachmentGadget.no_shared_exit
+    {G : SimpleGraph V} (h_min : IsCubicMinimalCounterExample G)
+    (hBal : NoBalancedBridge G) (E : TwoAttachmentGadget G) {u_p u_q : V}
+    (hp : G.Adj E.p u_p) (hq : G.Adj E.q u_q) (hup : u_p ∉ E.s) (huq : u_q ∉ E.s)
+    (hp_uniq : ∀ a, G.Adj E.p a → a ∉ E.s → a = u_p)
+    (hq_uniq : ∀ a, G.Adj E.q a → a ∉ E.s → a = u_q)
+    (h_eq : u_p = u_q) : False := by
+  subst h_eq
+  obtain ⟨z, hwz, hzp, hzq⟩ := exists_third_nbr h_min hp.symm hq.symm E.h_ne
+  have hz_notS : z ∉ E.s := fun hz => hup (E.h_sealed z hz hzp hzq u_p hwz.symm)
+  have h_pre := minimal_ce_no_cut_vertex G h_min hBal u_p
+  refine hz_notS (mem_of_preconnected_compl_singleton G u_p h_pre E.s ?_
+    E.hp_mem hp.ne hwz.ne.symm)
+  intro a ha b hbw hab
+  by_contra hb
+  by_cases hap : a = E.p
+  · exact hbw (hp_uniq b (hap ▸ hab) hb)
+  · by_cases haq : a = E.q
+    · exact hbw (hq_uniq b (haq ▸ hab) hb)
+    · exact hb (E.h_sealed a ha hap haq b hab)
 
 public theorem two_attachment_gadget_impossible
     (hRun : TSideRun.{u}) {G : SimpleGraph V}

@@ -255,6 +255,89 @@ lemma TwoAttachmentGadget.no_shared_exit
     · exact hbw (hq_uniq b (haq ▸ hab) hb)
     · exact hb (E.h_sealed a ha hap haq b hab)
 
+lemma TwoAttachmentGadget.no_adjacent_ports
+    {G : SimpleGraph V} (h_min : IsCubicMinimalCounterExample G)
+    (E : TwoAttachmentGadget G)
+    (hmin : ∀ E'' : TwoAttachmentGadget G, Nat.card E.s ≤ Nat.card E''.s)
+    {u_p u_q : V}
+    (hp : G.Adj E.p u_p) (hq : G.Adj E.q u_q) (hup : u_p ∉ E.s) (huq : u_q ∉ E.s)
+    (hp_uniq : ∀ a, G.Adj E.p a → a ∉ E.s → a = u_p)
+    (hq_uniq : ∀ a, G.Adj E.q a → a ∉ E.s → a = u_q)
+    (hadj : G.Adj E.p E.q) : False := by
+  have hqS := E.hq_mem
+  have hpS := E.hp_mem
+  have hqup : E.q ≠ u_p := fun h => hup (h ▸ hqS)
+  have hpuq : E.p ≠ u_q := fun h => huq (h ▸ hpS)
+  -- third neighbours a of p and b of q
+  obtain ⟨a, hpa, haq, hau⟩ := exists_third_nbr h_min hadj hp hqup
+  obtain ⟨b, hqb, hbp, hbu⟩ := exists_third_nbr h_min hadj.symm hq hpuq
+  have ha_S : a ∈ E.s := by by_contra h; exact hau (hp_uniq a hpa h)
+  have hb_S : b ∈ E.s := by by_contra h; exact hbu (hq_uniq b hqb h)
+  have hap : a ≠ E.p := hpa.ne.symm
+  have hbq : b ≠ E.q := hqb.ne.symm
+  have NP := nbr_of_three h_min hadj hpa hp (Ne.symm haq) (Ne.symm hqup.symm) (Ne.symm hau.symm)
+  have NQ := nbr_of_three h_min hadj.symm hqb hq (Ne.symm hbp) (Ne.symm hpuq.symm) (Ne.symm hbu.symm)
+  by_cases hab : a = b
+  · -- a is adjacent to both p and q; its third neighbour c leaves a pendant piece
+    subst hab
+    sorry -- see note (a)
+  · -- S₀ = S \ {p,q} is a smaller gadget with ports a, b
+    set S0 : Set V := E.s \ {E.p, E.q} with hS0
+    have ha0 : a ∈ S0 := ⟨ha_S, by simp [hap, haq]⟩
+    have hb0 : b ∈ S0 := ⟨hb_S, by simp [hbp, hbq]⟩
+    have hp0 : E.p ∉ S0 := fun h => h.2 (by simp)
+    have hq0 : E.q ∉ S0 := fun h => h.2 (by simp)
+    have hsealed : ∀ v ∈ S0, v ≠ a → v ≠ b → ∀ w, G.Adj v w → w ∈ S0 := by
+      intro v hv hva hvb w hvw
+      have hvp : v ≠ E.p := fun h => hv.2 (by simp [h])
+      have hvq : v ≠ E.q := fun h => hv.2 (by simp [h])
+      refine ⟨E.h_sealed v hv.1 hvp hvq w hvw, ?_⟩
+      simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or]
+      refine ⟨?_, ?_⟩
+      · rintro rfl
+        rcases NP v hvw.symm with h | h | h
+        · exact hvq h
+        · exact hva h
+        · exact hup (h ▸ hv.1)
+      · rintro rfl
+        rcases NQ v hvw.symm with h | h | h
+        · exact hvp h
+        · exact hvb h
+        · exact huq (h ▸ hv.1)
+    have hdeg_a : (G.induce S0).deg ⟨a, ha0⟩ = 2 :=
+      induced_deg_of_one_exit h_min.deg_eq S0 ha0 hpa.symm hp0
+        (fun n hn hnS0 => by
+          have hnS := E.h_sealed a ha_S hap haq n hn
+          by_contra hne
+          have hnq : n = E.q := by
+            by_contra hnq
+            exact hnS0 ⟨hnS, by simp [hne, hnq]⟩
+          subst hnq
+          rcases NQ a hn.symm with h | h | h
+          · exact hap h
+          · exact hab h
+          · exact huq (h ▸ ha_S))
+    have hdeg_b : (G.induce S0).deg ⟨b, hb0⟩ = 2 :=
+      induced_deg_of_one_exit h_min.deg_eq S0 hb0 hqb.symm hq0
+        (fun n hn hnS0 => by
+          have hnS := E.h_sealed b hb_S (fun h => hbp h) hbq n hn |> fun h => h
+          sorry) -- symmetric to hdeg_a (b ≠ p, b ≠ q); see note (b)
+    have hsize : 2 * Nat.card ↥S0 ≤ Nat.card V + 2 := by
+      have hle : Nat.card ↥S0 ≤ Nat.card ↥E.s :=
+        Nat.card_mono (Set.toFinite _) Set.diff_subset
+      have := E.h_size
+      omega
+    have hproper : S0 ≠ Set.univ := fun h => hp0 (h ▸ Set.mem_univ _)
+    let E0 := TwoAttachmentGadget.ofSealed h_min.deg_eq S0 a b ha0 hb0 hab hproper
+      hsealed hdeg_a hdeg_b hsize
+    have h1 := hmin E0
+    have hlt : Nat.card ↥S0 < Nat.card ↥E.s := by
+      rw [Nat.card_coe_set_eq, Nat.card_coe_set_eq]
+      exact Set.ncard_lt_ncard
+        ⟨Set.diff_subset, fun h => hp0 ⟨hpS, by simp⟩ |>.elim⟩ (Set.toFinite _)
+    simp only [E0, TwoAttachmentGadget.ofSealed_s] at h1
+    omega
+
 public theorem two_attachment_gadget_impossible
     (hRun : TSideRun.{u}) {G : SimpleGraph V}
     (h_min : IsCubicMinimalCounterExample G)
@@ -262,12 +345,22 @@ public theorem two_attachment_gadget_impossible
   obtain ⟨E', hE'⟩ := exists_minimal_gadget E
   have hP1 := E'.extP_eq_one G h_min
   have hQ1 := E'.extQ_eq_one G h_min
-  obtain ⟨u_p, hp, hup, -⟩ := E'.exists_unique_ext_neighbor_p G hP1
-  obtain ⟨u_q, hq, huq, -⟩ := E'.exists_unique_ext_neighbor_q G hQ1
-  -- TODO side cases: h_ne (u_p ≠ u_q), h_nadj (¬ G.Adj u_p u_q), h_pq (¬ G.Adj p q),
-  --                  h_balanced_excluded
+  obtain ⟨u_p, hp, hup, hp_uniq⟩ := E'.exists_unique_ext_neighbor_p G hP1
+  obtain ⟨u_q, hq, huq, hq_uniq⟩ := E'.exists_unique_ext_neighbor_q G hQ1
+  have hmin : ∀ E'' : TwoAttachmentGadget G, Nat.card E'.s ≤ Nat.card E''.s := hE'
+
+  -- two missing hypothesis
+  have hBal_excluded : (∀ (j : ℕ), 2 ≤ j → PathLenIn G E'.s E'.p E'.q (2 ^ j - 1) → 3 * 2 ^ j ≤ Nat.card ↑E'.sᶜ) := by sorry
+  have h_nadj : ¬( G.Adj u_p u_q)  := by sorry
+  have h_bal: (NoBalancedBridge G ):= by sorry
+  have h_ne : u_p ≠ u_q := fun h_eq =>
+    E'.no_shared_exit h_min h_bal hp hq hup huq hp_uniq hq_uniq h_eq
+  have h_pq : ¬ G.Adj E'.p E'.q := fun hadj =>
+    E'.no_adjacent_ports h_min hmin hp hq hup huq hp_uniq hq_uniq hadj
+
   exact two_attachment_gadget_impossible_of_run hRun h_min E' hp hq hup huq
-    sorry sorry sorry sorry -- h_ne h_nadj h_pq h_bal
+    h_ne h_nadj h_pq hBal_excluded
+
 
 /-!
 

@@ -55,7 +55,7 @@ variable {V : Type*} [Fintype V] {G : SimpleGraph V}
   (h_deg_p : (G.induce s).deg ⟨p, hp⟩ = 2) (h_deg_q : (G.induce s).deg ⟨q, hq⟩ = 2)
   (h_size : 2 * Nat.card ↥s ≤ Nat.card V + 2)
 
-@[simp] lemma TwoAttachmentGadget.ofSealed_s :
+@[simp] public lemma TwoAttachmentGadget.ofSealed_s :
     (TwoAttachmentGadget.ofSealed h_cubic s p q hp hq hne h_proper
       h_sealed h_deg_p h_deg_q h_size).s = s := rfl
 -- ofSealed_p, ofSealed_q likewise

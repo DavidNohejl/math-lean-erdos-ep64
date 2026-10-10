@@ -225,6 +225,33 @@ public lemma TwoAttachmentGadget.exists_seed_S
     rwa [hj] at this
   · exact absurd ⟨j, hj⟩ (h_min.1.2.1 _ (E.closureS_lift_cycle C hC hyes))
 
+lemma PathLenIn.le_card {V : Type*} [Fintype V] {G : SimpleGraph V} {s : Set V}
+    {u v : V} {l : ℕ} (hp : PathLenIn G s u v l) :
+    l + 1 ≤ Fintype.card s := by
+  obtain ⟨w, hw_path, hw_supp, hw_len⟩ := hp
+  have h_sub : w.support.toFinset ⊆ s.toFinset := by
+    intro x hx
+    rw [List.mem_toFinset] at hx
+    exact Set.mem_toFinset.mpr (hw_supp x hx)
+  have h_card := Finset.card_le_card h_sub
+  rw [List.toFinset_card_of_nodup hw_path.support_nodup] at h_card
+  rw [SimpleGraph.Walk.length_support, hw_len, Set.toFinset_card] at h_card
+  exact h_card
+
+omit [Fintype V] in
+/-- From a T-path of length 2^k - 1, we deduce 2^k ≤ |T|. -/
+lemma TwoAttachmentGadget.T_scale_of_seed [Fintype V]
+    (E : TwoAttachmentGadget G) {u_p u_q : V} {k : ℕ}
+    (hp : PathLenIn G (E.sᶜ) u_p u_q (2 ^ k - 1)) :
+    2 ^ k ≤ Fintype.card (↥(E.sᶜ)) := by
+  have hk_pos : 1 ≤ 2 ^ k := Nat.one_le_two_pow
+  have h_add : (2 ^ k - 1) + 1 = 2 ^ k := Nat.sub_add_cancel hk_pos
+  have h_le := PathLenIn.le_card hp
+  rw [h_add] at h_le
+  convert h_le
+
 end Closure
+
+
 
 end DavidNohejl.Erdos.EP64

@@ -149,4 +149,10 @@ public lemma nonempty_interior_of_deg_two {V : Type*} {G : SimpleGraph V} [Finty
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or]
     exact ⟨hu_ne_a, hu_eq_b⟩
 
+/-- `ℓ` is the length of a path from `a` to `b` in `G` all of whose vertices lie in `s`. --/
+@[expose]
+public def PathLenIn {V : Type*} (G : SimpleGraph V) (s : Set V) (a b : V) (ℓ : ℕ) : Prop :=
+  ∃ w : G.Walk a b, w.IsPath ∧ (∀ x ∈ w.support, x ∈ s) ∧ w.length = ℓ
+
+
 end DavidNohejl.Erdos.EP64.Basic

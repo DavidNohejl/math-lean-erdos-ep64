@@ -2,6 +2,7 @@ module
 
 public import DavidNohejl.Erdos.Basic
 public import DavidNohejl.Erdos.EP64.Basic
+public import DavidNohejl.Erdos.EP64.Walks
 public import Mathlib.Tactic
 
 namespace DavidNohejl.Erdos.EP64
@@ -496,6 +497,297 @@ public lemma TwoAttachmentGadget.path_sandwich_ends
     rw [Walk.edges_cons, List.mem_cons]
     right
     exact h_e
+
+omit [Fintype V] in
+lemma TwoAttachmentGadget.reducedGraphPQ_edgeSet_iff
+    (E : TwoAttachmentGadget G) {u_p u_q : V} (hup : u_p ∉ E.s) (huq : u_q ∉ E.s) (hne : u_p ≠ u_q)
+    (e : Sym2 E.RemainderPQ) :
+    e ∈ (E.reducedGraphPQ u_p u_q hup huq hne).edgeSet ↔
+      e ∈ (G.induce E.RemainderPQ).edgeSet ∨ e = s(⟨u_p, hup⟩, ⟨u_q, huq⟩) := by
+  induction e using Sym2.inductionOn with
+  | hf a b =>
+    simp only [SimpleGraph.mem_edgeSet, Sym2.eq_iff, Subtype.ext_iff]
+    dsimp [TwoAttachmentGadget.reducedGraphPQ, SimpleGraph.induce]
+    tauto
+
+omit [Fintype V] in
+/-- A cycle in reducedGraphPQ avoiding the synthetic edge lifts to a cycle in G. -/
+lemma TwoAttachmentGadget.reducedGraphPQ_lift_cycle
+    (E : TwoAttachmentGadget G) {u_p u_q : V} (hup : u_p ∉ E.s) (huq : u_q ∉ E.s) (hne : u_p ≠ u_q)
+    {v : E.RemainderPQ} (C : (E.reducedGraphPQ u_p u_q hup huq hne).Walk v v) (hC : C.IsCycle)
+    (hno : s(⟨u_p, hup⟩, ⟨u_q, huq⟩) ∉ C.edges) :
+    C.length ∈ CycleLengths G := by
+  have hsub : ∀ e ∈ C.edges, e ∈ (G.induce E.RemainderPQ).edgeSet := by
+    intro e he
+    have he_edge := C.edges_subset_edgeSet he
+    rw [TwoAttachmentGadget.reducedGraphPQ_edgeSet_iff] at he_edge
+    exact he_edge.resolve_right fun h => hno (h ▸ he)
+  have hcyc : (C.transfer (G.induce E.RemainderPQ) hsub).IsCycle := hC.transfer hsub
+  have hmem : (C.transfer (G.induce E.RemainderPQ) hsub).length ∈ CycleLengths (G.induce E.RemainderPQ) :=
+    ⟨v, _, hcyc, rfl⟩
+  rw [SimpleGraph.Walk.length_transfer] at hmem
+  exact cycle_lengths_induce_subset G E.RemainderPQ hmem
+
+/-- A cycle through the edge `ab` (based at `a`) yields an `a`–`b` path of length `L - 1`
+that avoids the edge `ab`. -/
+public lemma cycle_edge_path {α : Type*} {K : SimpleGraph α} {a b : α} (C : K.Walk a a)
+    (hC : C.IsCycle) (hab : s(a, b) ∈ C.edges) :
+    ∃ W : K.Walk a b, W.IsPath ∧ W.length + 1 = C.length ∧ s(a, b) ∉ W.edges := by
+  cases C with
+  | nil =>
+    have := hC.three_le_length
+    simp at this
+  | cons h P =>
+    rename_i x
+    rw [SimpleGraph.Walk.cons_isCycle_iff] at hC
+    obtain ⟨hPpath, hnot⟩ := hC
+    rw [SimpleGraph.Walk.edges_cons, List.mem_cons] at hab
+    rcases hab with hab | hab
+    · -- first step of the cycle is the edge ab
+      have hbx : b = x := Sym2.congr_right.mp hab
+      subst hbx
+      refine ⟨P.reverse, hPpath.reverse, by simp, ?_⟩
+      rw [SimpleGraph.Walk.edges_reverse, List.mem_reverse]
+      exact hnot
+    · -- ab is the last edge of the cycle: reverse P and peel its first step
+      have hxa : a ≠ x := h.ne
+      generalize hR : P.reverse = R
+      have hRpath : R.IsPath := hR ▸ hPpath.reverse
+      have hRedges : s(a, b) ∈ R.edges := by
+        rw [← hR, SimpleGraph.Walk.edges_reverse, List.mem_reverse]
+        exact hab
+      cases R with
+      | nil => exact absurd rfl hxa
+      | cons h' Q =>
+        rename_i y
+        rw [SimpleGraph.Walk.cons_isPath_iff] at hRpath
+        obtain ⟨hQpath, haQ⟩ := hRpath
+        rw [SimpleGraph.Walk.edges_cons, List.mem_cons] at hRedges
+        have hby : b = y := by
+          rcases hRedges with hE | hE
+          · exact Sym2.congr_right.mp hE
+          · exact absurd (SimpleGraph.Walk.fst_mem_support_of_mem_edges Q hE) haQ
+        subst hby
+        refine ⟨SimpleGraph.Walk.cons h Q.reverse, ?_, ?_, ?_⟩
+        · rw [SimpleGraph.Walk.cons_isPath_iff]
+          refine ⟨hQpath.reverse, ?_⟩
+          rw [SimpleGraph.Walk.support_reverse, List.mem_reverse]
+          exact haQ
+        · have hlen := congrArg SimpleGraph.Walk.length hR
+          simp at hlen ⊢
+          omega
+        · rw [SimpleGraph.Walk.edges_cons, List.mem_cons]
+          rintro (hE | hE)
+          · exact hnot (by
+              have : b = x := Sym2.congr_right.mp hE
+              exact this ▸ hab)
+          · rw [SimpleGraph.Walk.edges_reverse, List.mem_reverse] at hE
+            exact haQ (SimpleGraph.Walk.fst_mem_support_of_mem_edges Q hE)
+
+omit [Fintype V] in
+/-- A cycle in reducedGraphPQ traversing the synthetic edge yields a chordless path
+between u_p and u_q in `E.sᶜ`. -/
+lemma TwoAttachmentGadget.reducedGraphPQ_cycle_to_path
+    (E : TwoAttachmentGadget G) {u_p u_q : V} (hup : u_p ∉ E.s) (huq : u_q ∉ E.s) (hne : u_p ≠ u_q)
+    {v : E.RemainderPQ} (C : (E.reducedGraphPQ u_p u_q hup huq hne).Walk v v) (hC : C.IsCycle)
+    (hyes : s(⟨u_p, hup⟩, ⟨u_q, huq⟩) ∈ C.edges) :
+    PathLenIn G (E.sᶜ) u_p u_q (C.length - 1) := by
+  let a : E.RemainderPQ := ⟨u_p, hup⟩
+  let b : E.RemainderPQ := ⟨u_q, huq⟩
+  have ha : a ∈ C.support := SimpleGraph.Walk.fst_mem_support_of_mem_edges C hyes
+  have hC' : (C.rotate a ha).IsCycle := hC.rotate ha
+  have hrot : (C.rotate a ha).edges.IsRotated C.edges := C.rotate_edges a ha
+  have hyes' : s(a, b) ∈ (C.rotate a ha).edges := hrot.perm.mem_iff.mpr hyes
+  obtain ⟨W, hW, hWlen, hWnot⟩ := cycle_edge_path (C.rotate a ha) hC' hyes'
+
+  have hsub : ∀ e ∈ W.edges, e ∈ (G.induce E.RemainderPQ).edgeSet := by
+    intro e he
+    have he_edge := W.edges_subset_edgeSet he
+    rw [TwoAttachmentGadget.reducedGraphPQ_edgeSet_iff] at he_edge
+    exact he_edge.resolve_right fun h => hWnot (h ▸ he)
+
+  let W' := W.transfer (G.induce E.RemainderPQ) hsub
+  have hW' : W'.IsPath := hW.transfer hsub
+
+  let φ : (G.induce E.RemainderPQ) →g G := {
+    toFun := Subtype.val
+    map_rel' := fun hadj => hadj
+  }
+  let W_G : G.Walk u_p u_q := W'.map φ
+
+  refine ⟨W_G, ?_, ?_, ?_⟩
+  · exact SimpleGraph.Walk.IsPath.map Subtype.val_injective hW'
+  · intro x hx
+    dsimp [W_G] at hx
+    rw [SimpleGraph.Walk.support_map] at hx
+    obtain ⟨y, -, rfl⟩ := List.mem_map.mp hx
+    exact y.2
+  · dsimp [W_G]
+    rw [SimpleGraph.Walk.length_map]
+    simp only [W', SimpleGraph.Walk.length_transfer]
+    have hrot_len : (C.rotate a ha).length = C.length := C.length_rotate a ha
+    omega
+
+
+omit [Fintype V] in
+/-- Gluing an internal gadget path `w_int` to an external path `w_ext.reverse` forms a cycle,
+provided `w_int` is strictly internal to `E.s`, `w_ext` avoids `E.s \ {p, q}`, and `w_ext`
+has length at least 2. -/
+public lemma TwoAttachmentGadget.isCycle_append_reverse
+    {G : SimpleGraph V}(E : TwoAttachmentGadget G)
+    {w_int : G.Walk E.p E.q} (hw_int_path : w_int.IsPath)
+    (hw_int_supp : ∀ x ∈ w_int.support, x ∈ E.s)
+    {w_ext : G.Walk E.p E.q} (hw_ext_path : w_ext.IsPath)
+    (hw_ext_supp : ∀ x ∈ w_ext.support, x ∉ E.s \ {E.p, E.q})
+    (hw_ext_ge_2 : 2 ≤ w_ext.length) :
+    (w_int.append w_ext.reverse).IsCycle := by
+  refine SimpleGraph.Walk.IsPath.isCycle_append hw_int_path hw_ext_path.reverse ?_ ?_
+  · intro x hx_int hx_ext_rev
+    have hx_int_supp' : x ∈ w_int.support := List.mem_of_mem_tail hx_int
+    have hx_ext_rev_supp : x ∈ w_ext.reverse.support := List.mem_of_mem_tail hx_ext_rev
+    have hx_ext_supp' : x ∈ w_ext.support := by
+      rw [SimpleGraph.Walk.support_reverse] at hx_ext_rev_supp
+      exact List.mem_reverse.mp hx_ext_rev_supp
+    have hx_s : x ∈ E.s := hw_int_supp x hx_int_supp'
+    have hx_notin : x ∉ E.s \ {E.p, E.q} := hw_ext_supp x hx_ext_supp'
+    have hx_pq : x = E.p ∨ x = E.q := by
+      by_contra h_not_pq
+      exact hx_notin ⟨hx_s, h_not_pq⟩
+    rcases hx_pq with rfl | rfl
+    · have h_nodup := hw_int_path.support_nodup
+      rw [← w_int.cons_tail_support] at h_nodup
+      exact (List.nodup_cons.mp h_nodup).1 hx_int
+    · have h_nodup := hw_ext_path.reverse.support_nodup
+      rw [← w_ext.reverse.cons_tail_support] at h_nodup
+      exact (List.nodup_cons.mp h_nodup).1 hx_ext_rev
+  · rw [SimpleGraph.Walk.length_reverse]
+    right
+    omega
+
+omit [Fintype V] in
+/-- (ROUTINE) A `p`–`q` path in `S`, the two cut edges, and a `u_p`–`u_q` path in `Sᶜ`
+glue to a cycle of length `ℓ + μ + 2`. -/
+public lemma TwoAttachmentGadget.exists_crossing_cycle
+    {G : SimpleGraph V} (E : TwoAttachmentGadget G) {u_p u_q : V}
+    (hp : G.Adj E.p u_p) (hq : G.Adj E.q u_q)
+    {w_in : G.Walk E.p E.q} {w_out : G.Walk u_p u_q}
+    (h_in : w_in.IsPath) (h_in_supp : ∀ x ∈ w_in.support, x ∈ E.s)
+    (h_out : w_out.IsPath) (h_out_supp : ∀ x ∈ w_out.support, x ∉ E.s) :
+    ∃ C : G.Walk E.p E.p, C.IsCycle ∧ C.length = w_in.length + w_out.length + 2 := by
+  let w_ext : G.Walk E.p E.q := (SimpleGraph.Walk.cons hp w_out).concat hq.symm
+  have hlen : w_ext.length = w_out.length + 2 := by simp [w_ext]
+  -- support = p :: (w_out.support ++ [q]); p, q ∉ w_out.support (they lie in E.s), p ≠ q
+  have hp_notin : E.p ∉ w_out.support := fun h => h_out_supp _ h E.hp_mem
+  have hq_notin : E.q ∉ w_out.support := fun h => h_out_supp _ h E.hq_mem
+  have hsupp_eq : w_ext.support = E.p :: (w_out.support ++ [E.q]) := by
+    simp [w_ext, SimpleGraph.Walk.support_concat]
+  have hpath : w_ext.IsPath := by
+    rw [SimpleGraph.Walk.isPath_def, hsupp_eq]
+    refine List.nodup_cons.mpr ⟨?_, ?_⟩
+    · simp [hp_notin, E.h_ne]
+    · exact (List.perm_append_singleton E.q w_out.support).nodup_iff.mpr
+        (List.nodup_cons.mpr ⟨hq_notin, h_out.support_nodup⟩)
+
+  have hsupp : ∀ x ∈ w_ext.support, x ∉ E.s \ {E.p, E.q} := by
+    intro x hx hx'
+    rw [hsupp_eq] at hx
+    simp only [List.mem_cons, List.mem_append, List.not_mem_nil, or_false] at hx
+    obtain ⟨hxs, hxpq⟩ := hx'
+    rcases hx with rfl | hx | rfl
+    · exact hxpq (by simp)
+    · exact h_out_supp x hx hxs
+    · exact hxpq (by simp)
+  exact ⟨_, E.isCycle_append_reverse h_in h_in_supp hpath hsupp (by omega),
+    by simp [hlen]; omega⟩
+
+/-- A dyadic cycle in the double-suppression reduced graph must use the synthetic edge,
+yielding a path in `E.sᶜ` of length `2^k - 1` with `k ≠ j`. -/
+public lemma TwoAttachmentGadget.exists_seed_T
+    {V : Type u} [Fintype V] {G : SimpleGraph V}
+    (h_min : IsCubicMinimalCounterExample G)
+    (E : TwoAttachmentGadget G)
+    {u_p u_q : V} (hp : G.Adj E.p u_p) (hq : G.Adj E.q u_q)
+    (hup : u_p ∉ E.s) (huq : u_q ∉ E.s)
+    (hp_uniq : ∀ w, G.Adj E.p w → w ∉ E.s → w = u_p)
+    (hu_q_uniq : ∀ w, G.Adj E.q w → w ∉ E.s → w = u_q)
+    (h_ne : u_p ≠ u_q) (h_no_chord : ¬ G.Adj u_p u_q)
+    (j : ℕ) (hj : 2 ≤ j) (h_path_in : PathLenIn G E.s E.p E.q (2 ^ j - 1)) :
+    ∃ k, 2 ≤ k ∧ k ≠ j ∧ PathLenIn G (E.sᶜ) u_p u_q (2 ^ k - 1) ∧
+      ¬ IsPowerOfTwo (2 ^ j + 2 ^ k) := by
+  let G' := E.reducedGraphPQ u_p u_q hup huq h_ne
+  have h_min_deg : MinDegreeThree G' :=
+    E.reducedGraphPQ_min_deg G h_min.1 hp hup hp_uniq hq huq hu_q_uniq h_ne h_no_chord
+  have h_card_lt : Fintype.card E.RemainderPQ < Fintype.card V :=
+    E.remainderPQ_card_lt
+  -- Minimality of G forces a dyadic cycle C in G'
+  have h_not : ¬ AvoidsDyadic (CycleLengths G') :=
+    h_min.1.2.2 E.RemainderPQ G' h_card_lt h_min_deg
+  unfold AvoidsDyadic at h_not; push Not at h_not
+  obtain ⟨L, ⟨v, C, hC, rfl⟩, ⟨k, hk⟩⟩ := h_not
+  have hk_ge : 2 ≤ k := by
+    have h3 := hC.three_le_length
+    by_contra hlt; push Not at hlt
+    interval_cases k <;> omega
+
+  -- C must use the synthetic edge s(⟨u_p, _⟩, ⟨u_q, _⟩)
+  -- 1. C must use the synthetic edge
+  have h_synth : s((⟨u_p, hup⟩ : E.RemainderPQ), ⟨u_q, huq⟩) ∈ C.edges := by
+    by_contra h_no
+    have h_lift := E.reducedGraphPQ_lift_cycle G hup huq h_ne C hC h_no
+    exact absurd ⟨k, hk⟩ (h_min.1.2.1 _ (hk ▸ h_lift))
+
+  -- 2. Extract W_out in E.sᶜ
+  obtain ⟨W_out, hw_out_path, hw_out_supp, hw_out_len⟩ :=
+    E.reducedGraphPQ_cycle_to_path G hup huq h_ne C hC h_synth
+  rw [hk] at hw_out_len
+
+
+  -- Splicing W_in and W_out gives a cycle in G of length 2^j + 2^k
+  -- 1. Extract W_out using cycle_split
+  let a : RemainderPQ G E := ⟨u_p, hup⟩
+  let b : RemainderPQ G E := ⟨u_q, huq⟩
+  have ha : a ∈ C.support := Walk.fst_mem_support_of_mem_edges C h_synth
+  have hb : b ∈ C.support := Walk.snd_mem_support_of_mem_edges C h_synth
+  have h_ab : a ≠ b := fun h => h_ne (Subtype.ext_iff.mp h)
+
+  let split := cycle_split C hC a b ha hb h_ab
+
+  -- One of w1, w2 is the single edge s(a, b); the other is the path in T of length 2^k - 1
+  obtain ⟨W_out, hW_out_path, hW_out_supp, hW_out_len⟩ :
+      PathLenIn G (E.sᶜ) u_p u_q (2 ^ k - 1) := by
+    -- Using split.length_sum and length_eq_one_of_edge_endpoints
+    have h_path := TwoAttachmentGadget.reducedGraphPQ_cycle_to_path G E hup huq h_ne C hC h_synth
+    rw [hk] at h_path
+    exact h_path
+
+  -- Splicing W_in and W_out gives a cycle in G of length 2^j + 2^k
+  have h_splice_len : (2 ^ j - 1) + 1 + (2 ^ k - 1) + 1 = 2 ^ j + 2 ^ k := by
+    have hj : 1 ≤ 2 ^ j := Nat.one_le_two_pow
+    have hk_pow : 1 ≤ 2 ^ k := Nat.one_le_two_pow
+    omega
+
+  have h_not_pow : ¬ IsPowerOfTwo (2 ^ j + 2 ^ k) := by
+    intro h_pow
+    obtain ⟨W_in, hw_in_path, hw_in_supp, hw_in_len⟩ := h_path_in
+    obtain ⟨C', hC'_cycle, hC'_len⟩ :=
+      E.exists_crossing_cycle hp hq hw_in_path hw_in_supp hW_out_path hW_out_supp
+    have h_len : C'.length = 2 ^ j + 2 ^ k := by
+      rw [hC'_len, hw_in_len, hW_out_len]
+      have hj1 : 1 ≤ 2 ^ j := Nat.one_le_two_pow
+      have hk1 : 1 ≤ 2 ^ k := Nat.one_le_two_pow
+      omega
+    have h_in : C'.length ∈ CycleLengths G := ⟨E.p, C', hC'_cycle, rfl⟩
+    rw [h_len] at h_in
+    exact h_min.1.2.1 _ h_in h_pow
+
+  have h_ne_jk : k ≠ j := by
+    intro h_eq
+    apply h_not_pow
+    subst h_eq
+    refine ⟨k + 1, ?_⟩
+    rw [pow_succ', two_mul]
+
+  exact ⟨k, hk_ge, h_ne_jk, ⟨W_out, hW_out_path, hW_out_supp, hW_out_len⟩, h_not_pow⟩
 
 end Gadget
 

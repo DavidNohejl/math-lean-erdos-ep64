@@ -48,77 +48,8 @@ public def TSideRun : Prop :=
     ∃ μ, PathLenIn G (E.sᶜ) u_p u_q μ ∧ IsPowerOfTwo (μ + 2 ^ j + 1)
 
 
-omit [Fintype V] in
-/-- Gluing an internal gadget path `w_int` to an external path `w_ext.reverse` forms a cycle,
-provided `w_int` is strictly internal to `E.s`, `w_ext` avoids `E.s \ {p, q}`, and `w_ext`
-has length at least 2. -/
-public lemma TwoAttachmentGadget.isCycle_append_reverse
-    {G : SimpleGraph V}(E : TwoAttachmentGadget G)
-    {w_int : G.Walk E.p E.q} (hw_int_path : w_int.IsPath)
-    (hw_int_supp : ∀ x ∈ w_int.support, x ∈ E.s)
-    {w_ext : G.Walk E.p E.q} (hw_ext_path : w_ext.IsPath)
-    (hw_ext_supp : ∀ x ∈ w_ext.support, x ∉ E.s \ {E.p, E.q})
-    (hw_ext_ge_2 : 2 ≤ w_ext.length) :
-    (w_int.append w_ext.reverse).IsCycle := by
-  refine SimpleGraph.Walk.IsPath.isCycle_append hw_int_path hw_ext_path.reverse ?_ ?_
-  · intro x hx_int hx_ext_rev
-    have hx_int_supp' : x ∈ w_int.support := List.mem_of_mem_tail hx_int
-    have hx_ext_rev_supp : x ∈ w_ext.reverse.support := List.mem_of_mem_tail hx_ext_rev
-    have hx_ext_supp' : x ∈ w_ext.support := by
-      rw [SimpleGraph.Walk.support_reverse] at hx_ext_rev_supp
-      exact List.mem_reverse.mp hx_ext_rev_supp
-    have hx_s : x ∈ E.s := hw_int_supp x hx_int_supp'
-    have hx_notin : x ∉ E.s \ {E.p, E.q} := hw_ext_supp x hx_ext_supp'
-    have hx_pq : x = E.p ∨ x = E.q := by
-      by_contra h_not_pq
-      exact hx_notin ⟨hx_s, h_not_pq⟩
-    rcases hx_pq with rfl | rfl
-    · have h_nodup := hw_int_path.support_nodup
-      rw [← w_int.cons_tail_support] at h_nodup
-      exact (List.nodup_cons.mp h_nodup).1 hx_int
-    · have h_nodup := hw_ext_path.reverse.support_nodup
-      rw [← w_ext.reverse.cons_tail_support] at h_nodup
-      exact (List.nodup_cons.mp h_nodup).1 hx_ext_rev
-  · rw [SimpleGraph.Walk.length_reverse]
-    right
-    omega
-
 /-! ### 3. Gluing (reuses `isCycle_append_reverse`-style argument) -/
-omit [Fintype V] in
-/-- (ROUTINE) A `p`–`q` path in `S`, the two cut edges, and a `u_p`–`u_q` path in `Sᶜ`
-glue to a cycle of length `ℓ + μ + 2`. -/
-lemma TwoAttachmentGadget.exists_crossing_cycle
-    {G : SimpleGraph V} (E : TwoAttachmentGadget G) {u_p u_q : V}
-    (hp : G.Adj E.p u_p) (hq : G.Adj E.q u_q)
-    {w_in : G.Walk E.p E.q} {w_out : G.Walk u_p u_q}
-    (h_in : w_in.IsPath) (h_in_supp : ∀ x ∈ w_in.support, x ∈ E.s)
-    (h_out : w_out.IsPath) (h_out_supp : ∀ x ∈ w_out.support, x ∉ E.s) :
-    ∃ C : G.Walk E.p E.p, C.IsCycle ∧ C.length = w_in.length + w_out.length + 2 := by
-  let w_ext : G.Walk E.p E.q := (SimpleGraph.Walk.cons hp w_out).concat hq.symm
-  have hlen : w_ext.length = w_out.length + 2 := by simp [w_ext]
-  -- support = p :: (w_out.support ++ [q]); p, q ∉ w_out.support (they lie in E.s), p ≠ q
-  have hp_notin : E.p ∉ w_out.support := fun h => h_out_supp _ h E.hp_mem
-  have hq_notin : E.q ∉ w_out.support := fun h => h_out_supp _ h E.hq_mem
-  have hsupp_eq : w_ext.support = E.p :: (w_out.support ++ [E.q]) := by
-    simp [w_ext, SimpleGraph.Walk.support_concat]
-  have hpath : w_ext.IsPath := by
-    rw [SimpleGraph.Walk.isPath_def, hsupp_eq]
-    refine List.nodup_cons.mpr ⟨?_, ?_⟩
-    · simp [hp_notin, E.h_ne]
-    · exact (List.perm_append_singleton E.q w_out.support).nodup_iff.mpr
-        (List.nodup_cons.mpr ⟨hq_notin, h_out.support_nodup⟩)
 
-  have hsupp : ∀ x ∈ w_ext.support, x ∉ E.s \ {E.p, E.q} := by
-    intro x hx hx'
-    rw [hsupp_eq] at hx
-    simp only [List.mem_cons, List.mem_append, List.not_mem_nil, or_false] at hx
-    obtain ⟨hxs, hxpq⟩ := hx'
-    rcases hx with rfl | hx | rfl
-    · exact hxpq (by simp)
-    · exact h_out_supp x hx hxs
-    · exact hxpq (by simp)
-  exact ⟨_, E.isCycle_append_reverse h_in h_in_supp hpath hsupp (by omega),
-    by simp [hlen]; omega⟩
 
 
 /-! ### 4. Main theorem, conditional on TSideRun -/

@@ -23,12 +23,6 @@ open scoped Classical
 
 universe u
 
-/-- `ℓ` is the length of a path from `a` to `b` in `G` all of whose vertices lie in `s`.
-(Also defined in GadgetImpossibleFlip.lean; keep only one copy.) -/
-@[expose]
-public def PathLenIn {V : Type*} (G : SimpleGraph V) (s : Set V) (a b : V) (ℓ : ℕ) : Prop :=
-  ∃ w : G.Walk a b, w.IsPath ∧ (∀ x ∈ w.support, x ∈ s) ∧ w.length = ℓ
-
 /-! ### Generic edge-adding lemmas -/
 
 section Generic
@@ -158,61 +152,6 @@ lemma TwoAttachmentGadget.closureS_lift_cycle (E : TwoAttachmentGadget G)
   exact cycle_lengths_induce_subset G E.s hmem
 
 
-/-- A cycle through the edge `ab` (based at `a`) yields an `a`–`b` path of length `L - 1`
-that avoids the edge `ab`. -/
-lemma cycle_edge_path {α : Type*} {K : SimpleGraph α} {a b : α} (C : K.Walk a a)
-    (hC : C.IsCycle) (hab : s(a, b) ∈ C.edges) :
-    ∃ W : K.Walk a b, W.IsPath ∧ W.length + 1 = C.length ∧ s(a, b) ∉ W.edges := by
-  cases C with
-  | nil =>
-    have := hC.three_le_length
-    simp at this
-  | cons h P =>
-    rename_i x
-    rw [SimpleGraph.Walk.cons_isCycle_iff] at hC
-    obtain ⟨hPpath, hnot⟩ := hC
-    rw [SimpleGraph.Walk.edges_cons, List.mem_cons] at hab
-    rcases hab with hab | hab
-    · -- first step of the cycle is the edge ab
-      have hbx : b = x := Sym2.congr_right.mp hab
-      subst hbx
-      refine ⟨P.reverse, hPpath.reverse, by simp, ?_⟩
-      rw [SimpleGraph.Walk.edges_reverse, List.mem_reverse]
-      exact hnot
-    · -- ab is the last edge of the cycle: reverse P and peel its first step
-      have hxa : a ≠ x := h.ne
-      generalize hR : P.reverse = R
-      have hRpath : R.IsPath := hR ▸ hPpath.reverse
-      have hRedges : s(a, b) ∈ R.edges := by
-        rw [← hR, SimpleGraph.Walk.edges_reverse, List.mem_reverse]
-        exact hab
-      cases R with
-      | nil => exact absurd rfl hxa
-      | cons h' Q =>
-        rename_i y
-        rw [SimpleGraph.Walk.cons_isPath_iff] at hRpath
-        obtain ⟨hQpath, haQ⟩ := hRpath
-        rw [SimpleGraph.Walk.edges_cons, List.mem_cons] at hRedges
-        have hby : b = y := by
-          rcases hRedges with hE | hE
-          · exact Sym2.congr_right.mp hE
-          · exact absurd (SimpleGraph.Walk.fst_mem_support_of_mem_edges Q hE) haQ
-        subst hby
-        refine ⟨SimpleGraph.Walk.cons h Q.reverse, ?_, ?_, ?_⟩
-        · rw [SimpleGraph.Walk.cons_isPath_iff]
-          refine ⟨hQpath.reverse, ?_⟩
-          rw [SimpleGraph.Walk.support_reverse, List.mem_reverse]
-          exact haQ
-        · have hlen := congrArg SimpleGraph.Walk.length hR
-          simp at hlen ⊢
-          omega
-        · rw [SimpleGraph.Walk.edges_cons, List.mem_cons]
-          rintro (hE | hE)
-          · exact hnot (by
-              have : b = x := Sym2.congr_right.mp hE
-              exact this ▸ hab)
-          · rw [SimpleGraph.Walk.edges_reverse, List.mem_reverse] at hE
-            exact haQ (SimpleGraph.Walk.fst_mem_support_of_mem_edges Q hE)
 
 omit [Fintype V] in
 /-- BLOCK 4 (a cycle through the new edge gives a `p`–`q` path of length `L - 1` inside `S`). -/

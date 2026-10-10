@@ -37,7 +37,9 @@ open scoped Classical
 
 /-- All remaining open mathematical reductions for the 2-attachment gadget step. -/
 public structure TwoCutReductionHypotheses.{u} : Prop where
+  /-- External path search requiring only the verified 2 · 2^j volume -/
   run : TSideRun.{u}
+  /-- The chord case u_p ~ u_q is impossible -/
   unbalanced_chord : ∀ {V : Type u} [Fintype V] (G : SimpleGraph V),
     IsCubicMinimalCounterExample G → NoBalancedBridge G →
     ∀ (E : TwoAttachmentGadget G) {up uq : V},

@@ -1,8 +1,13 @@
 module
-public import DavidNohejl.Erdos.EP64.ThreeConnectivity
 
+public import DavidNohejl.Erdos.EP64.Basic       -- IsCubicMinimalCounterExample
+public import DavidNohejl.Erdos.EP64.CutVertex   -- NoBalancedBridge
+public import DavidNohejl.Erdos.EP64.Gadget      -- TwoAttachmentGadget, PathLenIn
+public import DavidNohejl.Erdos.EP64.GadgetImpossible -- TSideRun
 namespace DavidNohejl.Erdos.EP64
 open DavidNohejl.Erdos.EP64
+open DavidNohejl.Erdos.EP64.Basic
+
 /-!
 
 - OPEN mathematics: TSideRun hypothesi0s, balanced case, and three cases handled in current version:
@@ -22,27 +27,31 @@ because you are armed with the global minimality and cubic structure of $G$.
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 --/
 
-universe u
-variable {V : Type u} [Fintype V]
+--universe u
+--variable {V : Type u} [Fintype V]
 
-variable (G : SimpleGraph V)
+--variable (G : SimpleGraph V)
 
 open scoped Classical
 
 
 /-- All remaining open mathematical reductions for the 2-attachment gadget step. -/
-public structure TwoCutReductionHypotheses : Prop where
+public structure TwoCutReductionHypotheses.{u} : Prop where
   run : TSideRun.{u}
-  no_chord : ∀ {V : Type u} [Fintype V] (G : SimpleGraph V) (E : TwoAttachmentGadget G) {up uq : V},
-    G.Adj E.p up → G.Adj E.q uq → up ∉ E.s → uq ∉ E.s → ¬ G.Adj up uq
-  balanced_scale : ∀ {V : Type u} [Fintype V] (G : SimpleGraph V) (E : TwoAttachmentGadget G) (j : ℕ),
-    2 ≤ j → PathLenIn G E.s E.p E.q (2 ^ j - 1) → 3 * 2 ^ j ≤ Nat.card (E.sᶜ : Set V)
+  unbalanced_chord : ∀ {V : Type u} [Fintype V] (G : SimpleGraph V),
+    IsCubicMinimalCounterExample G → NoBalancedBridge G →
+    ∀ (E : TwoAttachmentGadget G) {up uq : V},
+      G.Adj E.p up → G.Adj E.q uq → up ∉ E.s → uq ∉ E.s →
+      G.Adj up uq →
+      2 * (Nat.card E.s + 2) ≤ Nat.card V + 2 → False
+  balanced_scale : ∀ {V : Type u} [Fintype V] (G : SimpleGraph V),
+    IsCubicMinimalCounterExample G →
+    ∀ (E : TwoAttachmentGadget G) (j : ℕ),
+      2 ≤ j → PathLenIn G E.s E.p E.q (2 ^ j - 1) → 3 * 2 ^ j ≤ Nat.card (E.sᶜ : Set V)
 
-
-#print axioms minimal_counterexample_is_three_connected
 theorem full_reduction_status : TwoCutReductionHypotheses := {
   run := by sorry            -- 1. TSideRun
-  no_chord := by sorry       -- 2. External chord elimination
+  unbalanced_chord := by sorry       -- 2. External chord elimination
   balanced_scale := by sorry -- 3. Unbalanced scale bound
 }
 

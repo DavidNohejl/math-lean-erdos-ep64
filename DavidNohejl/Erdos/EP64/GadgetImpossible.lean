@@ -779,11 +779,10 @@ public theorem two_attachment_gadget_impossible
     (hRun : TSideRun.{u}) {G : SimpleGraph V}
     (h_min : IsCubicMinimalCounterExample G)
     (hBal : NoBalancedBridge G)
-    (E : TwoAttachmentGadget G)
-    (h_nadj_all : ∀ (E' : TwoAttachmentGadget G) {up uq : V},
-      G.Adj E'.p up → G.Adj E'.q uq → up ∉ E'.s → uq ∉ E'.s → ¬ G.Adj up uq)
+    (hChord : ChordUnbalancedFor G)
     (h_balanced_excluded : ∀ (E' : TwoAttachmentGadget G) (j : ℕ),
-      2 ≤ j → PathLenIn G E'.s E'.p E'.q (2 ^ j - 1) → 3 * 2 ^ j ≤ Nat.card (E'.sᶜ : Set V)) :
+      2 ≤ j → PathLenIn G E'.s E'.p E'.q (2 ^ j - 1) → 3 * 2 ^ j ≤ Nat.card (E'.sᶜ : Set V))
+    (E : TwoAttachmentGadget G) :
     False := by
   obtain ⟨E', hE'⟩ := exists_minimal_gadget E
   have hP1 := E'.extP_eq_one G h_min
@@ -798,7 +797,8 @@ public theorem two_attachment_gadget_impossible
   have h_pq : ¬ G.Adj E'.p E'.q := fun hadj =>
     E'.no_adjacent_ports h_min hBal hmin hp hq hup huq hp_uniq hq_uniq hadj
 
-  have h_nadj := h_nadj_all E' hp hq hup huq
+  have h_nadj : ¬ G.Adj u_p u_q := fun hadj =>
+    E'.no_chord hChord h_min hBal hE' hp hq hup huq hp_uniq hq_uniq h_pq hadj
   have hBal_excluded' := h_balanced_excluded E'
 
   exact two_attachment_gadget_impossible_of_run hRun h_min E' hp hq hup huq

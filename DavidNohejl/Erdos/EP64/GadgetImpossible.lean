@@ -132,6 +132,13 @@ public lemma exists_minimal_gadget {G : SimpleGraph V} (E : TwoAttachmentGadget 
   obtain ⟨E', hn⟩ := Nat.find_spec hex
   exact ⟨E', fun E'' => hn ▸ Nat.find_min' hex ⟨E'', rfl⟩⟩
 
+theorem exists_min_index (P : ℕ → Prop) (h : ∃ j, 2 ≤ j ∧ P j) :
+    ∃ j, 2 ≤ j ∧ P j ∧ ∀ i, 2 ≤ i → i < j → ¬ P i := by
+  classical
+  have h' : ∃ j, 2 ≤ j ∧ P j := h
+  refine ⟨Nat.find h', (Nat.find_spec h').1, (Nat.find_spec h').2, fun i hi hlt hP => ?_⟩
+  exact Nat.find_min h' hlt ⟨hi, hP⟩
+
 public theorem two_attachment_gadget_impossible_of_run
     (hRun : TSideRun.{u})
     {G : SimpleGraph V}
@@ -140,16 +147,19 @@ public theorem two_attachment_gadget_impossible_of_run
     {u_p u_q : V}
     (hp : G.Adj E.p u_p) (hq : G.Adj E.q u_q) (hup : u_p ∉ E.s) (huq : u_q ∉ E.s)
     (h_ne : u_p ≠ u_q) (h_nadj : ¬ G.Adj u_p u_q) (h_pq : ¬ G.Adj E.p E.q)
-    (h_balanced_excluded :
-      ∀ j, 2 ≤ j → PathLenIn G E.s E.p E.q (2 ^ j - 1) →
-        3 * 2 ^ j ≤ Nat.card (E.sᶜ : Set V)) :
+    (h_balanced_excluded : ∀ (E' : TwoAttachmentGadget G) (j : ℕ), 2 ≤ j →
+      PathLenIn G E'.s E'.p E'.q (2 ^ j - 1) →
+      (∀ i, 2 ≤ i → i < j → ¬ PathLenIn G E'.s E'.p E'.q (2 ^ i - 1)) →
+      3 * 2 ^ j ≤ Nat.card (E'.sᶜ : Set V)) :
     False := by
   have h_int_nonempty : (E.s \ {E.p, E.q}).Nonempty :=
     nonempty_interior_of_deg_two E.s E.hp_mem E.h_deg_p
-  obtain ⟨j, hj, hseed⟩ := TwoAttachmentGadget.exists_seed_S h_min E h_pq
+  obtain ⟨j0, hj0, hseed0⟩ := TwoAttachmentGadget.exists_seed_S h_min E h_pq
+  obtain ⟨j, hj, hseed, hminj⟩ := exists_min_index
+    (fun j => PathLenIn G E.s E.p E.q (2 ^ j - 1)) ⟨j0, hj0, hseed0⟩
   obtain ⟨μ, hT, hpow⟩ :=
-   hRun G h_min.2 E j hp hq hup huq h_ne h_nadj h_pq hseed hj
-    (h_balanced_excluded j hj hseed) h_min.1.2.1
+    hRun G h_min.2 E j hp hq hup huq h_ne h_nadj h_pq hseed hj
+      (h_balanced_excluded E j hj hseed hminj) h_min.1.2.1
   obtain ⟨w_in, hw_in_path, hw_in_supp, hw_in_len⟩ := hseed
   obtain ⟨w_out, hw_out_path, hw_out_supp, hw_out_len⟩ := hT
   obtain ⟨C, hC_cycle, hC_len⟩ :=
@@ -780,8 +790,10 @@ public theorem two_attachment_gadget_impossible
     (h_min : IsCubicMinimalCounterExample G)
     (hBal : NoBalancedBridge G)
     (hChord : ChordUnbalancedFor G)
-    (h_balanced_excluded : ∀ (E' : TwoAttachmentGadget G) (j : ℕ),
-      2 ≤ j → PathLenIn G E'.s E'.p E'.q (2 ^ j - 1) → 3 * 2 ^ j ≤ Nat.card (E'.sᶜ : Set V))
+    (h_balanced_excluded : ∀ (E' : TwoAttachmentGadget G) (j : ℕ), 2 ≤ j →
+    PathLenIn G E'.s E'.p E'.q (2 ^ j - 1) →
+    (∀ i, 2 ≤ i → i < j → ¬ PathLenIn G E'.s E'.p E'.q (2 ^ i - 1)) →
+    3 * 2 ^ j ≤ Nat.card (E'.sᶜ : Set V))
     (E : TwoAttachmentGadget G) :
     False := by
   obtain ⟨E', hE'⟩ := exists_minimal_gadget E
@@ -802,4 +814,4 @@ public theorem two_attachment_gadget_impossible
   have hBal_excluded' := h_balanced_excluded E'
 
   exact two_attachment_gadget_impossible_of_run hRun h_min E' hp hq hup huq
-    h_ne h_nadj h_pq hBal_excluded'
+    h_ne h_nadj h_pq h_balanced_excluded

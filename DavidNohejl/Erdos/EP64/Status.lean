@@ -47,7 +47,9 @@ public structure TwoCutReductionHypotheses.{u} : Prop where
   balanced_scale : ∀ {V : Type u} [Fintype V] (G : SimpleGraph V),
     IsCubicMinimalCounterExample G →
     ∀ (E : TwoAttachmentGadget G) (j : ℕ),
-      2 ≤ j → PathLenIn G E.s E.p E.q (2 ^ j - 1) → 3 * 2 ^ j ≤ Nat.card (E.sᶜ : Set V)
+      2 ≤ j → PathLenIn G E.s E.p E.q (2 ^ j - 1) →
+      (∀ i, 2 ≤ i → i < j → ¬ PathLenIn G E.s E.p E.q (2 ^ i - 1)) →
+      3 * 2 ^ j ≤ Nat.card (E.sᶜ : Set V)
 
 theorem full_reduction_status : TwoCutReductionHypotheses := {
   run := by sorry            -- 1. TSideRun

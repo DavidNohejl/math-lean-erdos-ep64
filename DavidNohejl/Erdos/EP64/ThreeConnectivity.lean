@@ -78,4 +78,6 @@ public theorem minimal_ce_three_connected_or_balanced_bridge
   · exact Or.inl (minimal_counterexample_is_three_connected G H h_min hBal)
   · exact Or.inr hBal
 
+#print axioms minimal_counterexample_is_three_connected
+
 end DavidNohejl.Erdos.EP64

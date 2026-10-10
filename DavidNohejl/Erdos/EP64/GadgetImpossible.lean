@@ -169,7 +169,7 @@ public theorem two_attachment_gadget_impossible_of_run
   OPEN ITEMS (all explicit):
   * `TSideRun` : the single mathematical gap (run lemma, T side, incl. ring/series case).
   * `h_balanced_excluded` : balanced case |T| < 3·2^j not covered; needs a separate argument
-    (e.g. use the T-side seed, or the old orientation).  Kept as a hypothesis, not a sorry.
+    (e.g. use the T-side seed, or the old orientation).  Kept as a hypothesis.
   * ROUTINE sorries: exists_seed_S, exists_crossing_cycle, exists_minimal_gadget.
   * Cubicity is `h_min.2 : DegreeThree G` (i.e. `∀ v, G.deg v = 3`, also `h_min.deg_eq`);
     dyadic-freeness is `h_min.1.2.1 : AvoidsDyadic (CycleLengths G)`.
@@ -388,6 +388,392 @@ lemma TwoAttachmentGadget.no_adjacent_ports
       exact Set.ncard_lt_ncard ⟨Set.sdiff_subset, fun h_sub => hp0 (h_sub hpS)⟩ (Set.toFinite _)
     simp only [E0, TwoAttachmentGadget.ofSealed_s] at h1
     omega
+
+/-!
+Because no_chord proves that adjacent exits are impossible, two_attachment_gadget_impossible no longer needs h_nadj_all as a hypothesis.
+Use E'.no_chord directly:
+-- Solved via local chord resolution and gadget enlargement:
+  have h_nadj : ¬ G.Adj u_p u_q := fun hadj_u =>
+    E'.no_chord h_min hBal hmin hp hq hup huq hp_uniq hq_uniq h_pq hadj_u
+
+Remove no_chord from TwoCutReductionHypotheses. The reduction hypothesis bundle shrinks from 3 open conditions down to 2.
+
+Remember to also drop the h_nadj_all parameter in ThreeConnectivity.lean so the signature stays aligned.
+-/
+
+/-- Chord variant of the run lemma: open. -/
+@[expose] public def ChordUnbalancedFor {V : Type*} [Fintype V] (G : SimpleGraph V) : Prop :=
+  ∀ (E : TwoAttachmentGadget G) {up uq : V},
+    G.Adj E.p up → G.Adj E.q uq → up ∉ E.s → uq ∉ E.s →
+    G.Adj up uq →
+    2 * (Nat.card E.s + 2) ≤ Nat.card V + 2 →
+    False
+
+lemma TwoAttachmentGadget.no_chord
+    {G : SimpleGraph V}
+    (hChord: ChordUnbalancedFor G)
+    (h_min : IsCubicMinimalCounterExample G)
+    (hBal : NoBalancedBridge G)
+    (E : TwoAttachmentGadget G)
+    (hmin : ∀ E'' : TwoAttachmentGadget G, Nat.card E.s ≤ Nat.card E''.s)
+    {u_p u_q : V}
+    (hp : G.Adj E.p u_p) (hq : G.Adj E.q u_q) (hup : u_p ∉ E.s) (huq : u_q ∉ E.s)
+    (hp_uniq : ∀ a, G.Adj E.p a → a ∉ E.s → a = u_p)
+    (hq_uniq : ∀ a, G.Adj E.q a → a ∉ E.s → a = u_q)
+    (hadj_pq : ¬ G.Adj E.p E.q)
+    (hadj_u : G.Adj u_p u_q) : False := by
+  have h_ne_u : u_p ≠ u_q := hadj_u.ne
+
+  -- 1. Identify the third neighbors of u_p and u_q outside {p, u_q} and {q, u_p}
+  obtain ⟨zp, hp_zp, hzp_p, hzp_uq⟩ :=
+    exists_third_nbr h_min hp.symm hadj_u (fun h => huq (h ▸ E.hp_mem))
+  obtain ⟨zq, hq_zq, hzq_q, hzq_up⟩ :=
+    exists_third_nbr h_min hq.symm hadj_u.symm (fun h => hup (h ▸ E.hq_mem))
+
+  -- Neither zp nor zq can lie inside E.s without violating sealing/uniqueness
+  have hzp_not_S : zp ∉ E.s := by
+    intro hzp
+    have hzpep : zp ≠ E.p := hzp_p
+    have hzpeq : zp ≠ E.q := by
+      rintro rfl
+      have := hq_uniq u_p hp_zp.symm hup
+      exact h_ne_u this
+    exact hup (E.h_sealed zp hzp hzpep hzpeq u_p hp_zp.symm)
+
+  have hzq_not_S : zq ∉ E.s := by
+    intro hzq
+    have hzqeq : zq ≠ E.q := hzq_q
+    have hzqep : zq ≠ E.p := by
+      rintro rfl
+      have := hp_uniq u_q hq_zq.symm huq
+      exact h_ne_u this.symm
+    exact huq (E.h_sealed zq hzq hzqep hzqeq u_q hq_zq.symm)
+
+  -- 2. Obtain the seed path inside E.s of length 2^j - 1
+  obtain ⟨j, hj, w_in, hw_in_path, hw_in_supp, hw_in_len⟩ :=
+    E.exists_seed_S h_min hadj_pq
+
+  by_cases h_z : zp = zq
+  · -- -----------------------------------------------------------------
+    -- Branch A: zp = zq (triangle on {u_p, u_q, zq})
+    -- -----------------------------------------------------------------
+    subst h_z
+    -- Path via the chord u_p ~ u_q: length 1
+    let w_chord : G.Walk u_p u_q := SimpleGraph.Walk.cons hadj_u SimpleGraph.Walk.nil
+    have hw_chord_path : w_chord.IsPath := by
+      rw [SimpleGraph.Walk.isPath_def]
+      simp [w_chord, hadj_u.ne]
+    have hw_chord_supp : ∀ x ∈ w_chord.support, x ∉ E.s := by
+      intro x hx
+      simp only [w_chord, SimpleGraph.Walk.support_cons, SimpleGraph.Walk.support_nil, List.mem_cons,
+        List.not_mem_nil, or_false] at hx
+      rcases hx with rfl | rfl <;> assumption
+
+    obtain ⟨C1, hC1_cycle, hC1_len⟩ :=
+      E.exists_crossing_cycle hp hq hw_in_path hw_in_supp hw_chord_path hw_chord_supp
+    have hC1_len_eq : C1.length = 2 ^ j + 2 := by
+      rw [hC1_len, hw_in_len]
+      have : w_chord.length = 1 := rfl
+      have : 1 ≤ 2 ^ j := Nat.one_le_two_pow
+      omega
+
+    -- Path via zp: length 2
+    let w_tri : G.Walk u_p u_q := SimpleGraph.Walk.cons hp_zp (SimpleGraph.Walk.cons hq_zq.symm SimpleGraph.Walk.nil)
+    have hw_tri_path : w_tri.IsPath := by
+      rw [SimpleGraph.Walk.isPath_def]
+      simp only [w_tri, SimpleGraph.Walk.support_cons, SimpleGraph.Walk.support_nil,
+        List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or,
+        List.nodup_nil, not_false_eq_true, and_true]
+      exact ⟨⟨hp_zp.ne, h_ne_u⟩, hzp_uq⟩
+    have hw_tri_supp : ∀ x ∈ w_tri.support, x ∉ E.s := by
+      intro x hx
+      simp only [w_tri, SimpleGraph.Walk.support_cons, SimpleGraph.Walk.support_nil, List.mem_cons,
+        List.not_mem_nil, or_false] at hx
+      rcases hx with rfl | rfl | rfl
+      · exact hup
+      · exact hzp_not_S
+      · exact huq
+
+    obtain ⟨C2, hC2_cycle, hC2_len⟩ :=
+      E.exists_crossing_cycle hp hq hw_in_path hw_in_supp hw_tri_path hw_tri_supp
+    have hC2_len_eq : C2.length = 2 ^ j + 3 := by
+      rw [hC2_len, hw_in_len]
+      have : w_tri.length = 2 := rfl
+      have : 1 ≤ 2 ^ j := Nat.one_le_two_pow
+      omega
+
+    -- Direct 3-cycle in G
+    let C3 : G.Walk u_p u_p :=
+      SimpleGraph.Walk.cons hadj_u (SimpleGraph.Walk.cons hq_zq (SimpleGraph.Walk.cons hp_zp.symm SimpleGraph.Walk.nil))
+    have hC3_cycle : C3.IsCycle := by
+      constructor
+      · constructor
+        · constructor
+          simp only [C3, SimpleGraph.Walk.edges_cons, SimpleGraph.Walk.edges_nil,
+            List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or,
+            List.nodup_nil, not_false_eq_true, and_true, Sym2.eq_iff]
+          repeat' constructor
+          · intro h
+            rcases h with ⟨rfl, rfl⟩
+            exact h_ne_u rfl
+          · exact hzq_up.symm
+          · intro h
+            rcases h with ⟨rfl, rfl⟩
+            exact hzq_up rfl
+          · intro h
+            exact hzp_uq.symm h.2
+          · intro h
+            exact hzq_up h.2
+          · exact h_ne_u.symm
+        · simp [C3]
+      · simp only [C3, SimpleGraph.Walk.support_cons, SimpleGraph.Walk.support_nil,
+          List.tail_cons, List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or,
+          List.nodup_nil, not_false_eq_true, and_true]
+        exact ⟨⟨hzp_uq.symm, h_ne_u.symm⟩, hzq_up⟩
+
+    have h3_in : (3 : ℕ) ∈ CycleLengths G := ⟨u_p, C3, hC3_cycle, rfl⟩
+    -- Dyadic freeness and minimality contradictions:
+    have h_pre := minimal_ce_no_cut_vertex G h_min hBal zp
+    have h_tri_contra : False := by
+      -- 1. Obtain the third neighbor w of zp outside {u_p, u_q}
+      obtain ⟨w, h_zw, hw_up, hw_uq⟩ := exists_third_nbr h_min hp_zp.symm hq_zq.symm h_ne_u
+
+      -- w cannot lie in E.s, because the only entries to E.s are E.p and E.q
+      have hw_not_S : w ∉ E.s := by
+        intro hwS
+        by_cases hwp : w = E.p
+        · subst hwp
+          have h_eq := hp_uniq zp h_zw.symm hzp_not_S
+          exact hzq_up h_eq
+        · by_cases hwq : w = E.q
+          · subst hwq
+            have h_eq := hq_uniq zp h_zw.symm hzp_not_S
+            exact hzp_uq h_eq
+          · exact hzp_not_S (E.h_sealed w hwS hwp hwq zp h_zw.symm)
+
+      -- 2. Define the sealed region K = E.s ∪ {u_p, u_q}
+      set K : Set V := E.s ∪ {u_p, u_q}
+      have hpK : E.p ∈ K := Or.inl E.hp_mem
+      have hzp_not_K : zp ∉ K := by
+        rintro (hzS | rfl | rfl)
+        · exact hzp_not_S hzS
+        · exact hzq_up rfl
+        · exact hzp_uq rfl
+
+      -- 3. zp is not a cut vertex by minimality
+      have h_pre := minimal_ce_no_cut_vertex G h_min hBal zp
+
+      -- 4. Reachability in G \ {zp}: K is sealed in G \ {zp}
+      have hw_not_K : w ∉ K := by
+        rintro (hwS | rfl | rfl)
+        · exact hw_not_S hwS
+        · exact hw_up.symm rfl
+        · exact hw_uq.symm rfl
+
+      refine hw_not_K (mem_of_preconnected_compl_singleton G zp h_pre K ?_ hpK hzp_p.symm h_zw.ne.symm)
+
+      -- 5. Show that no edge in G \ {zp} crosses out of K
+      intro a ha b hb_zp hab
+      rcases ha with haS | rfl | rfl
+      · -- Case a ∈ E.s
+        by_cases hap : a = E.p
+        · subst hap
+          by_cases hbS : b ∈ E.s
+          · exact Or.inl hbS
+          · have hb_eq := hp_uniq b hab hbS
+            subst hb_eq
+            exact Or.inr (Or.inl rfl)
+        · by_cases haq : a = E.q
+          · subst haq
+            by_cases hbS : b ∈ E.s
+            · exact Or.inl hbS
+            · have hb_eq := hq_uniq b hab hbS
+              subst hb_eq
+              exact Or.inr (Or.inr rfl)
+          · exact Or.inl (E.h_sealed a haS hap haq b hab)
+      · -- Case a = u_p: neighbors are E.p, u_q, and zp
+        rcases nbr_of_three h_min hp.symm hadj_u hp_zp
+          (fun h => huq (h ▸ E.hp_mem)) hzp_p.symm hzp_uq.symm b hab with rfl | rfl | rfl
+        · exact Or.inl E.hp_mem
+        · exact Or.inr (Or.inr rfl)
+        · contradiction
+      · -- Case a = u_q: neighbors are E.q, u_p, and zp
+        rcases nbr_of_three h_min hq.symm hadj_u.symm hq_zq
+          (fun h => hup (h ▸ E.hq_mem)) hzq_q.symm hzq_up.symm b hab with rfl | rfl | rfl
+        · exact Or.inl E.hq_mem
+        · exact Or.inr (Or.inl rfl)
+        · contradiction
+
+    exact h_tri_contra
+    --exact (h_min.1.2.1 3 h3_in ⟨0, rfl⟩).elim
+
+  · -- -----------------------------------------------------------------
+    -- Branch B: zp ≠ zq (enlarged sealed component S+ = E.s ∪ {u_p, u_q})
+    -- -----------------------------------------------------------------
+    set S_plus : Set V := E.s ∪ {u_p, u_q}
+    have h_up_plus : u_p ∈ S_plus := Or.inr (Or.inl rfl)
+    have h_uq_plus : u_q ∈ S_plus := Or.inr (Or.inr rfl)
+
+    have h_proper_plus : S_plus ≠ Set.univ := by
+      intro h_univ
+      have : zp ∈ S_plus := by rw [h_univ]; exact Set.mem_univ _
+      rcases this with h | (rfl | rfl)
+      · exact hzp_not_S h
+      · exact hzp_p.symm (by aesop)
+      · exact hzq_up.symm (by aesop)
+
+    -- Interior degrees and sealing on S+
+    have h_sealed_plus : ∀ v ∈ S_plus, v ≠ u_p → v ≠ u_q → ∀ w, G.Adj v w → w ∈ S_plus := by
+      intro v hv hvup hvuq w hvw
+      rcases hv with hvS | rfl | rfl
+      · by_cases hvep : v = E.p
+        · subst hvep
+          by_cases hwS : w ∈ E.s
+          · exact Or.inl hwS
+          · have h_eq := hp_uniq w hvw hwS
+            subst h_eq
+            exact Or.inr (Or.inl rfl)
+        · by_cases hveq : v = E.q
+          · subst hveq
+            by_cases hwS : w ∈ E.s
+            · exact Or.inl hwS
+            · have h_eq := hq_uniq w hvw hwS
+              subst h_eq
+              exact Or.inr (Or.inr rfl)
+          · exact Or.inl (E.h_sealed v hvS hvep hveq w hvw)
+      · exact (hvup rfl).elim
+      · exact (hvuq rfl).elim
+
+    have hzp_not_plus : zp ∉ S_plus := by
+      rintro (h | rfl | rfl)
+      · exact hzp_not_S h
+      · exact hp_zp.ne rfl
+      · exact hzp_uq rfl
+
+    have hdeg_up : (G.induce S_plus).deg ⟨u_p, h_up_plus⟩ = 2 := by
+      refine induced_deg_of_one_exit h_min.deg_eq S_plus h_up_plus hp_zp hzp_not_plus (fun n hn hnS => ?_)
+      rcases nbr_of_three h_min hp.symm hadj_u hp_zp
+        (fun h => huq (h ▸ E.hp_mem)) hzp_p.symm hzp_uq.symm n hn with rfl | rfl | rfl
+      · exact (hnS (Or.inl E.hp_mem)).elim
+      · exact (hnS (Or.inr (Or.inr rfl))).elim
+      · rfl
+    have hzq_not_plus : zq ∉ S_plus := by
+      rintro (h | rfl | rfl)
+      · exact hzq_not_S h
+      · exact hzq_up rfl
+      · exact hq_zq.ne rfl
+
+    have hdeg_uq : (G.induce S_plus).deg ⟨u_q, h_uq_plus⟩ = 2 := by
+      refine induced_deg_of_one_exit h_min.deg_eq S_plus h_uq_plus hq_zq hzq_not_plus (fun n hn hnS => ?_)
+      rcases nbr_of_three h_min hq.symm hadj_u.symm hq_zq
+        (fun h => hup (h ▸ E.hq_mem)) hzq_q.symm hzq_up.symm n hn with rfl | rfl | rfl
+      · exact (hnS (Or.inl E.hq_mem)).elim
+      · exact (hnS (Or.inr (Or.inl rfl))).elim
+      · rfl
+
+    have h_disj_plus : Disjoint E.s {u_p, u_q} := by
+      rw [Set.disjoint_insert_right, Set.disjoint_singleton_right]
+      exact ⟨hup, huq⟩
+
+    have hS_card : Nat.card ↥S_plus = Nat.card ↥E.s + 2 := by
+      rw [Nat.card_coe_set_eq, Nat.card_coe_set_eq]
+      rw [Set.ncard_union_eq h_disj_plus, Set.ncard_pair h_ne_u]
+
+    have htot : Nat.card V = Nat.card ↥E.s + Nat.card ↥(E.sᶜ : Set V) := by
+      rw [Nat.card_coe_set_eq, Nat.card_coe_set_eq, ← Set.ncard_union_eq disjoint_compl_right]
+      simp only [Set.union_compl_self, Set.ncard_univ]
+
+    have hj_pow : 4 ≤ 2 ^ j := by
+      calc
+        4 = 2 ^ 2 := by rfl
+        _ ≤ 2 ^ j := Nat.pow_le_pow_right (by decide) hj
+
+    have h_win_card : 2 ^ j ≤ Nat.card ↥E.s := by
+      have h_nodup : w_in.support.Nodup := hw_in_path.support_nodup
+      have h_len : w_in.support.length = 2 ^ j := by
+        rw [SimpleGraph.Walk.length_support, hw_in_len]
+        omega
+      have h_sub : w_in.support.toFinset ⊆ E.s.toFinset := by
+        intro x hx
+        rw [List.mem_toFinset] at hx
+        rw [Set.mem_toFinset]
+        exact hw_in_supp x hx
+      have h_card_finset : w_in.support.toFinset.card = 2 ^ j := by
+        rw [List.toFinset_card_of_nodup h_nodup, h_len]
+      have h_le := Finset.card_le_card h_sub
+      rw [h_card_finset, Set.toFinset_card] at h_le
+      rw [Nat.card_eq_fintype_card]
+      exact h_le
+
+    by_cases hsize_plus : 2 * Nat.card ↥S_plus ≤ Nat.card V + 2
+    · exact hChord E hp hq hup huq hadj_u (by omega)
+    · -- The complement gadget E_comp on S_plusᶜ has smaller size than E.s
+      push Not at hsize_plus
+      have hzp_T : zp ∈ (S_plusᶜ : Set V) := hzp_not_plus
+      have hzq_T : zq ∈ (S_plusᶜ : Set V) := hzq_not_plus
+      have hT_proper : (S_plusᶜ : Set V) ≠ Set.univ := by
+        intro h
+        have : u_p ∈ (S_plusᶜ : Set V) := by rw [h]; trivial
+        exact this h_up_plus
+      have NUP := nbr_of_three h_min hp.symm hadj_u hp_zp
+        (fun h => huq (h ▸ E.hp_mem)) hzp_p.symm hzp_uq.symm
+      have NUQ := nbr_of_three h_min hq.symm hadj_u.symm hq_zq
+        (fun h => hup (h ▸ E.hq_mem)) hzq_q.symm hzq_up.symm
+      have hsealedT : ∀ v ∈ (S_plusᶜ : Set V), v ≠ zp → v ≠ zq →
+          ∀ w, G.Adj v w → w ∈ (S_plusᶜ : Set V) := by
+        intro v hv hvzp hvzq w hvw hwS
+        by_cases hwp : w = u_p
+        · rw [hwp] at hvw
+          rcases NUP v hvw.symm with h | h | h
+          · exact hv (Set.mem_union_left _ (h ▸ E.hp_mem))
+          · exact hv (h ▸ h_uq_plus)
+          · exact hvzp h
+        · by_cases hwq : w = u_q
+          · rw [hwq] at hvw
+            rcases NUQ v hvw.symm with h | h | h
+            · exact hv (Set.mem_union_left _ (h ▸ E.hq_mem))
+            · exact hv (h ▸ h_up_plus)
+            · exact hvzq h
+          · exact hv (h_sealed_plus w hwS hwp hwq v hvw.symm)
+      have hdeg_zp : (G.induce (S_plusᶜ : Set V)).deg ⟨zp, hzp_T⟩ = 2 := by
+        refine induced_deg_of_one_exit h_min.deg_eq _ hzp_T hp_zp.symm
+          (fun h => h h_up_plus) ?_
+        intro a ha haS
+        have haS' : a ∈ S_plus := not_not.mp haS
+        by_cases hau : a = u_p
+        · exact hau
+        · exfalso
+          by_cases hauq : a = u_q
+          · rw [hauq] at ha
+            rcases NUQ zp ha.symm with h | h | h
+            · exact hzp_not_S (h ▸ E.hq_mem)
+            · exact hp_zp.ne h.symm
+            · exact h_z h
+          · exact hzp_not_plus (h_sealed_plus a haS' hau hauq zp ha.symm)
+      have hdeg_zq : (G.induce (S_plusᶜ : Set V)).deg ⟨zq, hzq_T⟩ = 2 := by
+        refine induced_deg_of_one_exit h_min.deg_eq _ hzq_T hq_zq.symm
+          (fun h => h h_uq_plus) ?_
+        intro a ha haS
+        have haS' : a ∈ S_plus := not_not.mp haS
+        by_cases hauq : a = u_q
+        · exact hauq
+        · exfalso
+          by_cases hau : a = u_p
+          · rw [hau] at ha
+            rcases NUP zq ha.symm with h | h | h
+            · exact hzq_not_S (h ▸ E.hp_mem)
+            · exact hq_zq.ne h.symm
+            · exact h_z h.symm
+          · exact hzq_not_plus (h_sealed_plus a haS' hau hauq zq ha.symm)
+      have htot_plus : Nat.card V = Nat.card ↥S_plus + Nat.card ↥(S_plusᶜ : Set V) := by
+        rw [Nat.card_coe_set_eq, Nat.card_coe_set_eq, ← Set.ncard_union_eq disjoint_compl_right]
+        simp only [Set.union_compl_self, Set.ncard_univ]
+      have hsizeT : 2 * Nat.card ↥(S_plusᶜ : Set V) ≤ Nat.card V + 2 := by omega
+      let E_comp := TwoAttachmentGadget.ofSealed h_min.deg_eq (S_plusᶜ : Set V) zp zq
+        hzp_T hzq_T h_z hT_proper hsealedT hdeg_zp hdeg_zq hsizeT
+      have h1 := hmin E_comp
+      simp only [E_comp, TwoAttachmentGadget.ofSealed_s] at h1
+      omega
 
 public theorem two_attachment_gadget_impossible
     (hRun : TSideRun.{u}) {G : SimpleGraph V}

@@ -282,12 +282,31 @@ theorem TwoAttachmentGadget.seed_scale_dichotomy [Fintype V]
     exact TwoAttachmentGadget.T_scale_of_seed_gt E hk_gt hp
 
 /-- Open hypothesis for the sub-j seed branch. -/
-def SmallSeedHypothesis
-  (G : SimpleGraph V)
-  (E : TwoAttachmentGadget G) (u_p u_q : V) (j : ℕ) : Prop :=
-  ∀ (k : ℕ), 2 ≤ k → k < j →
-    PathLenIn G (E.sᶜ) u_p u_q (2 ^ k - 1) →
-    2 * 2 ^ j ≤ Fintype.card (↥(E.sᶜ))
+@[expose] public def SmallSeedHypothesis
+    (G : SimpleGraph V) (E : TwoAttachmentGadget G) (up uq : V) (j : ℕ) : Prop :=
+  G.Adj E.p up → G.Adj E.q uq → up ∉ E.s → uq ∉ E.s → up ≠ uq → ¬ G.Adj up uq →
+  2 ≤ j → PathLenIn G E.s E.p E.q (2 ^ j - 1) →
+  (∀ i, 2 ≤ i → i < j → ¬ PathLenIn G E.s E.p E.q (2 ^ i - 1)) →
+  ∀ k, 2 ≤ k → k < j → PathLenIn G (E.sᶜ) up uq (2 ^ k - 1) →
+  2 * 2 ^ j ≤ Fintype.card ↥(E.sᶜ)
+
+public lemma TwoAttachmentGadget.scale_of_small_seed
+    (h_min : IsCubicMinimalCounterExample G) (E : TwoAttachmentGadget G)
+    {up uq : V} (hp : G.Adj E.p up) (hq : G.Adj E.q uq) (hup : up ∉ E.s) (huq : uq ∉ E.s)
+    (hp_uniq : ∀ w, G.Adj E.p w → w ∉ E.s → w = up)
+    (hq_uniq : ∀ w, G.Adj E.q w → w ∉ E.s → w = uq)
+    (h_ne : up ≠ uq) (h_nc : ¬ G.Adj up uq)
+    {j : ℕ} (hj : 2 ≤ j) (hp_in : PathLenIn G E.s E.p E.q (2 ^ j - 1))
+    (h_min_len : ∀ i, 2 ≤ i → i < j → ¬ PathLenIn G E.s E.p E.q (2 ^ i - 1))
+    (h_small : SmallSeedHypothesis G E up uq j) :
+    2 * 2 ^ j ≤ Nat.card (E.sᶜ : Set V) := by
+  obtain ⟨k, hk_ge, hk_ne, hp_out, _⟩ :=
+    TwoAttachmentGadget.exists_seed_T h_min E hp hq hup huq hp_uniq hq_uniq h_ne h_nc j hj hp_in
+  rw [Nat.card_eq_fintype_card]
+  rcases TwoAttachmentGadget.seed_scale_dichotomy E j ⟨k, hk_ge, hk_ne, hp_out⟩ with
+    h_large | ⟨k', hk'_ge, hk'_lt, hp_out'⟩
+  · exact h_large
+  · exact h_small hp hq hup huq h_ne h_nc hj hp_in h_min_len k' hk'_ge hk'_lt hp_out'
 
 /-- Every two-attachment gadget in a cubic minimal counterexample has unique
     external neighbors at ports `p` and `q`. -/
@@ -303,40 +322,6 @@ public lemma TwoAttachmentGadget.exists_external_neighbors
   obtain ⟨u_q, hq_adj, huq, hq_uniq⟩ :=
     E.exists_unique_ext_neighbor_q G (E.extQ_eq_one G h_min)
   exact ⟨u_p, u_q, hp_adj, hq_adj, hup, huq, hp_uniq, hq_uniq⟩
-
-
-lemma balanced_scale_of_small_seed
-    (G : SimpleGraph V) (h_min : IsCubicMinimalCounterExample G)
-    (h_ext_ne : ∀ {E : TwoAttachmentGadget G} {up uq : V},
-      G.Adj E.p up → G.Adj E.q uq → up ∉ E.s → uq ∉ E.s → up ≠ uq)
-    (h_no_chord : ∀ {E : TwoAttachmentGadget G} {up uq : V},
-      G.Adj E.p up → G.Adj E.q uq → up ∉ E.s → uq ∉ E.s → ¬ G.Adj up uq)
-    (h_small : ∀ (E : TwoAttachmentGadget G) (up uq : V) (j : ℕ),
-      SmallSeedHypothesis G E up uq j)
-    (E : TwoAttachmentGadget G) (j : ℕ)
-    (hj : 2 ≤ j)
-    (hp_in : PathLenIn G E.s E.p E.q (2 ^ j - 1))
-    (_h_min_len : ∀ i, 2 ≤ i → i < j → ¬ PathLenIn G E.s E.p E.q (2 ^ i - 1)) :
-    2 * 2 ^ j ≤ Nat.card (E.sᶜ : Set V) := by
-  -- 1. Extract the unique external neighbors u_p and u_q
-  obtain ⟨up, uq, hp_adj, hq_adj, hup, huq, hp_uniq, hq_uniq⟩ :=
-    E.exists_external_neighbors h_min
-  have h_ne := h_ext_ne hp_adj hq_adj hup huq
-  have h_nc := h_no_chord hp_adj hq_adj hup huq
-
-  -- 2. Obtain seed path from the complement graph
-  obtain ⟨k, hk_ge, hk_ne, hp_out, _h_not_pow⟩ :=
-    TwoAttachmentGadget.exists_seed_T h_min E hp_adj hq_adj hup huq hp_uniq hq_uniq
-      h_ne h_nc j hj hp_in
-
-  -- 3. Split on k > j vs k < j
-  rw [Nat.card_eq_fintype_card]
-  rcases TwoAttachmentGadget.seed_scale_dichotomy E j ⟨k, hk_ge, hk_ne, hp_out⟩ with
-    h_large | ⟨k', hk'_ge, hk'_lt, hp_out'⟩
-  · -- Proved unconditionally (k > j)
-    exact h_large
-  · -- Discharged by the small seed hypothesis (k < j)
-    exact h_small E up uq j k' hk'_ge hk'_lt hp_out'
 
 end Closure
 

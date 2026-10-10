@@ -43,7 +43,7 @@ public def TSideRun : Prop :=
     u_p ≠ u_q → ¬ G.Adj u_p u_q → ¬ G.Adj E.p E.q →
     PathLenIn G E.s E.p E.q (2 ^ j - 1) →
     2 ≤ j →
-    3 * 2 ^ j ≤ Nat.card (E.sᶜ : Set V) →                 -- h_size_T (unbalanced case)
+    2 * 2 ^ j ≤ Nat.card (E.sᶜ : Set V) →                 -- h_size_T (unbalanced case)
     AvoidsDyadic (CycleLengths G) →                       -- G dyadic-free
     ∃ μ, PathLenIn G (E.sᶜ) u_p u_q μ ∧ IsPowerOfTwo (μ + 2 ^ j + 1)
 
@@ -78,19 +78,28 @@ public theorem two_attachment_gadget_impossible_of_run
     {u_p u_q : V}
     (hp : G.Adj E.p u_p) (hq : G.Adj E.q u_q) (hup : u_p ∉ E.s) (huq : u_q ∉ E.s)
     (h_ne : u_p ≠ u_q) (h_nadj : ¬ G.Adj u_p u_q) (h_pq : ¬ G.Adj E.p E.q)
-    (h_balanced_excluded : ∀ (E' : TwoAttachmentGadget G) (j : ℕ), 2 ≤ j →
-      PathLenIn G E'.s E'.p E'.q (2 ^ j - 1) →
-      (∀ i, 2 ≤ i → i < j → ¬ PathLenIn G E'.s E'.p E'.q (2 ^ i - 1)) →
-      3 * 2 ^ j ≤ Nat.card (E'.sᶜ : Set V)) :
+    (hp_uniq : ∀ w, G.Adj E.p w → w ∉ E.s → w = u_p)
+    (hq_uniq : ∀ w, G.Adj E.q w → w ∉ E.s → w = u_q)
+    (h_small : ∀ j, SmallSeedHypothesis G E u_p u_q j) :
     False := by
   have h_int_nonempty : (E.s \ {E.p, E.q}).Nonempty :=
     nonempty_interior_of_deg_two E.s E.hp_mem E.h_deg_p
+
+  -- seed in S, then take the minimal dyadic index
   obtain ⟨j0, hj0, hseed0⟩ := TwoAttachmentGadget.exists_seed_S h_min E h_pq
   obtain ⟨j, hj, hseed, hminj⟩ := exists_min_index
     (fun j => PathLenIn G E.s E.p E.q (2 ^ j - 1)) ⟨j0, hj0, hseed0⟩
+
+  -- volume bound on T from the T-seed (k > j) or the small-seed hypothesis (k < j)
+  have h_scale : 2 * 2 ^ j ≤ Nat.card (E.sᶜ : Set V) :=
+    TwoAttachmentGadget.scale_of_small_seed h_min E hp hq hup huq hp_uniq hq_uniq
+      h_ne h_nadj hj hseed hminj (h_small j)
+
+  -- run lemma on the T side
   obtain ⟨μ, hT, hpow⟩ :=
-    hRun G h_min.2 E j hp hq hup huq h_ne h_nadj h_pq hseed hj
-      (h_balanced_excluded E j hj hseed hminj) h_min.1.2.1
+    hRun G h_min.2 E j hp hq hup huq h_ne h_nadj h_pq hseed hj h_scale h_min.1.2.1
+
+  -- splice into a cycle of G
   obtain ⟨w_in, hw_in_path, hw_in_supp, hw_in_len⟩ := hseed
   obtain ⟨w_out, hw_out_path, hw_out_supp, hw_out_len⟩ := hT
   obtain ⟨C, hC_cycle, hC_len⟩ :=
@@ -721,10 +730,8 @@ public theorem two_attachment_gadget_impossible
     (h_min : IsCubicMinimalCounterExample G)
     (hBal : NoBalancedBridge G)
     (hChord : ChordUnbalancedFor G)
-    (h_balanced_excluded : ∀ (E' : TwoAttachmentGadget G) (j : ℕ), 2 ≤ j →
-    PathLenIn G E'.s E'.p E'.q (2 ^ j - 1) →
-    (∀ i, 2 ≤ i → i < j → ¬ PathLenIn G E'.s E'.p E'.q (2 ^ i - 1)) →
-    3 * 2 ^ j ≤ Nat.card (E'.sᶜ : Set V))
+    (h_small : ∀ (E' : TwoAttachmentGadget G) (up uq : V) (j : ℕ),
+      SmallSeedHypothesis G E' up uq j)
     (E : TwoAttachmentGadget G) :
     False := by
   obtain ⟨E', hE'⟩ := exists_minimal_gadget E
@@ -739,10 +746,7 @@ public theorem two_attachment_gadget_impossible
 
   have h_pq : ¬ G.Adj E'.p E'.q := fun hadj =>
     E'.no_adjacent_ports h_min hBal hmin hp hq hup huq hp_uniq hq_uniq hadj
-
   have h_nadj : ¬ G.Adj u_p u_q := fun hadj =>
     E'.no_chord hChord h_min hBal hE' hp hq hup huq hp_uniq hq_uniq h_pq hadj
-  have hBal_excluded' := h_balanced_excluded E'
-
   exact two_attachment_gadget_impossible_of_run hRun h_min E' hp hq hup huq
-    h_ne h_nadj h_pq h_balanced_excluded
+    h_ne h_nadj h_pq hp_uniq hq_uniq (h_small E' u_p u_q)

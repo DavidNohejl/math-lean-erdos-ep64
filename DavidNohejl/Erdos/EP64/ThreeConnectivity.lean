@@ -67,7 +67,7 @@ public theorem minimal_counterexample_is_three_connected
   · obtain ⟨E, hE⟩ := exists_gadget_of_cut hBal h_min S hS h_pre
     exact (two_attachment_gadget_impossible H.run h_min hBal
       (H.unbalanced_chord G h_min hBal)
-      (H.balanced_scale G h_min) E).elim
+      (H.small_seed G h_min) E).elim
 
 public theorem minimal_ce_three_connected_or_balanced_bridge
     [Nonempty V]

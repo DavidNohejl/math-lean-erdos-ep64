@@ -1458,11 +1458,305 @@ end PlanarCubicMap
 
 end SimpleGraph
 
-theorem planar_cubic_discharging_absorbs_exempt
-    (G : SimpleGraph V) [PlanarEmbedding G]
-    (hcubic : ∀ v, G.degree v = 3)
-    (e₀ : Sym2 V) (he₀ : e₀ ∈ G.edgeSet)
-    (h_no_pow2 : ¬ HasAvoidingPow2Cycle G e₀) :
-    False:=by sorry
+open SimpleGraph
 
+/-- Under the hypothesis that G has no dyadic cycle avoiding e₀, two adjacent faces
+    sharing only e₀ cannot both have degree 5. -/
+lemma not_both_five_of_edge_incident
+    (G : SimpleGraph V) [DecidableRel G.Adj]
+    (M : PlanarCubicMap G)
+    (e₀ : Sym2 V) (he₀ : e₀ ∈ G.edgeFinset)
+    (f₁ f₂ : M.Face) (hne : f₁ ≠ f₂)
+    (h_inc₁ : e₀ ∈ M.faceEdges f₁)
+    (h_inc₂ : e₀ ∈ M.faceEdges f₂)
+    (h_inter : ∀ x ∈ (M.boundaryWalk f₁).support,
+               x ∈ (M.boundaryWalk f₂).support → x ∈ e₀)
+    (h_no_pow2 : ¬ HasAvoidingPow2Cycle G e₀) :
+    ¬ (M.faceDegree f₁ = 5 ∧ M.faceDegree f₂ = 5) := by
+  rintro ⟨hdeg₁, hdeg₂⟩
+  induction e₀ using Sym2.ind with
+  | _ u v =>
+    have hadj : G.Adj u v := by
+      exact SimpleGraph.mem_edgeFinset.mp he₀
+
+    -- 1. Extract membership in the edge lists
+    have he₁ : s(u, v) ∈ (M.boundaryWalk f₁).edges := by
+      dsimp [PlanarCubicMap.faceEdges] at h_inc₁
+      exact List.mem_toFinset.mp h_inc₁
+    have he₂ : s(u, v) ∈ (M.boundaryWalk f₂).edges := by
+      dsimp [PlanarCubicMap.faceEdges] at h_inc₂
+      exact List.mem_toFinset.mp h_inc₂
+
+    -- 2. Obtain vertex membership in the supports from edge membership
+    have hu₁ : u ∈ (M.boundaryWalk f₁).support := by
+      rw [Walk.mem_support_iff_exists_mem_edges]
+      right
+      exact ⟨s(u, v), he₁, Sym2.mem_mk_left u v⟩
+
+    have hu₂ : u ∈ (M.boundaryWalk f₂).support := by
+      rw [Walk.mem_support_iff_exists_mem_edges]
+      right
+      exact ⟨s(u, v), he₂, Sym2.mem_mk_left u v⟩
+
+    -- 3. Reroot both cycles at u so they both have type G.Walk u u
+    let c₁' := (M.boundaryWalk f₁).rotate u hu₁
+    let c₂' := (M.boundaryWalk f₂).rotate u hu₂
+
+    have hc₁'_cycle : c₁'.IsCycle :=
+      (M.boundary_isCycle f₁).rotate hu₁
+    have hc₂'_cycle : c₂'.IsCycle :=
+      (M.boundary_isCycle f₂).rotate hu₂
+
+    have hc₁'_len : c₁'.length = 5 := by
+      rw [Walk.length_rotate]
+      exact hdeg₁
+
+    have hc₂'_len : c₂'.length = 5 := by
+      rw [Walk.length_rotate]
+      exact hdeg₂
+
+    have he₁' : s(u, v) ∈ c₁'.edges := by
+      exact ((M.boundaryWalk f₁).rotate_edges u hu₁).mem_iff.mpr he₁
+
+    have he₂' : s(u, v) ∈ c₂'.edges := by
+      exact ((M.boundaryWalk f₂).rotate_edges u hu₂).mem_iff.mpr he₂
+
+    have h_support_orig₁ : ∀ x ∈ c₁'.support, x ∈ (M.boundaryWalk f₁).support := by
+      intro x hx
+      -- Either x = u or x is incident to an edge in c₁'
+      rcases (Walk.mem_support_iff_exists_mem_edges).mp hx with rfl | ⟨e, he_edge, hxe⟩
+      · exact hu₁
+      · have he_orig : e ∈ (M.boundaryWalk f₁).edges :=
+          ((M.boundaryWalk f₁).rotate_edges u hu₁).mem_iff.mp he_edge
+        exact (Walk.mem_support_iff_exists_mem_edges).mpr (Or.inr ⟨e, he_orig, hxe⟩)
+
+    have h_support_orig₂ : ∀ x ∈ c₂'.support, x ∈ (M.boundaryWalk f₂).support := by
+      intro x hx
+      rcases (Walk.mem_support_iff_exists_mem_edges).mp hx with rfl | ⟨e, he_edge, hxe⟩
+      · exact hu₂
+      · have he_orig : e ∈ (M.boundaryWalk f₂).edges :=
+          ((M.boundaryWalk f₂).rotate_edges u hu₂).mem_iff.mp he_edge
+        exact (Walk.mem_support_iff_exists_mem_edges).mpr (Or.inr ⟨e, he_orig, hxe⟩)
+
+    have h_inter' : ∀ x ∈ c₁'.support, x ∈ c₂'.support → x ∈ s(u, v) := by
+      intro x hx₁ hx₂
+      exact h_inter x (h_support_orig₁ x hx₁) (h_support_orig₂ x hx₂)
+
+    -- 4. Adapt intersection condition to (x = u ∨ x = v)
+    have h_inter_uv : ∀ x ∈ c₁'.support, x ∈ c₂'.support → x = u ∨ x = v := by
+      intro x hx₁ hx₂
+      have hx := h_inter' x hx₁ hx₂
+      exact Sym2.mem_iff.mp hx
+
+    -- 5. Obtain dyadic cycle avoiding s(u, v) and close the contradiction
+    have h_pow2 : HasAvoidingPow2Cycle G s(u, v) :=
+      cycle_eight_avoiding_common_edge
+        hadj
+        c₁' c₂'
+        hc₁'_cycle hc₂'_cycle
+        hc₁'_len hc₂'_len
+        he₁' he₂'
+        h_inter_uv
+
+    exact h_no_pow2 h_pow2
+
+variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {G : SimpleGraph V} [DecidableRel G.Adj]
+
+/-- Charge transferred from face f₁ to face f₂. Must satisfy τ f₁ f₂ = - τ f₂ f₁. -/
+noncomputable def tau (M : PlanarCubicMap G) (e₀ : Sym2 V) (f₁ f₂ : M.Face) : ℚ :=
+  sorry
+
+/-- Main contradiction theorem: A cubic planar map cannot avoid all dyadic cycles
+    (cycles of length 2^k) avoiding an exempt edge e₀. -/
+theorem planar_cubic_discharging_absorbs_exempt
+    (G : SimpleGraph V) [DecidableRel G.Adj]
+    (M : PlanarCubicMap G)
+    (e₀ : Sym2 V) (he₀ : e₀ ∈ G.edgeFinset)
+    (hgirth : ∀ {u : V} (c : G.Walk u u), c.IsCycle → c.length ≥ 5)
+    (h_no_pow2 : ¬ HasAvoidingPow2Cycle G e₀) :
+    False := by
+  sorry
+
+namespace SimpleGraph.PlanarCubicMap
+/-- Two distinct faces are adjacent if they share at least one boundary edge. -/
+def AdjacentFaces (M : PlanarCubicMap G) (f₁ f₂ : M.Face) : Prop :=
+  f₁ ≠ f₂ ∧ ∃ e ∈ G.edgeFinset, e ∈ M.faceEdges f₁ ∧ e ∈ M.faceEdges f₂
+end SimpleGraph.PlanarCubicMap
+
+/-! alternatively?
+theorem avoiding_pow2_cycle_exists
+    (M : PlanarCubicMap G) (e₀ : Sym2 V) (he₀ : e₀ ∈ G.edgeFinset) :
+    HasAvoidingPow2Cycle G e₀:= by sorry
+-/
+
+/-!
+# Rerunning Hackman–Krakovski Discharging with an Exempt Edge
+
+This module establishes that in a 3-edge-connected planar cubic graph $G$,
+every edge $e₀$ is avoided by some power-of-two (dyadic) cycle.
+
+## Global Proof Architecture
+
+Assume for contradiction: `h_no_pow2 : ¬HasAvoidingPow2Cycle G e₀`.
+
+1. **Topology & Face Sums (Euler Formula)**:
+   - Cubic handshaking: `2 * |E| = 3 * |V|`.
+   - Scaled face sum: `∑ f, ch₀(f) = ∑ f, 60 * (6 - deg(f)) = 720`.
+
+2. **Forbidden Configurations via Cycle Surgery (Tier 1)**:
+   - `not_both_five_of_edge_incident`: Two 5-faces cannot share the exempt edge $e₀$
+     (their symmetric difference along $e₀$ gives an 8-cycle avoiding $e₀$).
+   - `not_adjacent_five_away_from_e0`: Two 5-faces away from $e₀$ cannot share an
+     edge $e ≠ e₀$ (their symmetric difference gives an 8-cycle avoiding $e₀$).
+   - `degree_ge_six_of_adjacent_five`: Any neighbor of a 5-face must have degree ≥ 6.
+
+3. **Discharging Function & Conservation (Tier 2)**:
+   - Initial charge: `ch₀(f) = 60 * (6 - deg(f))`.
+   - Anti-symmetric transfer `τ : Face → Face → ℤ`:
+     - Skew-symmetric: `τ f₁ f₂ = - τ f₂ f₁`.
+     - Exempt edge constraint: `τ f₁ f₂ = 0` whenever $f₁, f₂$ share $e₀$.
+     - 5-faces disperse +15 across each non-exempt boundary edge to degree ≥ 6 neighbors.
+   - Master conservation: `∑ f, ch*(f) = ∑ f, ch₀(f) = 720`.
+
+4. **Face Bounds & Contradiction (Tier 3 & 4)**:
+   - 5-faces: send either 5 × 15 = 75 (if away from $e₀$) or 4 × 15 = 60 (if incident to $e₀$),
+     yielding `ch*(f) ≤ 0`.
+   - 6-faces: initial charge 0; buffer or pass through incoming charge.
+   - k-faces ($k ≥ 7$): initial charge `60 * (6 - k) ≤ -60`; can share edges with at most
+     `⌊k / 2⌋` non-adjacent 5-faces, absorbing at most `15 * ⌊k / 2⌋`, so `ch*(f) ≤ 0`.
+   - Total final charge satisfies `∑ f, ch*(f) ≤ 0`, contradicting `720 = ∑ ch*(f) ≤ 0`.
+-/
+-- ============================================================================
+-- SECTION 1: TOPOLOGY & INITIAL CHARGE
+-- ============================================================================
+variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {G : SimpleGraph V} [DecidableRel G.Adj]
+
+/-- Scaled initial charge: ch₀(f) = 60 * (6 - deg(f)). -/
+def initialCharge (M : PlanarCubicMap G) (f : M.Face) : ℤ :=
+  60 * (6 - (M.faceDegree f : ℤ))
+
+/-- Total initial charge across all faces is 720, by Euler's formula. -/
+theorem sum_initialCharge_eq_720 (M : PlanarCubicMap G) :
+    ∑ f : M.Face, initialCharge M f = 720 := by
+  sorry
+
+
+-- ============================================================================
+-- SECTION 2: FORBIDDEN CONFIGURATIONS (DYADIC CYCLE SURGERY)
+-- ============================================================================
+
+/-- Two 5-faces disjoint from e₀ cannot share an edge: their symmetric difference
+    forms an 8-cycle (2³) that avoids e₀, contradicting `h_no_pow2`. -/
+theorem not_adjacent_five_away_from_e0
+    (M : PlanarCubicMap G) (e₀ : Sym2 V) (h_no_pow2 : ¬HasAvoidingPow2Cycle G e₀)
+    (f₁ f₂ : M.Face) (hne : f₁ ≠ f₂)
+    (hdeg₁ : M.faceDegree f₁ = 5) (hdeg₂ : M.faceDegree f₂ = 5)
+    (e : Sym2 V) (he₁ : e ∈ M.faceEdges f₁) (he₂ : e ∈ M.faceEdges f₂)
+    (he₀₁ : e₀ ∉ M.faceEdges f₁) (he₀₂ : e₀ ∉ M.faceEdges f₂) :
+    False := by
+  sorry
+
+/-- Every face adjacent to a 5-face has degree at least 6.
+    (Derived from `not_both_five_of_edge_incident` at e₀ and
+     `not_adjacent_five_away_from_e0` elsewhere). -/
+theorem degree_ge_six_of_adjacent_to_five
+    (M : PlanarCubicMap G) (e₀ : Sym2 V) (h_no_pow2 : ¬HasAvoidingPow2Cycle G e₀)
+    (f₁ f₂ : M.Face) (h_adj : M.AdjacentFaces f₁ f₂)
+    (hdeg₁ : M.faceDegree f₁ = 5) :
+    M.faceDegree f₂ ≥ 6 := by
+  sorry
+
+/-- On the perimeter of a k-face (k ≥ 7), no two 5-faces can be adjacent.
+    Therefore, the number of 5-face neighbors is at most ⌊k / 2⌋. -/
+theorem count_five_neighbors_le_half_degree
+    (M : PlanarCubicMap G) (e₀ : Sym2 V) (h_no_pow2 : ¬HasAvoidingPow2Cycle G e₀)
+    (f : M.Face) (hk : M.faceDegree f ≥ 7) :
+    (Finset.filter (fun f' => M.AdjacentFaces f f' ∧ M.faceDegree f' = 5) Finset.univ).card
+      ≤ M.faceDegree f / 2 := by
+  sorry
+
+
+-- ============================================================================
+-- SECTION 3: DISCHARGING TRANSFER & CONSERVATION
+-- ============================================================================
+
+/-- The face-to-face discharging transfer matrix with respect to an exempt edge e₀. -/
+structure DischargingTransfer (M : PlanarCubicMap G) (e₀ : Sym2 V) where
+  tau : M.Face → M.Face → ℤ
+  skew : ∀ f₁ f₂, tau f₁ f₂ = - tau f₂ f₁
+  self_zero : ∀ f, tau f f = 0
+  exempt_edge_zero : ∀ f₁ f₂,
+    e₀ ∈ M.faceEdges f₁ → e₀ ∈ M.faceEdges f₂ → tau f₁ f₂ = 0
+
+/-- Final charge after running the discharging transfer T with respect to e₀. -/
+def finalCharge (M : PlanarCubicMap G) (e₀ : Sym2 V) (T : DischargingTransfer M e₀) (f : M.Face) : ℤ :=
+  initialCharge M f - ∑ f' : M.Face, T.tau f f'
+
+/-- Conservation of charge: the sum of final charges equals 720. -/
+theorem sum_finalCharge_eq_720 (M : PlanarCubicMap G) (e₀ : Sym2 V) (T : DischargingTransfer M e₀) :
+    ∑ f : M.Face, finalCharge M e₀ T f = 720 := by
+  sorry
+
+/-- The concrete Hackman–Krakovski transfer function. -/
+noncomputable def hkDischargingTransfer (M : PlanarCubicMap G) (e₀ : Sym2 V)
+    (h_no_pow2 : ¬HasAvoidingPow2Cycle G e₀) : DischargingTransfer M e₀ := by
+  sorry
+
+
+-- ============================================================================
+-- SECTION 4: FINAL CHARGE BOUNDS PER FACE
+-- ============================================================================
+
+/-- A 5-face sends out either 5 × 15 = 75 (if e₀ ∉ f) or 4 × 15 = 60 (if e₀ ∈ f),
+    so its final charge is at most 0. -/
+theorem finalCharge_five_le_zero
+    (M : PlanarCubicMap G) (e₀ : Sym2 V) (h_no_pow2 : ¬HasAvoidingPow2Cycle G e₀)
+    (f : M.Face) (h5 : M.faceDegree f = 5) :
+    finalCharge M e₀ (hkDischargingTransfer M e₀ h_no_pow2) f ≤ 0 := by
+  sorry
+
+/-- A 6-face has initial charge 0 and neither sends nor absorbs charge in this rule,
+    so its final charge is at most 0. -/
+theorem finalCharge_six_le_zero
+    (M : PlanarCubicMap G) (e₀ : Sym2 V) (h_no_pow2 : ¬HasAvoidingPow2Cycle G e₀)
+    (f : M.Face) (h6 : M.faceDegree f = 6) :
+    finalCharge M e₀ (hkDischargingTransfer M e₀ h_no_pow2) f ≤ 0 := by
+  sorry
+
+/-- A k-face (k ≥ 7) starts with 60 * (6 - k) ≤ -60 and absorbs at most 15 * ⌊k / 2⌋
+    from 5-face neighbors, so its final charge is at most 0. -/
+theorem finalCharge_ge_seven_le_zero
+    (M : PlanarCubicMap G) (e₀ : Sym2 V) (h_no_pow2 : ¬HasAvoidingPow2Cycle G e₀)
+    (f : M.Face) (hk : M.faceDegree f ≥ 7) :
+    finalCharge M e₀ (hkDischargingTransfer M e₀ h_no_pow2) f ≤ 0 := by
+  sorry
+
+/-- Every face ends up with non-positive final charge. -/
+theorem finalCharge_all_le_zero
+    (M : PlanarCubicMap G) (e₀ : Sym2 V) (h_no_pow2 : ¬HasAvoidingPow2Cycle G e₀)
+    (f : M.Face) :
+    finalCharge M e₀ (hkDischargingTransfer M e₀ h_no_pow2) f ≤ 0 := by
+  sorry
+
+
+-- ============================================================================
+-- SECTION 5: MASTER CONTRADICTION THEOREM
+-- ============================================================================
+
+/-- Main Contradiction: Sum of final charges is ≤ 0 by local bounds,
+    yet equals 720 by conservation, yielding False. -/
+theorem not_hasAvoidingPow2Cycle_contradiction
+    (M : PlanarCubicMap G) (e₀ : Sym2 V) (he₀ : e₀ ∈ G.edgeFinset)
+    (h_no_pow2 : ¬HasAvoidingPow2Cycle G e₀) :
+    False := by
+  sorry
+
+/-- Master Theorem: Every edge of a 3-edge-connected cubic planar graph
+    is avoided by some power-of-two cycle. -/
+theorem exists_avoiding_pow2_cycle
+    (M : PlanarCubicMap G) (e₀ : Sym2 V) (he₀ : e₀ ∈ G.edgeFinset) :
+    HasAvoidingPow2Cycle G e₀ := by
+  sorry
 end DavidNohejl.Erdos.EP64

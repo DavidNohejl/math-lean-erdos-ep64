@@ -1637,6 +1637,24 @@ variable {G : SimpleGraph V} [DecidableRel G.Adj]
 def initialCharge (M : PlanarCubicMap G) (f : M.Face) : ℤ :=
   60 * (6 - (M.faceDegree f : ℤ))
 
+
+/-- Double sum of an anti-symmetric function over a finite set is zero. -/
+theorem sum_skew_eq_zero {α : Type*} [Fintype α] [DecidableEq α] (g : α → α → ℤ)
+    (hg : ∀ x y, g x y = - g y x) :
+    ∑ x : α, ∑ y : α, g x y = 0 := by
+  have h_prod : (∑ x : α, ∑ y : α, g x y) = ∑ p ∈ (Finset.univ ×ˢ Finset.univ), g p.1 p.2 := by
+    rw [Finset.sum_product]
+  have h_equiv : (∑ p ∈ (Finset.univ ×ˢ Finset.univ), g p.1 p.2) =
+                 ∑ p ∈ (Finset.univ ×ˢ Finset.univ), g p.2 p.1 := by
+    exact Finset.sum_equiv (Equiv.prodComm α α)
+      (by intro; simp)
+      (fun _ _ => rfl)
+  have h_opp : (∑ p ∈ (Finset.univ ×ˢ Finset.univ), g p.2 p.1) =
+               - ∑ p ∈ (Finset.univ ×ˢ Finset.univ), g p.1 p.2 := by
+    rw [← Finset.sum_neg_distrib]
+    exact Finset.sum_congr rfl (fun p _ => hg p.2 p.1)
+  omega
+
 /-- Total initial charge across all faces is 720, by Euler's formula. -/
 theorem sum_initialCharge_eq_720 (M : PlanarCubicMap G) :
     ∑ f : M.Face, initialCharge M f = 720 := by
@@ -1695,9 +1713,15 @@ def finalCharge (M : PlanarCubicMap G) (e₀ : Sym2 V) (T : DischargingTransfer 
   initialCharge M f - ∑ f' : M.Face, T.tau f f'
 
 /-- Conservation of charge: the sum of final charges equals 720. -/
-theorem sum_finalCharge_eq_720 (M : PlanarCubicMap G) (e₀ : Sym2 V) (T : DischargingTransfer M e₀) :
+theorem sum_finalCharge_eq_720 (M : PlanarCubicMap G) (e₀ : Sym2 V)
+    (T : DischargingTransfer M e₀) :
     ∑ f : M.Face, finalCharge M e₀ T f = 720 := by
-  sorry
+  unfold finalCharge
+  rw [Finset.sum_sub_distrib]
+  have h_vanish : ∑ f : M.Face, ∑ f' : M.Face, T.tau f f' = 0 :=
+    sum_skew_eq_zero T.tau T.skew
+  rw [h_vanish, sub_zero]
+  exact sum_initialCharge_eq_720 M
 
 /-- The concrete Hackman–Krakovski transfer function. -/
 noncomputable def hkDischargingTransfer (M : PlanarCubicMap G) (e₀ : Sym2 V)
@@ -1738,7 +1762,16 @@ theorem finalCharge_all_le_zero
     (M : PlanarCubicMap G) (e₀ : Sym2 V) (h_no_pow2 : ¬HasAvoidingPow2Cycle G e₀)
     (f : M.Face) :
     finalCharge M e₀ (hkDischargingTransfer M e₀ h_no_pow2) f ≤ 0 := by
-  sorry
+  have hgirth : M.faceDegree f ≥ 5 := M.faceDegree_ge_five f
+  rcases eq_or_lt_of_le hgirth with h5 | h_gt5
+  · -- deg(f) = 5
+    exact finalCharge_five_le_zero M e₀ h_no_pow2 f h5.symm
+  · rcases eq_or_lt_of_le h_gt5 with h6 | h_gt6
+    · -- deg(f) = 6
+      exact finalCharge_six_le_zero M e₀ h_no_pow2 f h6.symm
+    · -- deg(f) ≥ 7
+      have h7 : M.faceDegree f ≥ 7 := h_gt6
+      exact finalCharge_ge_seven_le_zero M e₀ h_no_pow2 f h7
 
 
 -- ============================================================================
@@ -1751,12 +1784,17 @@ theorem not_hasAvoidingPow2Cycle_contradiction
     (M : PlanarCubicMap G) (e₀ : Sym2 V) (he₀ : e₀ ∈ G.edgeFinset)
     (h_no_pow2 : ¬HasAvoidingPow2Cycle G e₀) :
     False := by
-  sorry
+  have h_sum_le : ∑ f : M.Face, finalCharge M e₀ (hkDischargingTransfer M e₀ h_no_pow2) f ≤ 0 :=
+    Finset.sum_nonpos (fun f _ => finalCharge_all_le_zero M e₀ h_no_pow2 f)
+  rw [sum_finalCharge_eq_720 M e₀ (hkDischargingTransfer M e₀ h_no_pow2)] at h_sum_le
+  omega
 
 /-- Master Theorem: Every edge of a 3-edge-connected cubic planar graph
     is avoided by some power-of-two cycle. -/
 theorem exists_avoiding_pow2_cycle
     (M : PlanarCubicMap G) (e₀ : Sym2 V) (he₀ : e₀ ∈ G.edgeFinset) :
     HasAvoidingPow2Cycle G e₀ := by
-  sorry
+  by_contra h_no_pow2
+  exact not_hasAvoidingPow2Cycle_contradiction M e₀ he₀ h_no_pow2
+
 end DavidNohejl.Erdos.EP64

@@ -512,7 +512,7 @@ lemma TwoAttachmentGadget.reducedGraphPQ_edgeSet_iff
 
 omit [Fintype V] in
 /-- A cycle in reducedGraphPQ avoiding the synthetic edge lifts to a cycle in G. -/
-lemma TwoAttachmentGadget.reducedGraphPQ_lift_cycle
+public lemma TwoAttachmentGadget.reducedGraphPQ_lift_cycle
     (E : TwoAttachmentGadget G) {u_p u_q : V} (hup : u_p ∉ E.s) (huq : u_q ∉ E.s) (hne : u_p ≠ u_q)
     {v : E.RemainderPQ} (C : (E.reducedGraphPQ u_p u_q hup huq hne).Walk v v) (hC : C.IsCycle)
     (hno : s(⟨u_p, hup⟩, ⟨u_q, huq⟩) ∉ C.edges) :
@@ -587,7 +587,7 @@ public lemma cycle_edge_path {α : Type*} {K : SimpleGraph α} {a b : α} (C : K
 omit [Fintype V] in
 /-- A cycle in reducedGraphPQ traversing the synthetic edge yields a chordless path
 between u_p and u_q in `E.sᶜ`. -/
-lemma TwoAttachmentGadget.reducedGraphPQ_cycle_to_path
+public lemma TwoAttachmentGadget.reducedGraphPQ_cycle_to_path
     (E : TwoAttachmentGadget G) {u_p u_q : V} (hup : u_p ∉ E.s) (huq : u_q ∉ E.s) (hne : u_p ≠ u_q)
     {v : E.RemainderPQ} (C : (E.reducedGraphPQ u_p u_q hup huq hne).Walk v v) (hC : C.IsCycle)
     (hyes : s(⟨u_p, hup⟩, ⟨u_q, huq⟩) ∈ C.edges) :

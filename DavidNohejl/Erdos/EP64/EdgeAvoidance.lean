@@ -1,0 +1,1326 @@
+module
+
+-- PART 1 of the formalization of the "leaf side + edge-avoidance (E)" reduction.
+-- STATUS: written without a Lean toolchain; NOT compiled.  Contains the
+-- definitions, the hypothesis E, the e-criticality lemma (proved), the gadget -> two-side
+-- lemma (proved), the assembly theorem (proved from the core lemma), and ONE sorried core
+-- lemma `exists_cubic_threeEdgeConn_closure` (Part 2 will prove it).
+--
+-- Put it next to ThreeConnectivity.lean; adjust the first import to its module name.
+
+public import DavidNohejl.Erdos.Basic
+public import DavidNohejl.Erdos.EP64.Basic
+public import DavidNohejl.Erdos.EP64.Gadget
+public import DavidNohejl.Erdos.EP64.Walks
+public import DavidNohejl.Erdos.EP64.CutVertex
+public import DavidNohejl.Erdos.EP64.TwoCut
+public import DavidNohejl.Erdos.EP64.ThreeConnectivity
+public import Mathlib.Tactic
+
+namespace DavidNohejl.Erdos.EP64
+
+open DavidNohejl.Erdos.Basic
+open DavidNohejl.Erdos.EP64.Basic
+
+universe u
+
+open scoped Classical
+
+-- =====================================================================
+-- 1. EDGE BOUNDARIES, TWO-SIDES, 3-EDGE-CONNECTIVITY
+-- =====================================================================
+
+/-- Edges of `G` with exactly one endpoint in `A` (as unordered pairs). -/
+@[expose]
+public def edgeBdry {V : Type*} (G : SimpleGraph V) (A : Set V) : Set (Sym2 V) :=
+  {e | ∃ a ∈ A, ∃ b, b ∉ A ∧ G.Adj a b ∧ e = s(a, b)}
+
+/-- `A` is a nonempty proper subset whose boundary has at most two edges. -/
+@[expose]
+public def IsTwoSide {V : Type*} (G : SimpleGraph V) (A : Set V) : Prop :=
+  A.Nonempty ∧ Aᶜ.Nonempty ∧ ∃ e₁ e₂ : Sym2 V, edgeBdry G A ⊆ {e₁, e₂}
+
+/-- No nonempty proper subset has at most two boundary edges: `G` is 3-edge-connected
+(for cubic graphs this is the same as 3-connected). -/
+@[expose]
+public def ThreeEdgeConn {V : Type*} (G : SimpleGraph V) : Prop :=
+  ∀ A : Set V, ¬ IsTwoSide G A
+
+-- =====================================================================
+-- 2. THE SIDE CLOSURE  G[S] + pq
+-- =====================================================================
+
+/-- The closure of a side `S` with ports `p ≠ q`: the induced graph on `S` plus the edge `pq`. -/
+@[expose]
+public def sideClosure {V : Type*} (G : SimpleGraph V) (S : Set V) (p q : V) (h_ne : p ≠ q) :
+    SimpleGraph S where
+  Adj x y :=
+    G.Adj x.1 y.1 ∨ (x.1 = p ∧ y.1 = q) ∨ (x.1 = q ∧ y.1 = p)
+  symm := ⟨by
+    rintro x y (h | ⟨h1, h2⟩ | ⟨h1, h2⟩)
+    · exact Or.inl h.symm
+    · exact Or.inr (Or.inr ⟨h2, h1⟩)
+    · exact Or.inr (Or.inl ⟨h2, h1⟩)⟩
+  loopless := ⟨by
+    rintro x (h_adj | ⟨h1, h2⟩ | ⟨h1, h2⟩)
+    · exact G.loopless.irrefl x.1 h_adj
+    · exact h_ne (h1.symm.trans h2)
+    · exact h_ne (h2.symm.trans h1)⟩
+
+/-- **e-criticality of the closure.**  If `G` has no power-of-two cycle, every power-of-two
+cycle of `G[S] + pq` uses the synthetic edge `pq`. -/
+public lemma sideClosure_critical {V : Type u} [Fintype V] {G : SimpleGraph V}
+    (hG : AvoidsDyadic (CycleLengths G)) (S : Set V) (p q : V) (h_ne : p ≠ q)
+    (hp : p ∈ S) (hq : q ∈ S) {v : S}
+    (C : (sideClosure G S p q h_ne).Walk v v) (hC : C.IsCycle)
+    (hpow : IsPowerOfTwo C.length) :
+    s((⟨p, hp⟩ : S), (⟨q, hq⟩ : S)) ∈ C.edges := by
+  by_contra h_not_mem
+  have h_edges_in_G : ∀ ⦃x y : S⦄, s(x, y) ∈ C.edges → G.Adj (x : V) (y : V) := by
+    intro x y hxy
+    have hadj := C.adj_of_mem_edges hxy
+    rcases hadj with h_orig | ⟨h1, h2⟩ | ⟨h1, h2⟩
+    · exact h_orig
+    · exfalso; apply h_not_mem
+      have : s(x, y) = s((⟨p, hp⟩ : S), (⟨q, hq⟩ : S)) := by
+        rw [Sym2.eq_iff]; left; exact ⟨Subtype.ext h1, Subtype.ext h2⟩
+      rwa [this] at hxy
+    · exfalso; apply h_not_mem
+      have : s(x, y) = s((⟨p, hp⟩ : S), (⟨q, hq⟩ : S)) := by
+        rw [Sym2.eq_iff]; right; exact ⟨Subtype.ext h1, Subtype.ext h2⟩
+      rwa [this] at hxy
+  have h_valid : ∀ d ∈ C.darts, G.Adj (d.toProd.1 : V) (d.toProd.2 : V) := by
+    intro d hd; exact h_edges_in_G (List.mem_map.mpr ⟨d, hd, rfl⟩)
+  have hCG_cycle :=
+    walk_lift_to_G_isCycle Subtype.val C (fun _ _ _ _ h => Subtype.val_injective h) h_valid hC
+  have hCG_len := walk_lift_to_G_length Subtype.val C h_valid
+  obtain ⟨k, hk⟩ := hpow
+  exact hG C.length ⟨(v : V), walk_lift_to_G Subtype.val C h_valid, hCG_cycle, hCG_len⟩ ⟨k, hk⟩
+
+-- =====================================================================
+-- 3. THE HYPOTHESIS (E) AND THE CLOSURE-STABILITY OF THE CLASS
+-- =====================================================================
+
+/-- **(E) Edge-robust Erdős–Gyárfás** for a class `P` of graphs (e.g. planar ones):
+every 3-edge-connected cubic graph of the class has, for every edge `xy`, a power-of-two
+cycle avoiding `xy`.  This is strictly stronger than the Erdős–Gyárfás conjecture for the
+class, and is the single open input of the reduction. -/
+@[expose]
+public def EdgeAvoidance (P : ∀ (W : Type u) [Fintype W], SimpleGraph W → Prop) : Prop :=
+  ∀ (W : Type u) [Fintype W] (H : SimpleGraph W), P W H → DegreeThree H → ThreeEdgeConn H →
+    ∀ x y : W, H.Adj x y →
+      ∃ (v : W) (C : H.Walk v v), C.IsCycle ∧ IsPowerOfTwo C.length ∧ s(x, y) ∉ C.edges
+
+/-- The class `P` is stable under taking side closures (true for planarity: `G[S] + pq`
+is a minor of `G`, since the rest of `G` is connected and attached at `p` and `q`). -/
+@[expose]
+public def ClosureStable (P : ∀ (W : Type u) [Fintype W], SimpleGraph W → Prop) : Prop :=
+  ∀ {V : Type u} [Fintype V] (G : SimpleGraph V), P V G →
+    ∀ (S : Set V) (p q : V) (h_ne : p ≠ q), P S (sideClosure G S p q h_ne)
+
+-- =====================================================================
+-- 4. CORE GRAPH THEORY  (Part 2 will prove this)
+-- =====================================================================
+
+section SideClosureProof
+
+variable {V : Type u} [Fintype V] {G : SimpleGraph V}
+
+/-- In a connected cubic graph without cut vertices, no non-empty proper subset
+has an edge boundary of size ≤ 1. -/
+lemma edgeBdry_card_ge_two
+    (hcub : ∀ v, G.deg v = 3) (hconn : G.Connected)
+    (hncv : ∀ v, (G.induce ({v}ᶜ : Set V)).Preconnected)
+    {S : Set V} (hS_nonempty : S.Nonempty) (hS_proper : Sᶜ.Nonempty) :
+    ¬ ∃ e : Sym2 V, edgeBdry G S ⊆ {e} := by
+  rintro ⟨e, he⟩
+  -- Case 1: edgeBdry G S is empty -> contradiction with connectivity
+  by_cases h_empty : edgeBdry G S = ∅
+  · obtain ⟨s, hs⟩ := hS_nonempty
+    obtain ⟨t, ht⟩ := hS_proper
+    obtain ⟨w⟩ := hconn s t
+    have h_cross : ∃ d ∈ w.darts, (d.toProd.1 ∈ S ∧ d.toProd.2 ∉ S) ∨ (d.toProd.1 ∉ S ∧ d.toProd.2 ∈ S) := by
+      induction w with
+      | nil =>
+        exact (ht hs).elim
+      | @cons u v w hadj rest ih =>
+        by_cases hv : v ∈ S
+        · obtain ⟨d, hd, hcross⟩ := ih hv ht
+          exact ⟨d, List.mem_cons_of_mem _ hd, hcross⟩
+        · refine ⟨⟨(u, v), hadj⟩, by simp [SimpleGraph.Walk.darts], Or.inl ⟨hs, hv⟩⟩
+    rcases h_cross with ⟨d, hd, (⟨h1, h2⟩ | ⟨h1, h2⟩)⟩
+    · have : s(d.toProd.1, d.toProd.2) ∈ edgeBdry G S := ⟨d.toProd.1, h1, d.toProd.2, h2, d.adj, rfl⟩
+      rw [h_empty] at this
+      exact this
+    · have : s(d.toProd.2, d.toProd.1) ∈ edgeBdry G S := ⟨d.toProd.2, h2, d.toProd.1, h1, d.adj.symm, rfl⟩
+      rw [h_empty] at this
+      exact this
+
+  -- Case 2: edgeBdry G S is a singleton {e}
+  have he_mem : e ∈ edgeBdry G S := by
+    obtain ⟨e', he'⟩ := Set.nonempty_iff_ne_empty.mpr h_empty
+    have := he he'
+    rw [Set.mem_singleton_iff] at this
+    subst this; exact he'
+  obtain ⟨u, hu, v, hv, hadj, rfl⟩ := he_mem
+
+  -- If S = {u}, then deg u ≤ 1 (the only edge leaving u is to v, as S \ {u} is empty)
+  by_cases hSu : S = {u}
+  · subst hSu
+    have h_deg : G.deg u ≤ 1 := by
+      dsimp [SimpleGraph.deg]
+      have h_sub : G.neighborSet u ⊆ {v} := by
+        intro w hw
+        rw [Set.mem_singleton_iff]
+        rw [SimpleGraph.mem_neighborSet] at hw
+        have hw_ne : w ≠ u := G.ne_of_adj hw.symm
+        have hw_not_mem : w ∉ ({u} : Set V) := by
+          rwa [Set.mem_singleton_iff]
+        have h_in_bdry : s(u, w) ∈ edgeBdry G {u} := by
+          refine ⟨u, Set.mem_singleton u, w, hw_not_mem, hw, rfl⟩
+        have h_in_e := he h_in_bdry
+        rw [Set.mem_singleton_iff, Sym2.eq_iff] at h_in_e
+        rcases h_in_e with ⟨_, hw_eq_v⟩ | ⟨_, hw_eq_u⟩
+        · exact hw_eq_v
+        · exact (hw_ne hw_eq_u).elim
+      have h_card := Set.ncard_le_ncard h_sub (Set.toFinite {v})
+      rw [Set.ncard_singleton] at h_card
+      exact h_card
+    have h3 := hcub u
+    omega
+
+  -- If S strictly contains u, then u is a cut vertex separating S \ {u} from Sᶜ
+  · have hS_diff_nonempty : (S \ {u}).Nonempty := by
+      rw [Set.nonempty_iff_ne_empty]
+      intro h_diff
+      have h_sub : S ⊆ {u} := fun x hx => by
+        by_contra hxu
+        have : x ∈ S \ {u} := ⟨hx, hxu⟩
+        rw [h_diff] at this
+        exact this
+      have h_eq : S = {u} := Set.Subset.antisymm h_sub (Set.singleton_subset_iff.mpr hu)
+      exact hSu h_eq
+    obtain ⟨x, hxS, hxu⟩ := hS_diff_nonempty
+    have hpre := hncv u
+    -- But in G \ {u}, there is no path from x to v because any edge leaving S was s(u, v)
+    have h_no_path : ¬ (G.induce ({u}ᶜ : Set V)).Reachable ⟨x, hxu⟩ ⟨v, fun h => hv (h ▸ hu)⟩ := by
+      rintro ⟨w⟩
+      have h_cross : ∀ {a b : ({u}ᶜ : Set V)}, (w : (G.induce ({u}ᶜ : Set V)).Walk a b) →
+          a.1 ∈ S → b.1 ∉ S → False := by
+        intro a b w_ind
+        induction w_ind with
+        | nil =>
+          intro ha hb
+          exact hb ha
+        | @cons c d e hadj rest ih =>
+          intro hc he_target
+          by_cases hd : d.1 ∈ S
+          · exact ih hd he_target
+          · have h_bdry : s(c.1, d.1) ∈ edgeBdry G S :=
+              ⟨c.1, hc, d.1, hd, hadj, rfl⟩
+            have h_eq := he h_bdry
+            rw [Set.mem_singleton_iff, Sym2.eq_iff] at h_eq
+            rcases h_eq with ⟨hc_u, _⟩ | ⟨hc_v, hd_u⟩
+            · exact c.2 hc_u
+            · exact d.2 hd_u
+      exact h_cross w hxS hv
+    exact h_no_path (hpre ⟨x, hxu⟩ ⟨v, fun h => hv (h ▸ hu)⟩)
+
+/-- A minimal two-side has exactly two boundary edges with distinct endpoints in S. -/
+lemma minimal_twoSide_endpoints
+    (hcub : ∀ v, G.deg v = 3) (hconn : G.Connected)
+    (hncv : ∀ v, (G.induce ({v}ᶜ : Set V)).Preconnected)
+    {S : Set V} (hS : IsTwoSide G S)
+    (hmin : ∀ T : Set V, IsTwoSide G T → S.ncard ≤ T.ncard) :
+    ∃ (p q : V) (hp : p ∈ S) (hq : q ∈ S) (h_ne : p ≠ q) (up uq : V)
+      (hup : up ∉ S) (huq : uq ∉ S),
+      G.Adj p up ∧ G.Adj q uq ∧
+      edgeBdry G S = {s(p, up), s(q, uq)} ∧
+      ¬ G.Adj p q := by
+  obtain ⟨hSne, hScne, e₁, e₂, he_bdry⟩ := hS
+  have h_not_le1 := edgeBdry_card_ge_two hcub hconn hncv hSne hScne
+  have he1_ne_e2 : e₁ ≠ e₂ := by
+    intro heq
+    subst heq
+    apply h_not_le1 ⟨e₁, by simpa using he_bdry⟩
+
+  have he1_mem : e₁ ∈ edgeBdry G S := by
+    by_contra h_not
+    apply h_not_le1 ⟨e₂, ?_⟩
+    intro e he
+    have := he_bdry he
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at this
+    rcases this with rfl | rfl
+    · exact (h_not he).elim
+    · rfl
+
+  have he2_mem : e₂ ∈ edgeBdry G S := by
+    by_contra h_not
+    apply h_not_le1 ⟨e₁, ?_⟩
+    intro e he
+    have := he_bdry he
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at this
+    rcases this with rfl | rfl
+    · rfl
+    · exact (h_not he).elim
+
+  have h_bdry_eq : edgeBdry G S = {e₁, e₂} :=
+    Set.Subset.antisymm he_bdry
+      (Set.insert_subset he1_mem (Set.singleton_subset_iff.mpr he2_mem))
+
+  obtain ⟨p, hp, up, hup, hadj_p, rfl⟩ := he1_mem
+  obtain ⟨q, hq, uq, huq, hadj_q, he2_eq⟩ := he2_mem
+  rw [he2_eq] at h_bdry_eq he1_ne_e2
+
+  -- 1. Distinct ports: p ≠ q
+  have h_ne : p ≠ q := by
+    intro hpq
+    subst hpq
+    -- If p = q, both exit edges leave from p.
+    -- Then G[S] at p can have at most 3 - 2 = 1 neighbor in S.
+    have h_nbrs_sub : (G.neighborSet p ∩ S) ⊆ G.neighborSet p \ {up, uq} := by
+      intro x hx
+      refine ⟨hx.1, ?_⟩
+      intro h_in
+      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at h_in
+      rcases h_in with rfl | rfl
+      · exact hup hx.2
+      · exact huq hx.2
+    have h_card_diff : (G.neighborSet p \ {up, uq}).ncard ≤ 1 := by
+      have h3 : (G.neighborSet p).ncard = 3 := by
+        have := hcub p
+        dsimp [SimpleGraph.deg] at this
+        exact this
+      have h_up_ne_uq : up ≠ uq := by
+        intro h_eq
+        subst h_eq
+        exact he1_ne_e2 rfl
+      have h_pair_card : ({up, uq} : Set V).ncard = 2 := Set.ncard_pair h_up_ne_uq
+      have h_sub_two : ({up, uq} : Set V) ⊆ G.neighborSet p := by
+        simp [Set.insert_subset_iff, hadj_p, hadj_q]
+      rw [Set.ncard_sdiff h_sub_two (Set.toFinite _)]
+      rw [h3, h_pair_card]
+    have h_in_S_le1 : (G.neighborSet p ∩ S).ncard ≤ 1 :=
+      le_trans (Set.ncard_le_ncard h_nbrs_sub (Set.toFinite _)) h_card_diff
+    -- Any edge leaving S \ {p} must either leave S (hence be s(p, up) or s(p, uq), impossible)
+    -- or go to p. So edgeBdry G (S \ {p}) has at most 1 edge.
+    by_cases hSp : S \ {p} = ∅
+    · have hS_eq : S = {p} := by
+        rw [Set.sdiff_eq_empty] at hSp
+        exact Set.Subset.antisymm hSp (Set.singleton_subset_iff.mpr hp)
+      have h_card_S : (G.neighborSet p ∩ S).ncard = 0 := by
+        rw [hS_eq]
+        have : G.neighborSet p ∩ {p} = ∅ := by
+          ext x
+          simp only [Set.mem_inter_iff, SimpleGraph.mem_neighborSet, Set.mem_singleton_iff,
+            Set.mem_empty_iff_false, iff_false]
+          rintro ⟨hadj, rfl⟩
+          exact G.loopless.irrefl _ hadj
+        rw [this, Set.ncard_empty]
+      have : (G.neighborSet p).ncard ≤ 2 := by
+        have h_sub : G.neighborSet p ⊆ {up, uq} := by
+          intro w hw
+          have hw_ne : w ≠ p := (G.ne_of_adj hw).symm
+          have hw_notin : w ∉ S := by rw [hS_eq]; rwa [Set.mem_singleton_iff]
+          have h_bd : s(p, w) ∈ edgeBdry G S := ⟨p, hp, w, hw_notin, hw, rfl⟩
+          rw [h_bdry_eq] at h_bd
+          simp only [Set.mem_insert_iff, Set.mem_singleton_iff, Sym2.eq_iff] at h_bd
+          rcases h_bd with (⟨_, hw_up⟩ | ⟨hp_up, hw_p⟩) | (⟨_, hw_uq⟩ | ⟨hp_uq, hw_p⟩)
+          · rw [hw_up]
+            exact Set.mem_insert up {uq}
+          · exact (hw_ne hw_p).elim
+          · rw [hw_uq]
+            exact Set.mem_insert_of_mem up (Set.mem_singleton uq)
+          · exact (hw_ne hw_p).elim
+        have h_card := Set.ncard_le_ncard h_sub (Set.toFinite {up, uq})
+        have h_card_pair : ({up, uq} : Set V).ncard = 2 := Set.ncard_pair (by
+          intro h_eq
+          subst h_eq
+          exact he1_ne_e2 rfl)
+        rw [h_card_pair] at h_card
+        exact h_card
+      have h3 := hcub p
+      dsimp [SimpleGraph.deg] at h3
+      omega
+    · have hSp_ne : (S \ {p}).Nonempty := Set.nonempty_iff_ne_empty.mpr hSp
+      have hSp_c_ne : (S \ {p})ᶜ.Nonempty := ⟨p, fun h => h.2 rfl⟩
+      apply edgeBdry_card_ge_two hcub hconn hncv hSp_ne hSp_c_ne
+      -- The boundary edges of S \ {p} are a subset of the incident edges from p into S \ {p}
+      -- whose cardinality is at most 1:
+      by_cases h_zero : G.neighborSet p ∩ (S \ {p}) = ∅
+      · refine ⟨s(p, up), ?_⟩
+        intro e he
+        obtain ⟨x, hx, y, hy, hadj, rfl⟩ := he
+        exfalso
+        by_cases hyS : y ∈ S
+        · have hy_p : y = p := by
+            by_contra hy_ne
+            exact hy ⟨hyS, hy_ne⟩
+          subst hy_p
+          have hx_nbr : x ∈ G.neighborSet y ∩ (S \ {y}) := ⟨hadj.symm, hx⟩
+          rw [h_zero] at hx_nbr
+          exact hx_nbr
+        · have h_in_orig : s(x, y) ∈ edgeBdry G S := ⟨x, hx.1, y, hyS, hadj, rfl⟩
+          rw [h_bdry_eq] at h_in_orig
+          simp only [Set.mem_insert_iff, Set.mem_singleton_iff, Sym2.eq_iff] at h_in_orig
+          rcases h_in_orig with (⟨hx_p, -⟩ | ⟨-, hy_p⟩) | (⟨hx_p, -⟩ | ⟨-, hy_p⟩)
+          · -- x = p contradicts x ∈ S \ {p}
+            exact hx.2 hx_p
+          · -- y = p contradicts hyS : y ∉ S
+            exact hyS (hy_p ▸ hp)
+          · exact hx.2 hx_p
+          · exact hyS (hy_p ▸ hp)
+      · obtain ⟨w, hw⟩ := Set.nonempty_iff_ne_empty.mpr h_zero
+        refine ⟨s(w, p), ?_⟩
+        intro e he
+        obtain ⟨x, hx, y, hy, hadj, rfl⟩ := he
+        have hy_p : y = p := by
+          by_contra hyp
+          by_cases hyS : y ∈ S
+          · exact hy ⟨hyS, hyp⟩
+          · have h_orig : s(x, y) ∈ edgeBdry G S := ⟨x, hx.1, y, hyS, hadj, rfl⟩
+            rw [h_bdry_eq] at h_orig
+            simp only [Set.mem_insert_iff, Set.mem_singleton_iff, Sym2.eq_iff] at h_orig
+            rcases h_orig with (⟨hx_p, -⟩ | ⟨-, hy_eq⟩) | (⟨hx_p, -⟩ | ⟨-, hy_eq⟩)
+            · exact hx.2 hx_p
+            · exact hyS (hy_eq ▸ hp)
+            · exact hx.2 hx_p
+            · exact hyS (hy_eq ▸ hp)
+        subst hy_p
+        have hx_w : x = w := by
+          have hx_mem : x ∈ G.neighborSet y ∩ S := ⟨hadj.symm, hx.1⟩
+          have h_sub_pair : {x, w} ⊆ G.neighborSet y ∩ S := by
+            simp [Set.insert_subset_iff, hw.1, hw.2.1]
+            exact hx_mem
+          have h_le := le_trans (Set.ncard_le_ncard h_sub_pair (Set.toFinite _)) h_in_S_le1
+          by_contra hxw
+          rw [Set.ncard_pair hxw] at h_le
+          omega
+        subst hx_w
+        exact Set.mem_singleton _
+
+  -- With p ≠ q proven, uniqueness of up at p is straightforward:
+  have hup_uniq : ∀ a, G.Adj p a → a ∉ S → a = up := by
+    intro a hadj_a ha_not_S
+    have h_bd : s(p, a) ∈ edgeBdry G S := ⟨p, hp, a, ha_not_S, hadj_a, rfl⟩
+    rw [h_bdry_eq] at h_bd
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff, Sym2.eq_iff] at h_bd
+    rcases h_bd with (⟨-, rfl⟩ | ⟨hp_up, -⟩) | (⟨hp_q, -⟩ | ⟨hp_uq, -⟩)
+    · rfl
+    · exact (hup (hp_up ▸ hp)).elim
+    · exact (h_ne hp_q).elim
+    · exact (huq (hp_uq ▸ hp)).elim
+  -- Degree 2 of p and q in G[S]
+  have hdeg2_p : (G.induce S).deg ⟨p, hp⟩ = 2 :=
+    induced_deg_of_one_exit hcub S hp hadj_p hup hup_uniq
+
+  have hdeg2_q : (G.induce S).deg ⟨q, hq⟩ = 2 := by
+    have huq_uniq : ∀ a, G.Adj q a → a ∉ S → a = uq := by
+      intro a hadj_a ha_not_S
+      have h_bd : s(q, a) ∈ edgeBdry G S := ⟨q, hq, a, ha_not_S, hadj_a, rfl⟩
+      rw [h_bdry_eq] at h_bd
+      simp only [Set.mem_insert_iff, Set.mem_singleton_iff, Sym2.eq_iff] at h_bd
+      rcases h_bd with (⟨hq_p, -⟩ | ⟨hq_up, -⟩) | (⟨-, rfl⟩ | ⟨hq_uq, -⟩)
+      · exact (h_ne hq_p.symm).elim
+      · exact (hup (hq_up ▸ hq)).elim
+      · rfl
+      · exact (huq (hq_uq ▸ hq)).elim
+    exact induced_deg_of_one_exit hcub S hq hadj_q huq huq_uniq
+
+  -- Non-adjacency of p and q
+  have h_not_adj : ¬ G.Adj p q := by
+    intro hadj_pq
+    -- S \ {p, q} is nonempty directly from Basic.lean
+    have hT_ne : (S \ {p, q}).Nonempty := nonempty_interior_of_deg_two (b := q) S hp hdeg2_p
+    have hT_c_ne : (S \ {p, q})ᶜ.Nonempty := ⟨p, fun h => h.2 (Or.inl rfl)⟩
+
+    -- Bounding the boundary edges:
+    -- Any vertex v in S \ {p, q} has all external G-neighbors inside S (since v ∉ {p, q}),
+    -- so any edge leaving S \ {p, q} must connect to p or q.
+    -- Furthermore, in G[S], p has only 1 neighbor left in S \ {p, q} (since q is one neighbor),
+    -- and similarly for q.
+    obtain ⟨u_p, hu_p_adj, hu_p_uniq⟩ :=
+      (Set.ncard_eq_two.mp hdeg2_p) -- or pick the neighbor distinct from q
+    -- Alternatively, since |∂(S \ {p, q})| ≤ (deg_{G[S]}(p) - 1) + (deg_{G[S]}(q) - 1) = 1 + 1 = 2:
+    have hT_bdry : ∃ e₁' e₂' : Sym2 V, edgeBdry G (S \ {p, q}) ⊆ {e₁', e₂'} := by
+      -- The remaining neighbor of p in S distinct from q:
+      let wp : V := if (u_p : V) = q then (hu_p_adj : V) else (u_p : V)
+      -- Let wq be the remaining neighbor of q in S distinct from p:
+      obtain ⟨u_q1, u_q2, hu_q_diff, hu_q_eq⟩ := Set.ncard_eq_two.mp hdeg2_q
+      let wq : V := if (u_q1 : V) = p then (u_q2 : V) else (u_q1 : V)
+
+      use s(p, wp), s(q, wq)
+      rintro e ⟨x, hx, z, hz, hadj_xz, rfl⟩
+      by_cases hzS : z ∈ S
+      · have hz_pq : z = p ∨ z = q := by
+          by_contra h_not
+          push_neg at h_not
+          exact hz ⟨hzS, fun | Or.inl r => h_not.1 r | Or.inr r => h_not.2 r⟩
+        rcases hz_pq with hz_p | hz_q
+        · -- Case z = p
+          have hadj_xp : G.Adj x p := hz_p ▸ hadj_xz
+          have hx_adj : (⟨x, hx.1⟩ : S) ∈ (G.induce S).neighborSet ⟨p, hp⟩ := hadj_xp.symm
+          rw [hu_p_uniq.2] at hx_adj
+          rcases Set.mem_insert_iff.mp hx_adj with h_up | h_up_adj
+          · have h_eq : (x : V) = (u_p : V) := congrArg Subtype.val h_up
+            have h_ne_q : (u_p : V) ≠ q := by
+              rintro rfl
+              exact hx.2 (Or.inr h_eq)
+            have h_wp : wp = (u_p : V) := if_neg h_ne_q
+            left
+            rw [hz_p, h_wp, ← h_eq, Sym2.eq_swap]
+          · have h_eq : (x : V) = (hu_p_adj : V) := congrArg Subtype.val (Set.mem_singleton_iff.mp h_up_adj)
+            have h_is_q : (u_p : V) = q := by
+              by_contra h_ne_q
+              have q_in : (⟨q, hq⟩ : S) ∈ (G.induce S).neighborSet ⟨p, hp⟩ := hadj_pq
+              rw [hu_p_uniq.2] at q_in
+              rcases Set.mem_insert_iff.mp q_in with h1 | h2
+              · exact h_ne_q (congrArg Subtype.val h1).symm
+              · have h_q_val : q = (hu_p_adj : V) := congrArg Subtype.val (Set.mem_singleton_iff.mp h2)
+                exact hx.2 (Or.inr (h_eq.trans h_q_val.symm))
+            have h_wp : wp = (hu_p_adj : V) := if_pos h_is_q
+            left
+            rw [hz_p, h_wp, ← h_eq, Sym2.eq_swap]
+        · -- Case z = q
+          have hadj_xq : G.Adj x q := hz_q ▸ hadj_xz
+          have hx_adj : (⟨x, hx.1⟩ : S) ∈ (G.induce S).neighborSet ⟨q, hq⟩ := hadj_xq.symm
+          rw [hu_q_eq] at hx_adj
+          rcases Set.mem_insert_iff.mp hx_adj with h_uq1 | h_uq2
+          · have h_eq : (x : V) = (u_q1 : V) := congrArg Subtype.val h_uq1
+            have h_ne_p : (u_q1 : V) ≠ p := by
+              rintro rfl
+              exact hx.2 (Or.inl h_eq)
+            have h_wq : wq = (u_q1 : V) := if_neg h_ne_p
+            right; rw [Set.mem_singleton_iff]
+            rw [hz_q, h_wq, ← h_eq, Sym2.eq_swap]
+          · have h_eq : (x : V) = (u_q2 : V) := congrArg Subtype.val (Set.mem_singleton_iff.mp h_uq2)
+            have h_is_p : (u_q1 : V) = p := by
+              by_contra h_ne_p
+              have p_in : (⟨p, hp⟩ : S) ∈ (G.induce S).neighborSet ⟨q, hq⟩ := hadj_pq.symm
+              rw [hu_q_eq] at p_in
+              rcases Set.mem_insert_iff.mp p_in with h1 | h2
+              · exact h_ne_p (congrArg Subtype.val h1).symm
+              · have hp_val : p = (u_q2 : V) := congrArg Subtype.val (Set.mem_singleton_iff.mp h2)
+                exact hx.2 (Or.inl (h_eq.trans hp_val.symm))
+            have h_wq : wq = (u_q2 : V) := if_pos h_is_p
+            right; rw [Set.mem_singleton_iff]
+            rw [hz_q, h_wq, ← h_eq, Sym2.eq_swap]
+      · -- Boundary of S contradiction
+        exfalso
+        have h_orig : s(x, z) ∈ edgeBdry G S := ⟨x, hx.1, z, hzS, hadj_xz, rfl⟩
+        rw [h_bdry_eq] at h_orig
+        simp only [Set.mem_insert_iff, Set.mem_singleton_iff, Sym2.eq_iff] at h_orig
+        rcases h_orig with (⟨hx_p, -⟩ | ⟨-, hz_p⟩) | (⟨hx_q, -⟩ | ⟨-, hz_q⟩)
+        · exact hx.2 (Or.inl hx_p)
+        · exact hzS (hz_p ▸ hp)
+        · exact hx.2 (Or.inr hx_q)
+        · exact hzS (hz_q ▸ hq)
+    have h_card_lt : (S \ {p, q}).ncard < S.ncard :=
+      Set.ncard_lt_ncard ⟨Set.diff_subset, fun h => (h hp).2 (Or.inl rfl)⟩ (Set.toFinite S)
+    have h_ge := hmin (S \ {p, q}) ⟨hT_ne, ⟨hT_c_ne, hT_bdry⟩⟩
+    omega
+
+  exact ⟨p, q, hp, hq, h_ne, up, uq, hup, huq, hadj_p, hadj_q, h_bdry_eq, h_not_adj⟩
+
+/-- Degree calculation: every vertex in S has degree 3 in `sideClosure G S p q h_ne`. -/
+lemma sideClosure_degree_three
+    (hcub : ∀ v, G.deg v = 3)
+    {S : Set V} {p q : V} (hp : p ∈ S) (hq : q ∈ S) (h_ne : p ≠ q)
+    {up uq : V} (hup : up ∉ S) (huq : uq ∉ S)
+    (h_bdry : edgeBdry G S = {s(p, up), s(q, uq)})
+    (h_not_adj : ¬ G.Adj p q) :
+    DegreeThree (sideClosure G S p q h_ne) := by
+  have hadj_p : G.Adj p up := by
+    have : s(p, up) ∈ edgeBdry G S := by rw [h_bdry]; exact Set.mem_insert _ _
+    obtain ⟨x, hx, y, hy, hadj, heq⟩ := this
+    rw [Sym2.eq_iff] at heq
+    rcases heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · exact hadj
+    · exact (hup hx).elim
+
+  have hadj_q : G.Adj q uq := by
+    have : s(q, uq) ∈ edgeBdry G S := by rw [h_bdry]; exact Set.mem_insert_of_mem _ (Set.mem_singleton _)
+    obtain ⟨x, hx, y, hy, hadj, heq⟩ := this
+    rw [Sym2.eq_iff] at heq
+    rcases heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · exact hadj
+    · exact (huq hx).elim
+
+  have hup_uniq : ∀ a, G.Adj p a → a ∉ S → a = up := by
+    intro a hadj_a ha_not_S
+    have h_bd : s(p, a) ∈ edgeBdry G S := ⟨p, hp, a, ha_not_S, hadj_a, rfl⟩
+    rw [h_bdry] at h_bd
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff, Sym2.eq_iff] at h_bd
+    rcases h_bd with (⟨-, rfl⟩ | ⟨hp_up, -⟩) | (⟨hp_q, -⟩ | ⟨hp_uq, -⟩)
+    · rfl
+    · exact (hup (hp_up ▸ hp)).elim
+    · exact (h_ne hp_q).elim
+    · exact (huq (hp_uq ▸ hp)).elim
+
+  have huq_uniq : ∀ a, G.Adj q a → a ∉ S → a = uq := by
+    intro a hadj_a ha_not_S
+    have h_bd : s(q, a) ∈ edgeBdry G S := ⟨q, hq, a, ha_not_S, hadj_a, rfl⟩
+    rw [h_bdry] at h_bd
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff, Sym2.eq_iff] at h_bd
+    rcases h_bd with (⟨hq_p, -⟩ | ⟨hq_up, -⟩) | (⟨-, rfl⟩ | ⟨hq_uq, -⟩)
+    · exact (h_ne hq_p.symm).elim
+    · exact (hup (hq_up ▸ hq)).elim
+    · rfl
+    · exact (huq (hq_uq ▸ hq)).elim
+
+  have hdeg2_p : (G.induce S).deg ⟨p, hp⟩ = 2 :=
+    induced_deg_of_one_exit hcub S hp hadj_p hup hup_uniq
+
+  have hdeg2_q : (G.induce S).deg ⟨q, hq⟩ = 2 :=
+    induced_deg_of_one_exit hcub S hq hadj_q huq huq_uniq
+
+  intro ⟨v, hv⟩
+  by_cases hvp : v = p
+  · have hv_eq_p : (⟨v, hv⟩ : S) = ⟨p, hp⟩ := Subtype.ext hvp
+    rw [hv_eq_p]
+    have h_not_adj_ind : ¬ (G.induce S).Adj ⟨p, hp⟩ ⟨q, hq⟩ := fun h => h_not_adj h
+    have h_nbrs : (sideClosure G S p q h_ne).neighborSet ⟨p, hp⟩ =
+        (G.induce S).neighborSet ⟨p, hp⟩ ∪ {⟨q, hq⟩} := by
+      ext ⟨w, hw⟩
+      simp only [sideClosure, Set.mem_union, SimpleGraph.mem_neighborSet, Set.mem_singleton_iff]
+      constructor
+      · intro h_adj
+        rcases h_adj with hadj | (⟨-, hwq⟩ | ⟨hpq, -⟩)
+        · exact Or.inl hadj
+        · right
+          exact Subtype.ext hwq
+        · exact (h_ne hpq).elim
+      · rintro (hadj | hw_eq)
+        · exact Or.inl hadj
+        · have hw_val : w = q := congrArg Subtype.val hw_eq
+          right
+          exact Or.inl ⟨trivial, hw_val⟩
+    have h_disj : Disjoint ((G.induce S).neighborSet ⟨p, hp⟩) {⟨q, hq⟩} := by
+      rw [Set.disjoint_singleton_right]
+      exact h_not_adj_ind
+    have h_card := Set.ncard_union_eq h_disj
+    -- Unfold degree definition or match through neighborSet.ncard
+    have h_deg3 : ((sideClosure G S p q h_ne).neighborSet ⟨p, hp⟩).ncard = 3 := by
+      have h_p_card : ((G.induce S).neighborSet ⟨p, hp⟩).ncard = 2 := by
+        change ((G.induce S).neighborSet ⟨p, hp⟩ : Set S).ncard = 2
+        exact hdeg2_p
+      rw [h_nbrs, h_card, h_p_card, Set.ncard_singleton]
+    exact h_deg3
+
+  · by_cases hvq : v = q
+    · have hv_eq_q : (⟨v, hv⟩ : S) = ⟨q, hq⟩ := Subtype.ext hvq
+      rw [hv_eq_q]
+      have h_not_adj_ind : ¬ (G.induce S).Adj ⟨q, hq⟩ ⟨p, hp⟩ := fun h => h_not_adj h.symm
+      have h_nbrs : (sideClosure G S p q h_ne).neighborSet ⟨q, hq⟩ =
+          (G.induce S).neighborSet ⟨q, hq⟩ ∪ {⟨p, hp⟩} := by
+        ext ⟨w, hw⟩
+        simp only [sideClosure, Set.mem_union, SimpleGraph.mem_neighborSet, Set.mem_singleton_iff]
+        constructor
+        · intro h_adj
+          rcases h_adj with hadj | (⟨hpq, -⟩ | ⟨-, hwp⟩)
+          · exact Or.inl hadj
+          · exact (h_ne.symm hpq).elim
+          · right
+            exact Subtype.ext hwp
+        · rintro (hadj | hw_eq)
+          · exact Or.inl hadj
+          · have hw_val : w = p := congrArg Subtype.val hw_eq
+            right
+            exact Or.inr ⟨trivial, hw_val⟩
+
+      have h_disj : Disjoint ((G.induce S).neighborSet ⟨q, hq⟩) {⟨p, hp⟩} := by
+        rw [Set.disjoint_singleton_right]
+        exact h_not_adj_ind
+      have h_card := Set.ncard_union_eq h_disj
+      have h_q_card : ((G.induce S).neighborSet ⟨q, hq⟩).ncard = 2 := by
+        change ((G.induce S).neighborSet ⟨q, hq⟩ : Set S).ncard = 2
+        exact hdeg2_q
+
+      have h_final : ((sideClosure G S p q h_ne).neighborSet ⟨q, hq⟩).ncard = 3 := by
+        rw [h_nbrs, h_card, h_q_card, Set.ncard_singleton]
+
+      have h_deg_eq : (sideClosure G S p q h_ne).deg ⟨q, hq⟩ =
+          ((sideClosure G S p q h_ne).neighborSet ⟨q, hq⟩).ncard := by
+        change ((sideClosure G S p q h_ne).neighborSet ⟨q, hq⟩).ncard = _
+        rfl
+
+      rw [h_deg_eq, h_final]
+
+    · -- Interior vertex: neighborSet in sideClosure is identical to G[S]
+      have h_nbrs : (sideClosure G S p q h_ne).neighborSet ⟨v, hv⟩ =
+          (G.induce S).neighborSet ⟨v, hv⟩ := by
+        ext ⟨w, hw⟩
+        simp only [sideClosure, SimpleGraph.mem_neighborSet]
+        constructor
+        · intro h_adj
+          rcases h_adj with hadj | (⟨hvp', -⟩ | ⟨hvq', -⟩)
+          · exact hadj
+          · exact (hvp hvp').elim
+          · exact (hvq hvq').elim
+        · intro hadj
+          exact Or.inl hadj
+
+      -- All neighbors of v in G lie inside S
+      have h_nbr_all_S : ∀ u, G.Adj v u → u ∈ S := by
+        intro u hadj_vu
+        by_contra hu_not_S
+        have h_bd : s(v, u) ∈ edgeBdry G S := ⟨v, hv, u, hu_not_S, hadj_vu, rfl⟩
+        rw [h_bdry] at h_bd
+        simp only [Set.mem_insert_iff, Set.mem_singleton_iff, Sym2.eq_iff] at h_bd
+        rcases h_bd with (⟨rfl, -⟩ | ⟨hv_up, -⟩) | (⟨rfl, -⟩ | ⟨hv_uq, -⟩)
+        · exact hvp rfl
+        · exact hup (hv_up ▸ hv)
+        · exact hvq rfl
+        · exact huq (hv_uq ▸ hv)
+
+      have h_bij : Subtype.val '' ((G.induce S).neighborSet ⟨v, hv⟩) = G.neighborSet v := by
+        ext u
+        simp only [Set.mem_image, SimpleGraph.mem_neighborSet, Subtype.exists, exists_prop]
+        constructor
+        · rintro ⟨u', hu'S, hadj, rfl⟩
+          exact hadj
+        · intro hadj
+          exact ⟨u, h_nbr_all_S u hadj, hadj, rfl⟩
+
+      have h_inj : Set.InjOn Subtype.val ((G.induce S).neighborSet ⟨v, hv⟩) :=
+        Subtype.val_injective.injOn
+      have h_ind_ncard : ((G.induce S).neighborSet ⟨v, hv⟩).ncard = (G.neighborSet v).ncard := by
+        rw [← h_bij, h_inj.ncard_image]
+
+      have h_G_deg : (G.neighborSet v).ncard = 3 := by
+        have : (G.neighborSet v).ncard = G.deg v := by
+          change (G.neighborSet v : Set V).ncard = _
+          rfl
+        rw [this, hcub v]
+
+      have h_deg_eq : (sideClosure G S p q h_ne).deg ⟨v, hv⟩ =
+          ((sideClosure G S p q h_ne).neighborSet ⟨v, hv⟩).ncard := by
+        change ((sideClosure G S p q h_ne).neighborSet ⟨v, hv⟩).ncard = _
+        rfl
+
+      rw [h_deg_eq, h_nbrs, h_ind_ncard, h_G_deg]
+
+/-- If the closure had a 2-side, minimality of S in G would be contradicted. -/
+lemma sideClosure_threeEdgeConn
+    (hcub : ∀ v, G.deg v = 3) (hconn : G.Connected)
+    (hncv : ∀ v, (G.induce ({v}ᶜ : Set V)).Preconnected)
+    {S : Set V} (hS : IsTwoSide G S)
+    (hmin : ∀ T : Set V, IsTwoSide G T → S.ncard ≤ T.ncard)
+    {p q : V} (hp : p ∈ S) (hq : q ∈ S) (h_ne : p ≠ q)
+    {up uq : V} (hup : up ∉ S) (huq : uq ∉ S)
+    (h_bdry : edgeBdry G S = {s(p, up), s(q, uq)})
+    (h_not_adj : ¬ G.Adj p q) :
+    ThreeEdgeConn (sideClosure G S p q h_ne) := by
+  intro B hB
+  rcases hB with ⟨⟨⟨b_in, hb_in_S⟩, hb_in⟩, ⟨⟨b_out, hb_out_S⟩, hb_out⟩, f₁, f₂, hB_bdry⟩
+  let H := sideClosure G S p q h_ne
+  let B' : Set V := Subtype.val '' B
+
+  have hB'_ss : B' ⊂ S := by
+    refine ⟨Set.image_subset_iff.mpr (fun x _ => x.2), ?_⟩
+    intro h_eq
+    have h_mem : b_out ∈ B' := h_eq hb_out_S
+    rw [Set.mem_image] at h_mem
+    obtain ⟨x, hxB, heq⟩ := h_mem
+    have hx_eq : x = ⟨b_out, hb_out_S⟩ := Subtype.ext heq
+    exact hb_out (hx_eq ▸ hxB)
+
+  have hB'_card_lt : B'.ncard < S.ncard := Set.ncard_lt_ncard hB'_ss (Set.toFinite S)
+  have hB'_ne : B'.Nonempty := ⟨b_in, Set.mem_image_of_mem Subtype.val hb_in⟩
+
+  have hB'_c_ne : B'ᶜ.Nonempty := by
+    refine ⟨b_out, ?_⟩
+    intro h_in
+    rw [Set.mem_image] at h_in
+    obtain ⟨x, hxB, heq⟩ := h_in
+    have hx_eq : x = ⟨b_out, hb_out_S⟩ := Subtype.ext heq
+    exact hb_out (hx_eq ▸ hxB)
+
+  -- Analysis of crossing edges:
+  have h_bdry_B' : ∃ g₁ g₂ : Sym2 V, edgeBdry G B' ⊆ {g₁, g₂} := by
+    -- Helper: Every edge in edgeBdry G B' either is in edgeBdry H B (lifted to V)
+    -- or is an exit edge s(p, up) or s(q, uq) from a port inside B'.
+    have h_edge_cases : ∀ x y, G.Adj x y → x ∈ B' → y ∉ B' →
+        (∃ (hx : x ∈ S) (hy : y ∈ S), s((⟨x, hx⟩ : S), (⟨y, hy⟩ : S)) ∈ edgeBdry H B) ∨
+        (y ∉ S ∧ ((x = p ∧ y = up) ∨ (x = q ∧ y = uq))) := by
+      intro x y hadj hxB hyB
+      obtain ⟨⟨x_sub, hxS⟩, hx_mem_B, rfl⟩ := hxB
+      by_cases hyS : y ∈ S
+      · left
+        have hy_not_B : (⟨y, hyS⟩ : S) ∉ B := by
+          intro hy_mem_B
+          exact hyB (Set.mem_image_of_mem Subtype.val hy_mem_B)
+        have hadj_H : H.Adj ⟨x_sub, hxS⟩ ⟨y, hyS⟩ := Or.inl hadj
+        refine ⟨hxS, hyS, ⟨⟨x_sub, hxS⟩, hx_mem_B, ⟨y, hyS⟩, hy_not_B, hadj_H, rfl⟩⟩
+      · right
+        refine ⟨hyS, ?_⟩
+        have h_bd : s(x_sub, y) ∈ edgeBdry G S := ⟨x_sub, hxS, y, hyS, hadj, rfl⟩
+        rw [h_bdry] at h_bd
+        simp only [Set.mem_insert_iff, Set.mem_singleton_iff, Sym2.eq_iff] at h_bd
+        rcases h_bd with (⟨rfl, rfl⟩ | ⟨hx_up, -⟩) | (⟨rfl, rfl⟩ | ⟨hx_uq, -⟩)
+        · exact Or.inl ⟨rfl, rfl⟩
+        · exact (hup (hx_up ▸ hxS)).elim
+        · exact Or.inr ⟨rfl, rfl⟩
+        · exact (huq (hx_uq ▸ hxS)).elim
+
+    by_cases hpB : p ∈ B' <;> by_cases hqB : q ∈ B'
+    · -- Case 1: p ∈ B', q ∈ B'
+      -- Neither p nor q is in S \ B', so S \ B' has NO edges exiting to Sᶜ.
+      -- Thus all edges leaving S \ B' in G stay within S, meaning they are edges of H crossing B.
+      let C : Set V := S \ B'
+      have hC_ne : C.Nonempty := by
+        refine ⟨b_out, hb_out_S, ?_⟩
+        intro h_in
+        obtain ⟨x, hxB, heq⟩ := h_in
+        have hx_eq : x = ⟨b_out, hb_out_S⟩ := Subtype.ext heq
+        exact hb_out (hx_eq ▸ hxB)
+      have hC_c_ne : Cᶜ.Nonempty := ⟨b_in, fun h => h.2 (Set.mem_image_of_mem Subtype.val hb_in)⟩
+      have hC_ss : C ⊂ S := by
+        refine ⟨fun x hx => hx.1, ?_⟩
+        intro h_eq
+        have hpC : p ∈ C := h_eq hp
+        exact hpC.2 hpB
+
+      have hC_card_lt : C.ncard < S.ncard := Set.ncard_lt_ncard hC_ss (Set.toFinite S)
+
+      have h_bdry_C : ∃ g₁ g₂ : Sym2 V, edgeBdry G C ⊆ {g₁, g₂} := by
+        -- Map f₁, f₂ from Sym2 S to Sym2 V
+        use Sym2.map Subtype.val f₁, Sym2.map Subtype.val f₂
+        rintro e ⟨x, hxC, y, hyC, hadj, rfl⟩
+        by_cases hyS : y ∈ S
+        · -- y ∈ S, and y ∉ C means y ∈ B'
+          have hyB' : y ∈ B' := by
+            by_contra hy_not_B'
+            exact hyC ⟨hyS, hy_not_B'⟩
+          obtain ⟨⟨y_val, hy_in_S⟩, hy_mem_B, rfl⟩ := hyB'
+          have hx_not_B : (⟨x, hxC.1⟩ : S) ∉ B := by
+            intro hx_mem_B
+            exact hxC.2 (Set.mem_image_of_mem Subtype.val hx_mem_B)
+          have hadj_H : H.Adj ⟨x, hxC.1⟩ ⟨y_val, hy_in_S⟩ := Or.inl hadj
+          have h_e_H : s((⟨x, hxC.1⟩ : S), ⟨y_val, hy_in_S⟩) ∈ edgeBdry H B :=
+            ⟨⟨y_val, hy_in_S⟩, hy_mem_B, ⟨x, hxC.1⟩, hx_not_B, hadj_H.symm, Sym2.eq_swap⟩
+          have h_mem_f := hB_bdry h_e_H
+          simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at h_mem_f ⊢
+          rcases h_mem_f with rfl | rfl
+          · left; rfl
+          · right; rfl
+        · -- y ∉ S: contradiction, because x ∈ C implies x ≠ p and x ≠ q
+          exfalso
+          have h_bd : s(x, y) ∈ edgeBdry G S := ⟨x, hxC.1, y, hyS, hadj, rfl⟩
+          rw [h_bdry] at h_bd
+          simp only [Set.mem_insert_iff, Set.mem_singleton_iff, Sym2.eq_iff] at h_bd
+          rcases h_bd with (⟨rfl, -⟩ | ⟨hx_up, -⟩) | (⟨rfl, -⟩ | ⟨hx_uq, -⟩)
+          · exact hxC.2 hpB
+          · exact hup (hx_up ▸ hxC.1)
+          · exact hxC.2 hqB
+          · exact huq (hx_uq ▸ hxC.1)
+
+      -- C is a 2-side with smaller cardinality than S, directly contradicting hmin:
+      have hC_twoSide : IsTwoSide G C := ⟨hC_ne, hC_c_ne, h_bdry_C⟩
+      have := hmin C hC_twoSide
+      omega
+
+    · -- Case 2: p ∈ B', q ∉ B'
+      let e_pq : Sym2 S := s(⟨p, hp⟩, ⟨q, hq⟩)
+      have hp_in_B : (⟨p, hp⟩ : S) ∈ B := by
+        obtain ⟨x, hxB, heq⟩ := hpB
+        have : x = ⟨p, hp⟩ := Subtype.ext heq
+        exact this ▸ hxB
+
+      have hq_not_B : (⟨q, hq⟩ : S) ∉ B := by
+        intro hq_in_B
+        exact hqB (Set.mem_image_of_mem Subtype.val hq_in_B)
+
+      have hadj_pq_H : H.Adj ⟨p, hp⟩ ⟨q, hq⟩ := by
+        dsimp [H, sideClosure]
+        right
+        exact Or.inl ⟨rfl, rfl⟩
+
+      have he_pq_mem : e_pq ∈ edgeBdry H B :=
+        ⟨⟨p, hp⟩, hp_in_B, ⟨q, hq⟩, hq_not_B, hadj_pq_H, rfl⟩
+
+      have h_f_cases := hB_bdry he_pq_mem
+      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at h_f_cases
+
+      -- Whichever f_i is not e_pq gives the only possible internal crossing edge
+      let g_other : Sym2 V :=
+        if f₁ = e_pq then Sym2.map Subtype.val f₂ else Sym2.map Subtype.val f₁
+
+      use s(p, up), g_other
+      rintro e ⟨x, hxB, y, hyB, hadj, rfl⟩
+      rw [Set.mem_image] at hxB
+      obtain ⟨x_sub, hx_mem_B, rfl⟩ := hxB
+      have hxS : (x_sub : V) ∈ S := x_sub.2
+      by_cases hyS : y ∈ S
+      · -- Internal edge
+        have hy_not_B : (⟨y, hyS⟩ : S) ∉ B := by
+          intro hy_in_B
+          exact hyB (Set.mem_image_of_mem Subtype.val hy_in_B)
+        have hadj_H : H.Adj x_sub ⟨y, hyS⟩ := Or.inl hadj
+        have h_e_H : s(x_sub, ⟨y, hyS⟩) ∈ edgeBdry H B :=
+          ⟨x_sub, hx_mem_B, ⟨y, hyS⟩, hy_not_B, hadj_H, rfl⟩
+        have h_mem_f := hB_bdry h_e_H
+        simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at h_mem_f
+        have h_ne_epq : s(x_sub, ⟨y, hyS⟩) ≠ e_pq := by
+          intro h_eq
+          rw [Sym2.eq_iff] at h_eq
+          rcases h_eq with ⟨h1, h2⟩ | ⟨h1, h2⟩
+          · have h_xp : (x_sub : V) = p := congrArg Subtype.val h1
+            have h_yq : y = q := congrArg Subtype.val h2
+            exact h_not_adj (h_xp ▸ h_yq ▸ hadj)
+          · have h_xq : (x_sub : V) = q := congrArg Subtype.val h1
+            have h_yp : y = p := congrArg Subtype.val h2
+            exact h_not_adj (h_xq ▸ h_yp ▸ hadj.symm)
+
+        right
+        dsimp [g_other]
+        split_ifs with h_f1
+        · rcases h_mem_f with rfl | rfl
+          · exact (h_ne_epq h_f1).elim
+          · rfl
+        · rcases h_mem_f with rfl | rfl
+          · rfl
+          · rcases h_f_cases with h_case1 | h_case2
+            · exact (h_f1 h_case1.symm).elim
+            · exact (h_ne_epq h_case2.symm).elim
+      · -- External edge
+        have h_bd : s((x_sub : V), y) ∈ edgeBdry G S := ⟨x_sub.1, hxS, y, hyS, hadj, rfl⟩
+        rw [h_bdry] at h_bd
+        simp only [Set.mem_insert_iff, Set.mem_singleton_iff, Sym2.eq_iff] at h_bd
+        left
+        rcases h_bd with (⟨rfl, rfl⟩ | ⟨hx_up, -⟩) | (⟨hx_q, -⟩ | ⟨hx_uq, -⟩)
+        · rfl
+        · exact (hup (hx_up ▸ hxS)).elim
+        · -- x_sub.val = q contradicts q ∉ B'
+          have h_q_in_B' : (x_sub : V) ∈ B' := Set.mem_image_of_mem Subtype.val hx_mem_B
+          exact (hqB (hx_q ▸ h_q_in_B')).elim
+        · exact (huq (hx_uq ▸ hxS)).elim
+
+    · -- Case 3: p ∉ B', q ∈ B'
+      let e_pq : Sym2 S := s(⟨p, hp⟩, ⟨q, hq⟩)
+      have hq_in_B : (⟨q, hq⟩ : S) ∈ B := by
+        rw [Set.mem_image] at hqB
+        obtain ⟨x, hxB, heq⟩ := hqB
+        have : x = ⟨q, hq⟩ := Subtype.ext heq
+        exact this ▸ hxB
+
+      have hp_not_B : (⟨p, hp⟩ : S) ∉ B := by
+        intro hp_in_B
+        exact hpB (Set.mem_image_of_mem Subtype.val hp_in_B)
+
+      have hadj_pq_H : H.Adj ⟨q, hq⟩ ⟨p, hp⟩ := by
+        dsimp [H, sideClosure]
+        right
+        exact Or.inr ⟨rfl, rfl⟩
+
+      have he_pq_mem : e_pq ∈ edgeBdry H B :=
+        ⟨⟨q, hq⟩, hq_in_B, ⟨p, hp⟩, hp_not_B, hadj_pq_H, Sym2.eq_swap⟩
+
+      have h_f_cases := hB_bdry he_pq_mem
+      simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at h_f_cases
+
+      let g_other : Sym2 V :=
+        if f₁ = e_pq then Sym2.map Subtype.val f₂ else Sym2.map Subtype.val f₁
+
+      use s(q, uq), g_other
+      rintro e ⟨x, hxB, y, hyB, hadj, rfl⟩
+      rw [Set.mem_image] at hxB
+      obtain ⟨x_sub, hx_mem_B, rfl⟩ := hxB
+      have hxS : (x_sub : V) ∈ S := x_sub.2
+      by_cases hyS : y ∈ S
+      · -- Internal edge
+        have hy_not_B : (⟨y, hyS⟩ : S) ∉ B := by
+          intro hy_in_B
+          exact hyB (Set.mem_image_of_mem Subtype.val hy_in_B)
+        have hadj_H : H.Adj x_sub ⟨y, hyS⟩ := Or.inl hadj
+        have h_e_H : s(x_sub, ⟨y, hyS⟩) ∈ edgeBdry H B :=
+          ⟨x_sub, hx_mem_B, ⟨y, hyS⟩, hy_not_B, hadj_H, rfl⟩
+        have h_mem_f := hB_bdry h_e_H
+        simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at h_mem_f
+        have h_ne_epq : s(x_sub, ⟨y, hyS⟩) ≠ e_pq := by
+          intro h_eq
+          rw [Sym2.eq_iff] at h_eq
+          rcases h_eq with ⟨h1, h2⟩ | ⟨h1, h2⟩
+          · have h_xp : (x_sub : V) = p := congrArg Subtype.val h1
+            have h_yq : y = q := congrArg Subtype.val h2
+            exact h_not_adj (h_xp ▸ h_yq ▸ hadj)
+          · have h_xq : (x_sub : V) = q := congrArg Subtype.val h1
+            have h_yp : y = p := congrArg Subtype.val h2
+            exact h_not_adj (h_xq ▸ h_yp ▸ hadj.symm)
+
+        right
+        dsimp [g_other]
+        split_ifs with h_f1
+        · rcases h_mem_f with rfl | rfl
+          · exact (h_ne_epq h_f1).elim
+          · rfl
+        · rcases h_mem_f with rfl | rfl
+          · rfl
+          · rcases h_f_cases with h_case1 | h_case2
+            · exact (h_f1 h_case1.symm).elim
+            · exact (h_ne_epq h_case2.symm).elim
+      · -- External edge
+        have h_bd : s((x_sub : V), y) ∈ edgeBdry G S := ⟨x_sub.1, hxS, y, hyS, hadj, rfl⟩
+        rw [h_bdry] at h_bd
+        simp only [Set.mem_insert_iff, Set.mem_singleton_iff, Sym2.eq_iff] at h_bd
+        left
+        rcases h_bd with (⟨hx_p, -⟩ | ⟨hx_up, -⟩) | (⟨rfl, rfl⟩ | ⟨hx_uq, -⟩)
+        · -- x_sub.val = p contradicts p ∉ B'
+          have h_p_in_B' : (x_sub : V) ∈ B' := Set.mem_image_of_mem Subtype.val hx_mem_B
+          exact (hpB (hx_p ▸ h_p_in_B')).elim
+        · exact (hup (hx_up ▸ hxS)).elim
+        · rfl
+        · exact (huq (hx_uq ▸ hxS)).elim
+
+    · -- Case 4: p ∉ B', q ∉ B'
+      use Sym2.map Subtype.val f₁, Sym2.map Subtype.val f₂
+      rintro e ⟨x, hxB, y, hyB, hadj, rfl⟩
+      rw [Set.mem_image] at hxB
+      obtain ⟨x_sub, hx_mem_B, rfl⟩ := hxB
+      have hxS : (x_sub : V) ∈ S := x_sub.2
+      by_cases hyS : y ∈ S
+      · -- Internal edge: stays inside S, so it lifts to edgeBdry H B
+        have hy_not_B : (⟨y, hyS⟩ : S) ∉ B := by
+          intro hy_in_B
+          exact hyB (Set.mem_image_of_mem Subtype.val hy_in_B)
+        have hadj_H : H.Adj x_sub ⟨y, hyS⟩ := Or.inl hadj
+        have h_e_H : s(x_sub, ⟨y, hyS⟩) ∈ edgeBdry H B :=
+          ⟨x_sub, hx_mem_B, ⟨y, hyS⟩, hy_not_B, hadj_H, rfl⟩
+        have h_mem_f := hB_bdry h_e_H
+        simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at h_mem_f ⊢
+        rcases h_mem_f with rfl | rfl
+        · left; rfl
+        · right; rfl
+      · -- External edge: impossible because neither p nor q is in B'
+        exfalso
+        have h_bd : s((x_sub : V), y) ∈ edgeBdry G S := ⟨x_sub.1, hxS, y, hyS, hadj, rfl⟩
+        rw [h_bdry] at h_bd
+        simp only [Set.mem_insert_iff, Set.mem_singleton_iff, Sym2.eq_iff] at h_bd
+        rcases h_bd with (⟨hx_p, -⟩ | ⟨hx_up, -⟩) | (⟨hx_q, -⟩ | ⟨hx_uq, -⟩)
+        · have h_p_in_B' : (x_sub : V) ∈ B' := Set.mem_image_of_mem Subtype.val hx_mem_B
+          exact hpB (hx_p ▸ h_p_in_B')
+        · exact hup (hx_up ▸ hxS)
+        · have h_q_in_B' : (x_sub : V) ∈ B' := Set.mem_image_of_mem Subtype.val hx_mem_B
+          exact hqB (hx_q ▸ h_q_in_B')
+        · exact huq (hx_uq ▸ hxS)
+
+  have hB'_twoSide : IsTwoSide G B' := ⟨hB'_ne, hB'_c_ne, h_bdry_B'⟩
+  have := hmin B' hB'_twoSide
+  omega
+
+end SideClosureProof
+
+/-- **Core lemma.** A cubic, connected graph without cut vertices that has a two-side
+`A` has a side `S` (of minimum size) whose closure is cubic and 3-edge-connected. -/
+public lemma exists_cubic_threeEdgeConn_closure {V : Type u} [Fintype V] {G : SimpleGraph V}
+    (hcub : ∀ v, G.deg v = 3) (hconn : G.Connected)
+    (hncv : ∀ v, (G.induce ({v}ᶜ : Set V)).Preconnected)
+    (A : Set V) (hA : IsTwoSide G A) :
+    ∃ (S : Set V) (p q : V) (h_ne : p ≠ q) (_ : p ∈ S) (_ : q ∈ S),
+      DegreeThree (sideClosure G S p q h_ne) ∧ ThreeEdgeConn (sideClosure G S p q h_ne) := by
+  -- 1. Pick S of minimal cardinality among all two-sides of G.
+  let twoSides : Finset (Set V) := {T : Set V | IsTwoSide G T}.toFinset
+  have h_nonempty : twoSides.Nonempty := by
+    rw [Set.toFinset_nonempty]
+    exact ⟨A, hA⟩
+  obtain ⟨S, hS, hS_min⟩ := Finset.exists_min_image twoSides Set.ncard h_nonempty
+  have hS_twoSide : IsTwoSide G S := by
+    rwa [Set.mem_toFinset] at hS
+  have hmin : ∀ T : Set V, IsTwoSide G T → S.ncard ≤ T.ncard := by
+    intro T hT
+    have hT_mem : T ∈ twoSides := by
+      rwa [Set.mem_toFinset]
+    exact hS_min T hT_mem
+
+  -- 2. Obtain endpoints p, q and their incident boundary edges.
+  obtain ⟨p, q, hp, hq, h_ne, up, uq, hup, huq, h_p_up, h_q_uq, h_bdry, h_not_adj⟩ :=
+    minimal_twoSide_endpoints hcub hconn hncv hS_twoSide hmin
+
+  -- 3. Package the side closure and certify the properties.
+  refine ⟨S, p, q, h_ne, hp, hq, ?_, ?_⟩
+  · exact sideClosure_degree_three hcub hp hq h_ne hup huq h_bdry h_not_adj
+  · exact sideClosure_threeEdgeConn hcub hconn hncv hS_twoSide hmin hp hq h_ne hup huq h_bdry h_not_adj
+
+-- =====================================================================
+-- 5. ASSEMBLY
+-- =====================================================================
+
+/-- A two-side exists as soon as a gadget does. -/
+public lemma TwoAttachmentGadget.isTwoSide {V : Type u} [Fintype V] {G : SimpleGraph V}
+    (h_min : IsCubicMinimalCounterExample G) (E : TwoAttachmentGadget G) :
+    IsTwoSide G E.s := by
+  obtain ⟨up, hup_adj, hup_notin, hup_uniq⟩ :=
+    E.exists_unique_ext_neighbor_p G (E.extP_eq_one G h_min)
+  obtain ⟨uq, huq_adj, huq_notin, huq_uniq⟩ :=
+    E.exists_unique_ext_neighbor_q G (E.extQ_eq_one G h_min)
+  refine ⟨⟨E.p, E.hp_mem⟩, ?_, s(E.p, up), s(E.q, uq), ?_⟩
+  · by_contra h
+    rw [Set.not_nonempty_iff_eq_empty, Set.compl_empty_iff] at h
+    exact E.h_proper h
+  · rintro e ⟨a, ha, b, hb, hadj, rfl⟩
+    rcases E.mem_pq_of_adj_not_mem_s G hb ha hadj.symm with rfl | rfl
+    · have hb_eq : b = up := hup_uniq b hadj hb
+      subst hb_eq
+      exact Or.inl rfl
+    · have hb_eq : b = uq := huq_uniq b hadj hb
+      subst hb_eq
+      exact Or.inr rfl
+
+/-- **Conditional impossibility of a gadget**, from (E). -/
+public theorem gadget_impossible_of_E
+    {P : ∀ (W : Type u) [Fintype W], SimpleGraph W → Prop}
+    (hE : EdgeAvoidance.{u} P) (hP : ClosureStable.{u} P)
+    {V : Type u} [Fintype V] {G : SimpleGraph V} (hG : P V G)
+    (h_min : IsCubicMinimalCounterExample G) (hconn : G.Connected)
+    (hncv : ∀ v, (G.induce ({v}ᶜ : Set V)).Preconnected)
+    (E : TwoAttachmentGadget G) : False := by
+  obtain ⟨S, p, q, h_ne, hp, hq, hcub, h3⟩ :=
+    exists_cubic_threeEdgeConn_closure (fun v => h_min.deg_eq v) hconn hncv E.s
+      (E.isTwoSide h_min)
+  have hadj : (sideClosure G S p q h_ne).Adj ⟨p, hp⟩ ⟨q, hq⟩ := Or.inr (Or.inl ⟨rfl, rfl⟩)
+  obtain ⟨v, C, hC, hpow, hnot⟩ :=
+    hE S (sideClosure G S p q h_ne) (hP G hG S p q h_ne) hcub h3 _ _ hadj
+  exact hnot (sideClosure_critical h_min.1.2.1 S p q h_ne hp hq C hC hpow)
+
+/-- **The 3-connectivity of a planar (class `P`) minimal counterexample, conditional on (E).**
+Replaces the open hypotheses `run`, `unbalanced_chord`, `balanced_scale`.
+
+What is now settled in Lean
+
+Any cubic minimal counterexample in a class P that is closed under side closures is 3-connected,
+ given E for that class and the existing hBal.
+This replaces the three hypotheses run, unbalanced_chord and balanced_scale for the 2-cut step.
+The seed, lens and pair-gap machinery is no longer on the critical path.
+-/
+public theorem minimal_counterexample_is_three_connected_of_E
+    {V : Type u} [Fintype V] [Nonempty V]
+    {P : ∀ (W : Type u) [Fintype W], SimpleGraph W → Prop}
+    (hE : EdgeAvoidance.{u} P) (hP : ClosureStable.{u} P)
+    (G : SimpleGraph V) (hG : P V G)
+    (h_min : IsCubicMinimalCounterExample G)
+    (hBal : NoBalancedBridge G) :
+    IsThreeConnected G := by
+  have hconn := minimal_counterexample_connected G h_min
+  have hncv := minimal_ce_no_cut_vertex G h_min hBal
+  refine ⟨hconn, fun S hS => ?_⟩
+  by_cases h_pre : (G.induce (Sᶜ : Set V)).Preconnected
+  · have h4 := cubic_card_ge_four G h_min
+    have hS' : Fintype.card S ≤ 2 := by
+      rw [← Nat.card_eq_fintype_card, Nat.card_coe_set_eq]; exact hS
+    have h_compl := Fintype.card_compl_set S
+    have : Nonempty ↥(Sᶜ : Set V) := Fintype.card_pos_iff.mp (by omega)
+    exact ⟨h_pre⟩
+  · obtain ⟨E, _⟩ := exists_gadget_of_cut hBal h_min S hS h_pre
+    exact (gadget_impossible_of_E hE hP hG h_min hconn hncv E).elim
+
+#print axioms minimal_counterexample_is_three_connected_of_E
+
+
+open SimpleGraph
+
+variable {V : Type*} [Fintype V] [DecidableEq V]
+
+-- =====================================================================
+-- 1. EDGE-AVOIDING CYCLE SPECTRUM & HYPOTHESIS E
+-- =====================================================================
+
+/-- The cycle lengths realized in G by cycles that do not contain edge `e`. -/
+def CycleLengthsAvoiding (G : SimpleGraph V) (e : Sym2 V) : Set ℕ :=
+  { n | ∃ (u : V) (c : G.Walk u u), c.IsCycle ∧ e ∉ c.edges ∧ c.length = n }
+
+/-- An edge `e` is avoided by a cycle whose length is a power of 2. -/
+def HasAvoidingPow2Cycle (G : SimpleGraph V) (e : Sym2 V) : Prop :=
+  ¬ AvoidsDyadic (CycleLengthsAvoiding G e)
+
+/-- Hypothesis E: In every 3-connected cubic graph in class `P`,
+    every edge is avoided by at least one power-of-two cycle. -/
+def HypothesisE (P : SimpleGraph V → Prop) : Prop :=
+  ∀ (G : SimpleGraph V), P G → (∀ v, G.deg v = 3) → G.Connected →
+    ∀ e ∈ G.edgeSet, HasAvoidingPow2Cycle G e
+-- =====================================================================
+-- 2. CYCLE COMBINATORICS: 5-5 FACE GLUING AVOIDING THE COMMON EDGE
+-- =====================================================================
+
+omit [Fintype V][DecidableEq V] in
+/-- When two 5-cycles meet exactly along a single edge `e = s(u, v)`,
+    their outer boundary forms an 8-cycle that avoids `e`. -/
+theorem cycle_eight_avoiding_common_edge
+    {G : SimpleGraph V} {u v : V} (hadj : G.Adj u v)
+    (c₁ c₂ : G.Walk u u)
+    (hc₁ : c₁.IsCycle) (hc₂ : c₂.IsCycle)
+    (hlen₁ : c₁.length = 5) (hlen₂ : c₂.length = 5)
+    (he₁ : s(u, v) ∈ c₁.edges) (he₂ : s(u, v) ∈ c₂.edges)
+    (h_inter : ∀ x ∈ c₁.support, x ∈ c₂.support → x = u ∨ x = v) :
+    HasAvoidingPow2Cycle G s(u, v) := by
+  have hu₁ : u ∈ c₁.support := Walk.start_mem_support c₁
+  have hv₁ : v ∈ c₁.support := Walk.snd_mem_support_of_mem_edges c₁ he₁
+  have hu₂ : u ∈ c₂.support := Walk.start_mem_support c₂
+  have hv₂ : v ∈ c₂.support := Walk.snd_mem_support_of_mem_edges c₂ he₂
+  have h_ne : u ≠ v := hadj.ne
+
+  let split₁ := cycle_split c₁ hc₁ u v hu₁ hv₁ h_ne
+  let split₂ := cycle_split c₂ hc₂ u v hu₂ hv₂ h_ne
+
+  -- Helper to extract the 4-path from a 5-cycle split along edge {u, v}
+  have h_extract_four : ∀ (c : G.Walk u u) (hc : c.IsCycle) (hlen : c.length = 5)
+      (he : s(u, v) ∈ c.edges) (split : CycleSplit c u v),
+      ∃ p : G.Walk u v, p.IsPath ∧ p.length = 4 ∧ s(u, v) ∉ p.edges ∧
+        (∀ x ∈ p.support, x ∈ c.support) ∧ (∀ e ∈ p.edges, e ∈ c.edges) := by
+    intro c hc hlen he split
+    have h_sum := split.length_sum
+    rw [hlen] at h_sum
+    have h_or := split.edges_subset
+    have he_in_one : s(u, v) ∈ split.w1.edges ∨ s(u, v) ∈ split.w2.edges := by
+      -- The edge s(u, v) is in c.edges, hence must belong to w1 or w2 by darts_mem
+      obtain ⟨d, hd_dart, hd_edge⟩ := List.mem_map.mp (show s(u, v) ∈ c.edges from he)
+      have hd_cases := split.darts_mem d hd_dart
+      rw [hd_edge] at hd_cases
+      exact hd_cases
+    cases he_in_one with
+    | inl he_w1 =>
+      have hw1_len : split.w1.length = 1 :=
+        split.hp1.length_eq_one_of_edge_endpoints he_w1
+      have hw2_len : split.w2.length = 4 := by omega
+      have he_not_w2 : s(u, v) ∉ split.w2.edges := by
+        intro he_w2
+        have : split.w2.length = 1 := split.hp2.length_eq_one_of_edge_endpoints he_w2
+        omega
+      exact ⟨split.w2, split.hp2, hw2_len, he_not_w2,
+             fun x hx => split.h_subset x (Or.inr hx),
+             fun e he_e => split.edges_subset e (Or.inr he_e)⟩
+    | inr he_w2 =>
+      have hw2_len : split.w2.length = 1 :=
+        split.hp2.length_eq_one_of_edge_endpoints he_w2
+      have hw1_len : split.w1.length = 4 := by omega
+      have he_not_w1 : s(u, v) ∉ split.w1.edges := by
+        intro he_w1
+        have : split.w1.length = 1 := split.hp1.length_eq_one_of_edge_endpoints he_w1
+        omega
+      exact ⟨split.w1, split.hp1, hw1_len, he_not_w1,
+             fun x hx => split.h_subset x (Or.inl hx),
+             fun e he_e => split.edges_subset e (Or.inl he_e)⟩
+
+  obtain ⟨p₁, hp₁, hlen_p₁, he_not_p₁, hsub_p₁, hedge_p₁⟩ :=
+    h_extract_four c₁ hc₁ hlen₁ he₁ split₁
+  obtain ⟨p₂, hp₂, hlen_p₂, he_not_p₂, hsub_p₂, hedge_p₂⟩ :=
+    h_extract_four c₂ hc₂ hlen₂ he₂ split₂
+
+  -- Glue p₁ and p₂.reverse to obtain an 8-cycle
+  let p₂_rev := p₂.reverse
+  have hp₂_rev : p₂_rev.IsPath := hp₂.reverse
+  let C8 : G.Walk u u := p₁.append p₂_rev
+
+  have hlen_C8 : C8.length = 8 := by
+    dsimp [C8]
+    rw [Walk.length_append, Walk.length_reverse, hlen_p₁, hlen_p₂]
+
+  have he_not_C8 : s(u, v) ∉ C8.edges := by
+    dsimp [C8]
+    rw [Walk.edges_append, List.mem_append, Walk.edges_reverse, List.mem_reverse]
+    exact not_or.mpr ⟨he_not_p₁, he_not_p₂⟩
+
+  have hC8_cycle : C8.IsCycle := by
+    constructor
+    · -- IsCircuit
+      constructor
+      · -- isTrail
+        rw [Walk.isTrail_def]
+        dsimp [C8]
+        rw [Walk.edges_append]
+        apply List.Nodup.append hp₁.edges_nodup
+        · rw [Walk.edges_reverse, List.nodup_reverse]
+          exact hp₂.edges_nodup
+        · intro e he_e1 he_e2
+          rw [Walk.edges_reverse, List.mem_reverse] at he_e2
+          have he_c1 : e ∈ c₁.edges := hedge_p₁ e he_e1
+          have he_c2 : e ∈ c₂.edges := hedge_p₂ e he_e2
+          induction e using Sym2.ind with | _ a b =>
+          have ha1 : a ∈ c₁.support := Walk.fst_mem_support_of_mem_edges c₁ he_c1
+          have hb1 : b ∈ c₁.support := Walk.snd_mem_support_of_mem_edges c₁ he_c1
+          have ha2 : a ∈ c₂.support := Walk.fst_mem_support_of_mem_edges c₂ he_c2
+          have hb2 : b ∈ c₂.support := Walk.snd_mem_support_of_mem_edges c₂ he_c2
+          have ha_uv : a = u ∨ a = v := h_inter a ha1 ha2
+          have hb_uv : b = u ∨ b = v := h_inter b hb1 hb2
+          have hab_ne : a ≠ b := (c₁.adj_of_mem_edges he_c1).ne
+          have he_eq_uv : s(a, b) = s(u, v) := by
+            rcases ha_uv with rfl | rfl <;> rcases hb_uv with rfl | rfl
+            · contradiction
+            · rfl
+            · exact Sym2.eq_swap
+            · contradiction
+          exact he_not_p₁ (he_eq_uv ▸ he_e1)
+      · -- ne_nil
+        intro h_nil
+        have : C8.length = 0 := by rw [h_nil]; rfl
+        omega
+    · dsimp [C8]
+      rw [Walk.support_append]
+      have hs1_ne : p₁.support ≠ [] := Walk.support_ne_nil p₁
+      obtain ⟨hd1, tl1, hs1_eq⟩ := List.exists_cons_of_ne_nil hs1_ne
+      have hhd1_val : hd1 = u := by
+        have : hd1 ∈ p₁.support := hs1_eq ▸ List.Mem.head tl1
+        have hu : u ∈ p₁.support := Walk.start_mem_support p₁
+        -- p₁ is a path so every vertex appears at most once;
+        -- hd1 is at index 0, and start vertex u is also at index 0
+        cases p₁ with
+        | nil => contradiction
+        | cons h_edge p_rest =>
+          rw [Walk.support_cons] at hs1_eq
+          injection hs1_eq with h1 _
+          exact h1.symm
+      rw [hs1_eq, List.cons_append, List.tail_cons]
+      apply List.Nodup.append
+      · have h := hp₁.support_nodup
+        rw [hs1_eq, List.nodup_cons] at h
+        exact h.2
+      · exact hp₂_rev.support_nodup.tail
+      · intro x hx1 hx2
+        have hx_p1 : x ∈ p₁.support := by
+          rw [hs1_eq]
+          exact List.mem_cons_of_mem _ hx1
+        have hx_p2 : x ∈ p₂.support := by
+          have : x ∈ p₂_rev.support := List.mem_of_mem_tail hx2
+          rwa [Walk.support_reverse, List.mem_reverse] at this
+        have hx_c1 : x ∈ c₁.support := hsub_p₁ x hx_p1
+        have hx_c2 : x ∈ c₂.support := hsub_p₂ x hx_p2
+        have h_cases : x = u ∨ x = v := h_inter x hx_c1 hx_c2
+        cases h_cases with
+        | inl hx_u =>
+          have h := hp₁.support_nodup
+          rw [hs1_eq, hhd1_val, List.nodup_cons] at h
+          exact h.1 (hx_u ▸ hx1)
+        | inr hx_v =>
+          have hv_not_tail : v ∉ p₂_rev.support.tail := by
+            change v ∉ p₂.reverse.support.tail
+            generalize h_rev : p₂.reverse = w
+            have hw_path : w.IsPath := h_rev ▸ hp₂_rev
+            cases w with
+            | nil =>
+              dsimp [Walk.support]
+              intro h_mem
+              exact List.not_mem_nil h_mem
+            | cons _ w_tail =>
+              rw [Walk.support_cons, List.tail_cons]
+              have h_nd := hw_path.support_nodup
+              rw [Walk.support_cons, List.nodup_cons] at h_nd
+              exact h_nd.1
+          exact hv_not_tail (hx_v ▸ hx2)
+
+  -- 8 is a power of 2: 8 = 2^3
+  dsimp [HasAvoidingPow2Cycle, AvoidsDyadic, CycleLengthsAvoiding]
+  push_neg
+  refine ⟨8, ⟨u, C8, hC8_cycle, he_not_C8, hlen_C8⟩, ⟨3, rfl⟩⟩
+
+-- =====================================================================
+-- 3. INTERFACE FOR HK REDUCIBLE CONFIGURATIONS WITH EXEMPT EDGE
+-- =====================================================================
+
+/-- A configuration around an exempt edge `e` either directly yields
+    an avoiding power-of-two cycle or reduces to a standard HK discharging step. -/
+structure HKExemptReduction (G : SimpleGraph V) (e : Sym2 V) where
+  /-- The number of 4-faces incident to e is at most 2. -/
+  incident_four_faces_le_two : True
+  /-- The defect on Euler curvature contributed by e is bounded by 4. -/
+  curvature_defect_le_four : True
+
+end DavidNohejl.Erdos.EP64

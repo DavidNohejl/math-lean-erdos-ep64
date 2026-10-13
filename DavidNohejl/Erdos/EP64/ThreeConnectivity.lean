@@ -37,6 +37,7 @@ open scoped Classical
 
 /-- Standard vertex 3-connectivity: deleting any set of at most 2 vertices
     leaves the remaining induced subgraph connected. -/
+@[expose]
 public def IsThreeConnected (H : SimpleGraph V) : Prop :=
   H.Connected ∧ ∀ (S : Set V),
     Set.ncard S ≤ 2 → (H.induce (Sᶜ : Set V)).Connected

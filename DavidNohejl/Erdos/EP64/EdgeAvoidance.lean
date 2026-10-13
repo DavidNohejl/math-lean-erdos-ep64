@@ -1323,4 +1323,146 @@ structure HKExemptReduction (G : SimpleGraph V) (e : Sym2 V) where
   /-- The defect on Euler curvature contributed by e is bounded by 4. -/
   curvature_defect_le_four : True
 
+namespace SimpleGraph
+
+variable {V : Type*} [Fintype V] [DecidableEq V]
+
+/-- A minimal combinatorial map structure on a 2-connected cubic planar graph,
+    providing just enough interface for Euler discharging arguments. -/
+structure PlanarCubicMap (G : SimpleGraph V) [DecidableRel G.Adj] where
+  deg_three : ∀ v : V, G.degree v = 3
+  Face : Type
+  fintypeFace : Fintype Face
+  decEqFace : DecidableEq Face
+  baseVertex : Face → V
+  boundaryWalk : (f : Face) → G.Walk (baseVertex f) (baseVertex f)
+  boundary_isCycle : ∀ f : Face, (boundaryWalk f).IsCycle
+  -- Double-cover condition: each edge e ∈ E(G) is in the boundary walk of exactly two faces
+  edge_two_faces : ∀ e ∈ G.edgeFinset,
+    ∃ (f₁ f₂ : Face), f₁ ≠ f₂ ∧
+      (∀ f : Face, e ∈ (boundaryWalk f).edges.toFinset ↔ f = f₁ ∨ f = f₂)
+  euler_characteristic :
+    (Fintype.card V : ℤ) - (G.edgeFinset.card : ℤ) +
+    (@Fintype.card Face fintypeFace : ℤ) = 2
+
+attribute [instance] PlanarCubicMap.fintypeFace PlanarCubicMap.decEqFace
+
+namespace PlanarCubicMap
+variable {G : SimpleGraph V} [DecidableRel G.Adj] (M : PlanarCubicMap G)
+
+/-- The edge set of a face boundary. -/
+def faceEdges (f : M.Face) : Finset (Sym2 V) :=
+  (M.boundaryWalk f).edges.toFinset
+
+/-- Face degree is the length of its boundary cycle. -/
+def faceDegree (f : M.Face) : ℕ :=
+  (M.boundaryWalk f).length
+
+/-- Face degree equals the cardinality of its boundary edge set (since boundaries are cycles). -/
+theorem faceDegree_eq_card_edges (f : M.Face) :
+    M.faceDegree f = (M.faceEdges f).card := by
+  dsimp [faceDegree, faceEdges]
+  have hc := M.boundary_isCycle f
+  rw [List.toFinset_card_of_nodup hc.isTrail.edges_nodup]
+  exact (Walk.length_edges _).symm
+
+/-- Handshaking identity for edges: 2 * |E| = 3 * |V| for cubic graphs. -/
+theorem two_mul_card_edges_eq_three_mul_card_verts (M : PlanarCubicMap G) :
+    2 * G.edgeFinset.card = 3 * Fintype.card V := by
+  have h := G.sum_degrees_eq_twice_card_edges
+  have h_sum : ∑ v : V, G.degree v = 3 * Fintype.card V := by
+    rw [Finset.sum_congr rfl (fun v _ => M.deg_three v), Finset.sum_const,
+        Finset.card_univ, smul_eq_mul, mul_comm]
+  omega
+
+/-- Every edge is in the boundary of exactly two faces, expressed as fiber cardinality. -/
+theorem card_faces_containing_edge (M : PlanarCubicMap G) (e : Sym2 V) (he : e ∈ G.edgeFinset) :
+    (Finset.filter (fun f : M.Face => e ∈ M.faceEdges f) Finset.univ).card = 2 := by
+  rcases M.edge_two_faces e he with ⟨f₁, f₂, hne, hiff⟩
+  have h_set : (Finset.filter (fun f : M.Face => e ∈ M.faceEdges f) Finset.univ) = {f₁, f₂} := by
+    ext f
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Finset.mem_singleton]
+    exact hiff f
+  rw [h_set, Finset.card_pair hne]
+
+/-- Natural-number form of face degree handshaking. -/
+theorem sum_faceDegree_eq_two_mul_edges_nat (M : PlanarCubicMap G) :
+    ∑ f : M.Face, M.faceDegree f = 2 * G.edgeFinset.card := by
+  have h_card_sum : ∑ f : M.Face, M.faceDegree f = ∑ f : M.Face, (M.faceEdges f).card := by
+    apply Finset.sum_congr rfl
+    intro f _
+    exact M.faceDegree_eq_card_edges f
+  rw [h_card_sum]
+  -- Rewrite each (faceEdges f).card as ∑ e ∈ G.edgeFinset, [e ∈ faceEdges f]
+  have h_edges_sub : ∀ f : M.Face, ∀ e ∈ M.faceEdges f, e ∈ G.edgeFinset := by
+    intro f e he
+    have he_list : e ∈ (M.boundaryWalk f).edges := by
+      -- dsimp unrolls faceEdges, then List.mem_toFinset applies
+      dsimp [faceEdges] at he
+      exact List.mem_toFinset.mp he
+    have he_edgeSet : e ∈ G.edgeSet := by
+      induction e using Sym2.ind with | _ u v =>
+      exact (M.boundaryWalk f).adj_of_mem_edges he_list
+    exact SimpleGraph.mem_edgeFinset.mpr he_edgeSet
+  have h_sum_filter : ∑ f : M.Face, (M.faceEdges f).card =
+      ∑ f : M.Face, ∑ e ∈ G.edgeFinset, (if e ∈ M.faceEdges f then 1 else 0) := by
+    apply Finset.sum_congr rfl
+    intro f _
+    have h_filter_eq : G.edgeFinset.filter (fun e => e ∈ M.faceEdges f) = M.faceEdges f := by
+      ext e
+      simp only [Finset.mem_filter]
+      exact ⟨fun h => h.2, fun h => ⟨h_edges_sub f e h, h⟩⟩
+    have hb := (Finset.sum_boole (R := ℕ) (fun e => e ∈ M.faceEdges f) G.edgeFinset).symm
+    erw [Nat.cast_id] at hb
+    -- Rewrite only the LHS of hb:
+    rw [h_filter_eq] at hb
+    exact hb
+  rw [h_sum_filter, Finset.sum_comm]
+  have h_inner : ∀ e ∈ G.edgeFinset,
+      (∑ f : M.Face, if e ∈ M.faceEdges f then 1 else 0) = 2 := by
+    intro e he
+    have hb := Finset.sum_boole (R := ℕ) (fun f => e ∈ M.faceEdges f) (Finset.univ : Finset M.Face)
+    erw [Nat.cast_id] at hb
+    rw [hb]
+    exact M.card_faces_containing_edge e he
+  rw [Finset.sum_congr rfl h_inner, Finset.sum_const, nsmul_eq_mul, mul_comm]
+  rfl
+
+/-- Sum of face degrees equals twice the number of edges. -/
+theorem sum_faceDegree_eq_two_mul_edges (M : PlanarCubicMap G) :
+    ∑ f : M.Face, (M.faceDegree f : ℤ) = 2 * (G.edgeFinset.card : ℤ) := by
+  exact_mod_cast M.sum_faceDegree_eq_two_mul_edges_nat
+
+/-- The fundamental cubic Euler discharging total charge:
+    ∑_f (6 - deg(f)) = 12. -/
+theorem sum_six_sub_faceDegree :
+    ∑ f : M.Face, (6 - (M.faceDegree f : ℤ)) = 12 := by
+  have h_euler := M.euler_characteristic
+  have h_cubic : 2 * (G.edgeFinset.card : ℤ) = 3 * (Fintype.card V : ℤ) := by
+    exact_mod_cast M.two_mul_card_edges_eq_three_mul_card_verts
+  have h_faces := M.sum_faceDegree_eq_two_mul_edges
+  -- ∑ (6 - deg(f)) = 6 * |F| - 2 * |E|
+  -- From Euler: 6 * |V| - 6 * |E| + 6 * |F| = 12
+  -- Since 2 * |E| = 3 * |V|, 6 * |V| = 4 * |E|
+  -- 4 * |E| - 6 * |E| + 6 * |F| = 12 ⟹ 6 * |F| - 2 * |E| = 12
+  calc
+    ∑ f : M.Face, (6 - (M.faceDegree f : ℤ))
+      = (6 * (Fintype.card M.Face : ℤ)) - ∑ f : M.Face, (M.faceDegree f : ℤ) := by
+        rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_comm]
+    _ = 6 * (Fintype.card M.Face : ℤ) - 2 * (G.edgeFinset.card : ℤ) := by
+        rw [h_faces]
+    _ = 12 := by
+        linarith [h_euler, h_cubic]
+
+end PlanarCubicMap
+
+end SimpleGraph
+
+theorem planar_cubic_discharging_absorbs_exempt
+    (G : SimpleGraph V) [PlanarEmbedding G]
+    (hcubic : ∀ v, G.degree v = 3)
+    (e₀ : Sym2 V) (he₀ : e₀ ∈ G.edgeSet)
+    (h_no_pow2 : ¬ HasAvoidingPow2Cycle G e₀) :
+    False:=by sorry
+
 end DavidNohejl.Erdos.EP64

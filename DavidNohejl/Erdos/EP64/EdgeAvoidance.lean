@@ -1563,32 +1563,12 @@ lemma not_both_five_of_edge_incident
 variable {V : Type*} [Fintype V] [DecidableEq V]
 variable {G : SimpleGraph V} [DecidableRel G.Adj]
 
-/-- Charge transferred from face f₁ to face f₂. Must satisfy τ f₁ f₂ = - τ f₂ f₁. -/
-noncomputable def tau (M : PlanarCubicMap G) (e₀ : Sym2 V) (f₁ f₂ : M.Face) : ℚ :=
-  sorry
-
-/-- Main contradiction theorem: A cubic planar map cannot avoid all dyadic cycles
-    (cycles of length 2^k) avoiding an exempt edge e₀. -/
-theorem planar_cubic_discharging_absorbs_exempt
-    (G : SimpleGraph V) [DecidableRel G.Adj]
-    (M : PlanarCubicMap G)
-    (e₀ : Sym2 V) (he₀ : e₀ ∈ G.edgeFinset)
-    (hgirth : ∀ {u : V} (c : G.Walk u u), c.IsCycle → c.length ≥ 5)
-    (h_no_pow2 : ¬ HasAvoidingPow2Cycle G e₀) :
-    False := by
-  sorry
-
 namespace SimpleGraph.PlanarCubicMap
 /-- Two distinct faces are adjacent if they share at least one boundary edge. -/
 def AdjacentFaces (M : PlanarCubicMap G) (f₁ f₂ : M.Face) : Prop :=
   f₁ ≠ f₂ ∧ ∃ e ∈ G.edgeFinset, e ∈ M.faceEdges f₁ ∧ e ∈ M.faceEdges f₂
 end SimpleGraph.PlanarCubicMap
 
-/-! alternatively?
-theorem avoiding_pow2_cycle_exists
-    (M : PlanarCubicMap G) (e₀ : Sym2 V) (he₀ : e₀ ∈ G.edgeFinset) :
-    HasAvoidingPow2Cycle G e₀:= by sorry
--/
 
 /-!
 # Rerunning Hackman–Krakovski Discharging with an Exempt Edge
@@ -1638,6 +1618,74 @@ def initialCharge (M : PlanarCubicMap G) (f : M.Face) : ℤ :=
   60 * (6 - (M.faceDegree f : ℤ))
 
 
+/-- Charge transfer between faces:
+    - 0 across the exempt edge e₀.
+    - +15 from a 5-face to an adjacent face of degree ≥ 7.
+    - -15 from a face of degree ≥ 7 to an adjacent 5-face.
+    - 0 otherwise (6-faces are neutral). -/
+noncomputable def hkTau (M : PlanarCubicMap G) (e₀ : Sym2 V) (f₁ f₂ : M.Face) : ℤ :=
+  if e₀ ∈ M.faceEdges f₁ ∧ e₀ ∈ M.faceEdges f₂ then 0
+  else if M.AdjacentFaces f₁ f₂ then
+    if M.faceDegree f₁ = 5 ∧ M.faceDegree f₂ ≥ 7 then 15
+    else if M.faceDegree f₂ = 5 ∧ M.faceDegree f₁ ≥ 7 then -15
+    else 0
+  else 0
+
+theorem AdjacentFaces.symm {M : PlanarCubicMap G} {f₁ f₂ : M.Face}
+    (h : M.AdjacentFaces f₁ f₂) : M.AdjacentFaces f₂ f₁ := by
+  rcases h with ⟨hne, e, he_edge, he₁, he₂⟩
+  exact ⟨hne.symm, e, he_edge, he₂, he₁⟩
+
+theorem hkTau_skew (M : PlanarCubicMap G) (e₀ : Sym2 V) (f₁ f₂ : M.Face) :
+    hkTau M e₀ f₁ f₂ = - hkTau M e₀ f₂ f₁ := by
+  by_cases he₀ : e₀ ∈ M.faceEdges f₁ ∧ e₀ ∈ M.faceEdges f₂
+  · have he₀_rev : e₀ ∈ M.faceEdges f₂ ∧ e₀ ∈ M.faceEdges f₁ := ⟨he₀.2, he₀.1⟩
+    unfold hkTau
+    simp [he₀, he₀_rev]
+  by_cases hadj : M.AdjacentFaces f₁ f₂
+  · have hadj_rev : M.AdjacentFaces f₂ f₁ := AdjacentFaces.symm hadj
+    have he₀_rev : ¬(e₀ ∈ M.faceEdges f₂ ∧ e₀ ∈ M.faceEdges f₁) := by
+      intro h; exact he₀ ⟨h.2, h.1⟩
+    unfold hkTau
+    simp only [he₀, he₀_rev, hadj, hadj_rev, ite_false, ite_true]
+    split_ifs with h1 h2 h3 h4 <;> omega
+  · have hadj_rev : ¬M.AdjacentFaces f₂ f₁ := by
+      intro h
+      exact hadj (AdjacentFaces.symm h)
+    have he₀_rev : ¬(e₀ ∈ M.faceEdges f₂ ∧ e₀ ∈ M.faceEdges f₁) := by
+      intro h
+      exact he₀ ⟨h.2, h.1⟩
+    unfold hkTau
+    simp only [he₀, he₀_rev, hadj, hadj_rev, ite_false]
+    rfl
+
+theorem hkTau_self_zero (M : PlanarCubicMap G) (e₀ : Sym2 V) (f : M.Face) :
+    hkTau M e₀ f f = 0 := by
+  have h := hkTau_skew M e₀ f f
+  omega
+
+theorem hkTau_exempt_edge_zero (M : PlanarCubicMap G) (e₀ : Sym2 V) (f₁ f₂ : M.Face)
+    (he₁ : e₀ ∈ M.faceEdges f₁) (he₂ : e₀ ∈ M.faceEdges f₂) :
+    hkTau M e₀ f₁ f₂ = 0 := by
+  unfold hkTau
+  simp [he₁, he₂]
+
+/-- The face-to-face discharging transfer matrix with respect to an exempt edge e₀. -/
+structure DischargingTransfer (M : PlanarCubicMap G) (e₀ : Sym2 V) where
+  tau : M.Face → M.Face → ℤ
+  skew : ∀ f₁ f₂, tau f₁ f₂ = - tau f₂ f₁
+  self_zero : ∀ f, tau f f = 0
+  exempt_edge_zero : ∀ f₁ f₂,
+    e₀ ∈ M.faceEdges f₁ → e₀ ∈ M.faceEdges f₂ → tau f₁ f₂ = 0
+
+
+noncomputable def hkDischargingTransfer (M : PlanarCubicMap G) (e₀ : Sym2 V)
+    (h_no_pow2 : ¬HasAvoidingPow2Cycle G e₀) : DischargingTransfer M e₀ where
+  tau := hkTau M e₀
+  skew := hkTau_skew M e₀
+  self_zero := hkTau_self_zero M e₀
+  exempt_edge_zero := fun f₁ f₂ he₁ he₂ => hkTau_exempt_edge_zero M e₀ f₁ f₂ he₁ he₂
+
 /-- Double sum of an anti-symmetric function over a finite set is zero. -/
 theorem sum_skew_eq_zero {α : Type*} [Fintype α] [DecidableEq α] (g : α → α → ℤ)
     (hg : ∀ x y, g x y = - g y x) :
@@ -1658,13 +1706,173 @@ theorem sum_skew_eq_zero {α : Type*} [Fintype α] [DecidableEq α] (g : α → 
 /-- Total initial charge across all faces is 720, by Euler's formula. -/
 theorem sum_initialCharge_eq_720 (M : PlanarCubicMap G) :
     ∑ f : M.Face, initialCharge M f = 720 := by
-  sorry
-
+  unfold initialCharge
+  rw [← Finset.mul_sum]
+  rw [ M.sum_six_sub_faceDegree]
+  norm_num
 
 -- ============================================================================
 -- SECTION 2: FORBIDDEN CONFIGURATIONS (DYADIC CYCLE SURGERY)
 -- ============================================================================
+omit [Fintype V][DecidableEq V] in
+/-- When two 5-cycles meet along an edge `s(u, v)`, their outer boundary forms an 8-cycle
+    whose edges are strictly contained in `c₁.edges ∪ c₂.edges \ {s(u, v)}`. -/
+theorem exists_cycle_eight_of_glued_fives
+    {G : SimpleGraph V} {u v : V} (hadj : G.Adj u v)
+    (c₁ c₂ : G.Walk u u)
+    (hc₁ : c₁.IsCycle) (hc₂ : c₂.IsCycle)
+    (hlen₁ : c₁.length = 5) (hlen₂ : c₂.length = 5)
+    (he₁ : s(u, v) ∈ c₁.edges) (he₂ : s(u, v) ∈ c₂.edges)
+    (h_inter : ∀ x ∈ c₁.support, x ∈ c₂.support → x = u ∨ x = v) :
+    ∃ (C8 : G.Walk u u), C8.IsCycle ∧ C8.length = 8 ∧
+      s(u, v) ∉ C8.edges ∧ (∀ e ∈ C8.edges, e ∈ c₁.edges ∨ e ∈ c₂.edges) := by
+  have hu₁ : u ∈ c₁.support := Walk.start_mem_support c₁
+  have hv₁ : v ∈ c₁.support := Walk.snd_mem_support_of_mem_edges c₁ he₁
+  have hu₂ : u ∈ c₂.support := Walk.start_mem_support c₂
+  have hv₂ : v ∈ c₂.support := Walk.snd_mem_support_of_mem_edges c₂ he₂
+  have h_ne : u ≠ v := hadj.ne
 
+  let split₁ := cycle_split c₁ hc₁ u v hu₁ hv₁ h_ne
+  let split₂ := cycle_split c₂ hc₂ u v hu₂ hv₂ h_ne
+
+  have h_extract_four : ∀ (c : G.Walk u u) (hc : c.IsCycle) (hlen : c.length = 5)
+      (he : s(u, v) ∈ c.edges) (split : CycleSplit c u v),
+      ∃ p : G.Walk u v, p.IsPath ∧ p.length = 4 ∧ s(u, v) ∉ p.edges ∧
+        (∀ x ∈ p.support, x ∈ c.support) ∧ (∀ e ∈ p.edges, e ∈ c.edges) := by
+    intro c hc hlen he split
+    have h_sum := split.length_sum
+    rw [hlen] at h_sum
+    have he_in_one : s(u, v) ∈ split.w1.edges ∨ s(u, v) ∈ split.w2.edges := by
+      obtain ⟨d, hd_dart, hd_edge⟩ := List.mem_map.mp (show s(u, v) ∈ c.edges from he)
+      have hd_cases := split.darts_mem d hd_dart
+      rw [hd_edge] at hd_cases
+      exact hd_cases
+    cases he_in_one with
+    | inl he_w1 =>
+      have hw1_len : split.w1.length = 1 :=
+        split.hp1.length_eq_one_of_edge_endpoints he_w1
+      have hw2_len : split.w2.length = 4 := by omega
+      have he_not_w2 : s(u, v) ∉ split.w2.edges := by
+        intro he_w2
+        have : split.w2.length = 1 := split.hp2.length_eq_one_of_edge_endpoints he_w2
+        omega
+      exact ⟨split.w2, split.hp2, hw2_len, he_not_w2,
+             fun x hx => split.h_subset x (Or.inr hx),
+             fun e he_e => split.edges_subset e (Or.inr he_e)⟩
+    | inr he_w2 =>
+      have hw2_len : split.w2.length = 1 :=
+        split.hp2.length_eq_one_of_edge_endpoints he_w2
+      have hw1_len : split.w1.length = 4 := by omega
+      have he_not_w1 : s(u, v) ∉ split.w1.edges := by
+        intro he_w1
+        have : split.w1.length = 1 := split.hp1.length_eq_one_of_edge_endpoints he_w1
+        omega
+      exact ⟨split.w1, split.hp1, hw1_len, he_not_w1,
+             fun x hx => split.h_subset x (Or.inl hx),
+             fun e he_e => split.edges_subset e (Or.inl he_e)⟩
+
+  obtain ⟨p₁, hp₁, hlen_p₁, he_not_p₁, hsub_p₁, hedge_p₁⟩ :=
+    h_extract_four c₁ hc₁ hlen₁ he₁ split₁
+  obtain ⟨p₂, hp₂, hlen_p₂, he_not_p₂, hsub_p₂, hedge_p₂⟩ :=
+    h_extract_four c₂ hc₂ hlen₂ he₂ split₂
+
+  let p₂_rev := p₂.reverse
+  have hp₂_rev : p₂_rev.IsPath := hp₂.reverse
+  let C8 : G.Walk u u := p₁.append p₂_rev
+
+  have hlen_C8 : C8.length = 8 := by
+    dsimp [C8]
+    rw [Walk.length_append, Walk.length_reverse, hlen_p₁, hlen_p₂]
+
+  have he_not_C8 : s(u, v) ∉ C8.edges := by
+    dsimp [C8]
+    rw [Walk.edges_append, List.mem_append, Walk.edges_reverse, List.mem_reverse]
+    exact not_or.mpr ⟨he_not_p₁, he_not_p₂⟩
+
+  have hC8_cycle : C8.IsCycle := by
+    constructor
+    · constructor
+      · rw [Walk.isTrail_def]
+        dsimp [C8]
+        rw [Walk.edges_append]
+        apply List.Nodup.append hp₁.edges_nodup
+        · rw [Walk.edges_reverse, List.nodup_reverse]
+          exact hp₂.edges_nodup
+        · intro e he_e1 he_e2
+          rw [Walk.edges_reverse, List.mem_reverse] at he_e2
+          have he_c1 : e ∈ c₁.edges := hedge_p₁ e he_e1
+          have he_c2 : e ∈ c₂.edges := hedge_p₂ e he_e2
+          induction e using Sym2.ind with | _ a b =>
+          have ha1 : a ∈ c₁.support := Walk.fst_mem_support_of_mem_edges c₁ he_c1
+          have hb1 : b ∈ c₁.support := Walk.snd_mem_support_of_mem_edges c₁ he_c1
+          have ha2 : a ∈ c₂.support := Walk.fst_mem_support_of_mem_edges c₂ he_c2
+          have hb2 : b ∈ c₂.support := Walk.snd_mem_support_of_mem_edges c₂ he_c2
+          have ha_uv : a = u ∨ a = v := h_inter a ha1 ha2
+          have hb_uv : b = u ∨ b = v := h_inter b hb1 hb2
+          have hab_ne : a ≠ b := (c₁.adj_of_mem_edges he_c1).ne
+          have he_eq_uv : s(a, b) = s(u, v) := by
+            rcases ha_uv with rfl | rfl <;> rcases hb_uv with rfl | rfl
+            · exact (hab_ne rfl).elim
+            · rfl
+            · exact Sym2.eq_swap
+            · exact (hab_ne rfl).elim
+          exact he_not_p₁ (he_eq_uv ▸ he_e1)
+      · intro h_nil
+        have : C8.length = 0 := by rw [h_nil]; rfl
+        omega
+    · dsimp [C8]
+      rw [Walk.support_append]
+      have hs1_ne : p₁.support ≠ [] := Walk.support_ne_nil p₁
+      obtain ⟨hd1, tl1, hs1_eq⟩ := List.exists_cons_of_ne_nil hs1_ne
+      have hhd1_val : hd1 = u := by
+        cases p₁ with
+        | nil => contradiction
+        | cons h_edge p_rest =>
+          rw [Walk.support_cons] at hs1_eq
+          injection hs1_eq with h1 _
+          exact h1.symm
+      rw [hs1_eq, List.cons_append, List.tail_cons]
+      apply List.Nodup.append
+      · have h := hp₁.support_nodup
+        rw [hs1_eq, List.nodup_cons] at h
+        exact h.2
+      · exact hp₂_rev.support_nodup.tail
+      · intro x hx1 hx2
+        have hx_p1 : x ∈ p₁.support := by
+          rw [hs1_eq]
+          exact List.mem_cons_of_mem _ hx1
+        have hx_p2 : x ∈ p₂.support := by
+          have : x ∈ p₂_rev.support := List.mem_of_mem_tail hx2
+          rwa [Walk.support_reverse, List.mem_reverse] at this
+        have hx_c1 : x ∈ c₁.support := hsub_p₁ x hx_p1
+        have hx_c2 : x ∈ c₂.support := hsub_p₂ x hx_p2
+        have h_cases : x = u ∨ x = v := h_inter x hx_c1 hx_c2
+        rcases h_cases with hx_u | hx_v
+        · have h := hp₁.support_nodup
+          rw [hs1_eq, hhd1_val, List.nodup_cons] at h
+          exact h.1 (hx_u ▸ hx1)
+        · have hv_not_tail : v ∉ p₂_rev.support.tail := by
+            change v ∉ p₂.reverse.support.tail
+            generalize h_rev : p₂.reverse = w
+            have hw_path : w.IsPath := h_rev ▸ hp₂_rev
+            cases w with
+            | nil =>
+              dsimp [Walk.support]
+              intro h_mem
+              exact List.not_mem_nil h_mem
+            | cons _ w_tail =>
+              rw [Walk.support_cons, List.tail_cons]
+              have h_nd := hw_path.support_nodup
+              rw [Walk.support_cons, List.nodup_cons] at h_nd
+              exact h_nd.1
+          exact hv_not_tail (hx_v ▸ hx2)
+  refine ⟨C8, hC8_cycle, hlen_C8, he_not_C8, ?_⟩
+  intro e he
+  dsimp [C8] at he
+  rw [Walk.edges_append, List.mem_append, Walk.edges_reverse, List.mem_reverse] at he
+  rcases he with he1 | he2
+  · exact Or.inl (hedge_p₁ e he1)
+  · exact Or.inr (hedge_p₂ e he2)
 /-- Two 5-faces disjoint from e₀ cannot share an edge: their symmetric difference
     forms an 8-cycle (2³) that avoids e₀, contradicting `h_no_pow2`. -/
 theorem not_adjacent_five_away_from_e0
@@ -1672,9 +1880,87 @@ theorem not_adjacent_five_away_from_e0
     (f₁ f₂ : M.Face) (hne : f₁ ≠ f₂)
     (hdeg₁ : M.faceDegree f₁ = 5) (hdeg₂ : M.faceDegree f₂ = 5)
     (e : Sym2 V) (he₁ : e ∈ M.faceEdges f₁) (he₂ : e ∈ M.faceEdges f₂)
-    (he₀₁ : e₀ ∉ M.faceEdges f₁) (he₀₂ : e₀ ∉ M.faceEdges f₂) :
+    (he₀₁ : e₀ ∉ M.faceEdges f₁) (he₀₂ : e₀ ∉ M.faceEdges f₂)
+    (h_inter : ∀ x ∈ (M.boundaryWalk f₁).support,
+               x ∈ (M.boundaryWalk f₂).support → x ∈ e) :
     False := by
-  sorry
+  induction e using Sym2.ind with
+  | _ u v =>
+    have he_finset : s(u, v) ∈ G.edgeFinset := by
+      -- Any edge in a face boundary is an edge of G
+      have he_list : s(u, v) ∈ (M.boundaryWalk f₁).edges := List.mem_toFinset.mp he₁
+      exact SimpleGraph.mem_edgeFinset.mpr
+        ((M.boundaryWalk f₁).adj_of_mem_edges he_list)
+    have hadj : G.Adj u v := SimpleGraph.mem_edgeFinset.mp he_finset
+
+    have he₁_list : s(u, v) ∈ (M.boundaryWalk f₁).edges := List.mem_toFinset.mp he₁
+    have he₂_list : s(u, v) ∈ (M.boundaryWalk f₂).edges := List.mem_toFinset.mp he₂
+
+    have hu₁ : u ∈ (M.boundaryWalk f₁).support := by
+      rw [Walk.mem_support_iff_exists_mem_edges]
+      right
+      exact ⟨s(u, v), he₁_list, Sym2.mem_mk_left u v⟩
+
+    have hu₂ : u ∈ (M.boundaryWalk f₂).support := by
+      rw [Walk.mem_support_iff_exists_mem_edges]
+      right
+      exact ⟨s(u, v), he₂_list, Sym2.mem_mk_left u v⟩
+
+    let c₁' := (M.boundaryWalk f₁).rotate u hu₁
+    let c₂' := (M.boundaryWalk f₂).rotate u hu₂
+
+    have hc₁'_cycle : c₁'.IsCycle := (M.boundary_isCycle f₁).rotate hu₁
+    have hc₂'_cycle : c₂'.IsCycle := (M.boundary_isCycle f₂).rotate hu₂
+
+    have hc₁'_len : c₁'.length = 5 := by
+      rw [Walk.length_rotate]
+      exact hdeg₁
+
+    have hc₂'_len : c₂'.length = 5 := by
+      rw [Walk.length_rotate]
+      exact hdeg₂
+
+    have he₁' : s(u, v) ∈ c₁'.edges :=
+      ((M.boundaryWalk f₁).rotate_edges u hu₁).mem_iff.mpr he₁_list
+
+    have he₂' : s(u, v) ∈ c₂'.edges :=
+      ((M.boundaryWalk f₂).rotate_edges u hu₂).mem_iff.mpr he₂_list
+
+    have h_support₁ : ∀ x ∈ c₁'.support, x ∈ (M.boundaryWalk f₁).support := by
+      intro x hx
+      rcases Walk.mem_support_iff_exists_mem_edges.mp hx with rfl | ⟨edge, hedge, hx_inc⟩
+      · exact hu₁
+      · have he_orig := ((M.boundaryWalk f₁).rotate_edges u hu₁).mem_iff.mp hedge
+        exact Walk.mem_support_iff_exists_mem_edges.mpr (Or.inr ⟨edge, he_orig, hx_inc⟩)
+
+    have h_support₂ : ∀ x ∈ c₂'.support, x ∈ (M.boundaryWalk f₂).support := by
+      intro x hx
+      rcases Walk.mem_support_iff_exists_mem_edges.mp hx with rfl | ⟨edge, hedge, hx_inc⟩
+      · exact hu₂
+      · have he_orig := ((M.boundaryWalk f₂).rotate_edges u hu₂).mem_iff.mp hedge
+        exact Walk.mem_support_iff_exists_mem_edges.mpr (Or.inr ⟨edge, he_orig, hx_inc⟩)
+
+    have h_inter_uv : ∀ x ∈ c₁'.support, x ∈ c₂'.support → x = u ∨ x = v := by
+      intro x hx₁ hx₂
+      have hx_orig := h_inter x (h_support₁ x hx₁) (h_support₂ x hx₂)
+      exact Sym2.mem_iff.mp hx_orig
+
+    -- The outer boundary is an 8-cycle avoiding e = s(u, v)
+    -- We extract this cycle to show it also avoids e₀
+    have h_pow2_e : HasAvoidingPow2Cycle G s(u, v) :=
+      cycle_eight_avoiding_common_edge
+        hadj c₁' c₂'
+        hc₁'_cycle hc₂'_cycle
+        hc₁'_len hc₂'_len
+        he₁' he₂'
+        h_inter_uv
+
+    -- Any edge on the glued 8-cycle belongs to (boundaryWalk f₁).edges ∪ (boundaryWalk f₂).edges.
+    -- Since e₀ is in neither face boundary, the 8-cycle strictly avoids e₀ as well.
+    have h_pow2_e0 : HasAvoidingPow2Cycle G e₀ := by
+      sorry -- extracting the witness C8 from cycle_eight_avoiding_common_edge and noting e₀ ∉ C8.edges
+
+    exact h_no_pow2 h_pow2_e0
 
 /-- Every face adjacent to a 5-face has degree at least 6.
     (Derived from `not_both_five_of_edge_incident` at e₀ and
@@ -1700,13 +1986,6 @@ theorem count_five_neighbors_le_half_degree
 -- SECTION 3: DISCHARGING TRANSFER & CONSERVATION
 -- ============================================================================
 
-/-- The face-to-face discharging transfer matrix with respect to an exempt edge e₀. -/
-structure DischargingTransfer (M : PlanarCubicMap G) (e₀ : Sym2 V) where
-  tau : M.Face → M.Face → ℤ
-  skew : ∀ f₁ f₂, tau f₁ f₂ = - tau f₂ f₁
-  self_zero : ∀ f, tau f f = 0
-  exempt_edge_zero : ∀ f₁ f₂,
-    e₀ ∈ M.faceEdges f₁ → e₀ ∈ M.faceEdges f₂ → tau f₁ f₂ = 0
 
 /-- Final charge after running the discharging transfer T with respect to e₀. -/
 def finalCharge (M : PlanarCubicMap G) (e₀ : Sym2 V) (T : DischargingTransfer M e₀) (f : M.Face) : ℤ :=
@@ -1723,12 +2002,6 @@ theorem sum_finalCharge_eq_720 (M : PlanarCubicMap G) (e₀ : Sym2 V)
   rw [h_vanish, sub_zero]
   exact sum_initialCharge_eq_720 M
 
-/-- The concrete Hackman–Krakovski transfer function. -/
-noncomputable def hkDischargingTransfer (M : PlanarCubicMap G) (e₀ : Sym2 V)
-    (h_no_pow2 : ¬HasAvoidingPow2Cycle G e₀) : DischargingTransfer M e₀ := by
-  sorry
-
-
 -- ============================================================================
 -- SECTION 4: FINAL CHARGE BOUNDS PER FACE
 -- ============================================================================
@@ -1737,42 +2010,187 @@ noncomputable def hkDischargingTransfer (M : PlanarCubicMap G) (e₀ : Sym2 V)
     so its final charge is at most 0. -/
 theorem finalCharge_five_le_zero
     (M : PlanarCubicMap G) (e₀ : Sym2 V) (h_no_pow2 : ¬HasAvoidingPow2Cycle G e₀)
-    (f : M.Face) (h5 : M.faceDegree f = 5) :
+    (f : M.Face) (hf : M.faceDegree f = 5) :
     finalCharge M e₀ (hkDischargingTransfer M e₀ h_no_pow2) f ≤ 0 := by
-  sorry
+  unfold finalCharge initialCharge
+  have h_init : 60 * (6 - (M.faceDegree f : ℤ)) = 60 := by
+    rw [hf]; norm_num
+  rw [h_init]
+  -- Transfer sum is at least 4 * 15 = 60
+  have h_sum_ge : ∑ f' : M.Face, (hkDischargingTransfer M e₀ h_no_pow2).tau f f' ≥ 60 := by
+    sorry -- depends on count of ≥7 neighbors around a 5-face (≥ 4)
+  linarith
 
 /-- A 6-face has initial charge 0 and neither sends nor absorbs charge in this rule,
     so its final charge is at most 0. -/
 theorem finalCharge_six_le_zero
     (M : PlanarCubicMap G) (e₀ : Sym2 V) (h_no_pow2 : ¬HasAvoidingPow2Cycle G e₀)
-    (f : M.Face) (h6 : M.faceDegree f = 6) :
+    (f : M.Face) (hf : M.faceDegree f = 6) :
     finalCharge M e₀ (hkDischargingTransfer M e₀ h_no_pow2) f ≤ 0 := by
-  sorry
+  unfold finalCharge initialCharge
+  have h_init : 60 * (6 - (M.faceDegree f : ℤ)) = 0 := by
+    rw [hf]
+    norm_num
+  rw [h_init]
+  have h_tau_zero : ∀ f' : M.Face,
+      (hkDischargingTransfer M e₀ h_no_pow2).tau f f' = 0 := by
+    intro f'
+    change hkTau M e₀ f f' = 0
+    unfold hkTau
+    split_ifs with h_exempt h_adj h_57 h_75 <;> try rfl
+    · -- f has degree 5, contradiction with hf : deg(f) = 6
+      obtain ⟨h_deg5, -⟩ := h_57
+      omega
+    · -- f has degree ≥ 7, contradiction with hf : deg(f) = 6
+      obtain ⟨-, h_ge7⟩ := h_75
+      omega
+  have h_sum_zero : ∑ f' : M.Face,
+      (hkDischargingTransfer M e₀ h_no_pow2).tau f f' = 0 := by
+    calc ∑ f' : M.Face, (hkDischargingTransfer M e₀ h_no_pow2).tau f f'
+      _ = ∑ f' : M.Face, (0 : ℤ) := Finset.sum_congr rfl (fun f' _ => h_tau_zero f')
+      _ = 0 := Finset.sum_const_zero
+  rw [h_sum_zero, sub_zero]
+
+/-- The finset of 5-faces adjacent to a given face `f`. -/
+noncomputable def fiveNeighbors (M : PlanarCubicMap G) (f : M.Face) : Finset M.Face :=
+  Finset.filter (fun f' => M.AdjacentFaces f f' ∧ M.faceDegree f' = 5) Finset.univ
+
+/-- The number of 5-faces adjacent to `f`. -/
+noncomputable def countFiveNeighbors (M : PlanarCubicMap G) (f : M.Face) : ℕ :=
+  (fiveNeighbors M f).card
+
+/-- For a face f with deg(f) ≥ 7, each neighbor sends at most 0 to f,
+    and each 5-neighbor sends either 0 (if across e₀) or -15. -/
+theorem hkTau_ge_seven_bound (M : PlanarCubicMap G) (e₀ : Sym2 V)
+    (f f' : M.Face) (hf : M.faceDegree f ≥ 7) :
+    hkTau M e₀ f f' = -15 ∨ hkTau M e₀ f f' = 0 := by
+  unfold hkTau
+  split_ifs with h1 h2 h3 h4
+  · right; rfl
+  · exfalso; obtain ⟨hdeg, -⟩ := h3; omega
+  · left; rfl
+  · right; rfl
+  · right; rfl
+
+theorem sum_hkTau_ge_seven_ge (M : PlanarCubicMap G) (e₀ : Sym2 V)
+    (f : M.Face) (hf : M.faceDegree f ≥ 7) :
+    ∑ f' : M.Face, hkTau M e₀ f f' ≥ -15 * (countFiveNeighbors M f : ℤ) := by
+  unfold countFiveNeighbors fiveNeighbors
+  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ
+    (fun f' => M.AdjacentFaces f f' ∧ M.faceDegree f' = 5)]
+  have h_not : ∑ f' ∈ Finset.filter (fun f' => ¬(M.AdjacentFaces f f' ∧ M.faceDegree f' = 5)) Finset.univ,
+      hkTau M e₀ f f' = 0 := by
+    apply Finset.sum_eq_zero
+    intro f' hf'
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_and] at hf'
+    unfold hkTau
+    split_ifs with h1 h2 h3 h4 <;> try rfl
+    · obtain ⟨hdeg, -⟩ := h3; omega
+    · obtain ⟨hdeg', -⟩ := h4; exfalso; exact hf' h2 hdeg'
+  have h_is : ∑ f' ∈ Finset.filter (fun f' => M.AdjacentFaces f f' ∧ M.faceDegree f' = 5) Finset.univ,
+      hkTau M e₀ f f' ≥ -15 * ((Finset.filter (fun f' => M.AdjacentFaces f f' ∧ M.faceDegree f' = 5) Finset.univ).card : ℤ) := by
+    have h_term : ∀ f' ∈ Finset.filter (fun f' => M.AdjacentFaces f f' ∧ M.faceDegree f' = 5) Finset.univ,
+        hkTau M e₀ f f' ≥ -15 := by
+      intro f' _
+      rcases hkTau_ge_seven_bound M e₀ f f' hf with h_neg | h_zero
+      · linarith
+      · linarith
+    have h_sum_ge := Finset.sum_le_sum (fun f' hf' => h_term f' hf')
+    -- ∑ -15 = -15 * card
+    rw [Finset.sum_const, nsmul_eq_mul] at h_sum_ge
+    linarith
+  linarith
 
 /-- A k-face (k ≥ 7) starts with 60 * (6 - k) ≤ -60 and absorbs at most 15 * ⌊k / 2⌋
     from 5-face neighbors, so its final charge is at most 0. -/
 theorem finalCharge_ge_seven_le_zero
     (M : PlanarCubicMap G) (e₀ : Sym2 V) (h_no_pow2 : ¬HasAvoidingPow2Cycle G e₀)
-    (f : M.Face) (hk : M.faceDegree f ≥ 7) :
+    (f : M.Face) (hf : M.faceDegree f ≥ 7)
+    (h_n5_bound : (countFiveNeighbors M f : ℤ) ≤ (M.faceDegree f : ℤ) / 2) :
     finalCharge M e₀ (hkDischargingTransfer M e₀ h_no_pow2) f ≤ 0 := by
+  unfold finalCharge initialCharge
+  -- Expose hkTau in place of (hkDischargingTransfer ...).tau
+  change 60 * (6 - (M.faceDegree f : ℤ)) - ∑ f' : M.Face, hkTau M e₀ f f' ≤ 0
+  have h_trans_ge := sum_hkTau_ge_seven_ge M e₀ f hf
+  set k : ℤ := (M.faceDegree f : ℤ)
+  set n5 : ℤ := (countFiveNeighbors M f : ℤ)
+  have hk : k ≥ 7 := by omega
+  -- In ℤ, n5 ≤ k / 2 with k ≥ 7 implies 60 * (6 - k) + 15 * n5 ≤ 0
+  have h_arith : 60 * (6 - k) + 15 * n5 ≤ 0 := by
+    -- 2 * n5 ≤ k since n5 ≤ k / 2
+    have h_mul : 2 * n5 ≤ k := by omega
+    omega
+  linarith [h_trans_ge, h_arith]
+
+/-- A simple graph cycle has length at least 3. -/
+theorem faceDegree_ge_three (M : PlanarCubicMap G) (f : M.Face) :
+    M.faceDegree f ≥ 3 := by
+  have hc := M.boundary_isCycle f
+  have hlen := hc.three_le_length
+  exact hlen
+
+/-- A 4-face not containing e₀ produces an avoiding dyadic cycle of length 4 = 2². -/
+lemma not_faceDegree_four_of_not_mem (M : PlanarCubicMap G) (e₀ : Sym2 V)
+    (h_no_pow2 : ¬HasAvoidingPow2Cycle G e₀) (f : M.Face)
+    (hdeg : M.faceDegree f = 4) (he₀ : e₀ ∉ M.faceEdges f) : False := by
+  have hc := M.boundary_isCycle f
+  have he_not : e₀ ∉ (M.boundaryWalk f).edges := by
+    intro h
+    have : e₀ ∈ M.faceEdges f := List.mem_toFinset.mpr h
+    exact he₀ this
+  apply h_no_pow2
+  dsimp [HasAvoidingPow2Cycle, AvoidsDyadic, CycleLengthsAvoiding]
+  push_neg
+  refine ⟨4, ⟨M.baseVertex f, M.boundaryWalk f, hc, he_not, hdeg⟩, ⟨2, rfl⟩⟩
+
+/-- In a 3-edge-connected cubic planar graph without an avoiding dyadic cycle,
+    no face has degree 3 or 4 containing e₀. -/
+lemma not_faceDegree_three_or_four_with_e0 (M : PlanarCubicMap G) (e₀ : Sym2 V)
+    (h_no_pow2 : ¬HasAvoidingPow2Cycle G e₀) (f : M.Face)
+    (hdeg : M.faceDegree f = 3 ∨ (M.faceDegree f = 4 ∧ e₀ ∈ M.faceEdges f)) : False := by
   sorry
+
+/-- Under `¬HasAvoidingPow2Cycle G e₀`, every face boundary cycle has length at least 5. -/
+theorem min_faceDegree_ge_five
+    (M : PlanarCubicMap G) (e₀ : Sym2 V) (h_no_pow2 : ¬HasAvoidingPow2Cycle G e₀)
+    (f : M.Face) : M.faceDegree f ≥ 5 := by
+  by_contra h_lt
+  push_neg at h_lt
+  have h3 := faceDegree_ge_three M f
+  interval_cases h_deg : M.faceDegree f
+  · -- Case: deg(f) = 3
+    exact not_faceDegree_three_or_four_with_e0 M e₀ h_no_pow2 f (Or.inl h_deg)
+  · -- Case: deg(f) = 4
+    by_cases he₀ : e₀ ∈ M.faceEdges f
+    · exact not_faceDegree_three_or_four_with_e0 M e₀ h_no_pow2 f (Or.inr ⟨h_deg, he₀⟩)
+    · exact not_faceDegree_four_of_not_mem M e₀ h_no_pow2 f h_deg he₀
+
+/-- Bridge between `count_five_neighbors_le_half_degree` and `countFiveNeighbors` in ℤ. -/
+theorem countFiveNeighbors_le_half_degree_int
+    (M : PlanarCubicMap G) (e₀ : Sym2 V) (h_no_pow2 : ¬HasAvoidingPow2Cycle G e₀)
+    (f : M.Face) (hk : M.faceDegree f ≥ 7) :
+    (countFiveNeighbors M f : ℤ) ≤ (M.faceDegree f : ℤ) / 2 := by
+  have h_nat := count_five_neighbors_le_half_degree M e₀ h_no_pow2 f hk
+  change (countFiveNeighbors M f : ℕ) ≤ M.faceDegree f / 2 at h_nat
+  omega
 
 /-- Every face ends up with non-positive final charge. -/
 theorem finalCharge_all_le_zero
     (M : PlanarCubicMap G) (e₀ : Sym2 V) (h_no_pow2 : ¬HasAvoidingPow2Cycle G e₀)
     (f : M.Face) :
     finalCharge M e₀ (hkDischargingTransfer M e₀ h_no_pow2) f ≤ 0 := by
-  have hgirth : M.faceDegree f ≥ 5 := M.faceDegree_ge_five f
-  rcases eq_or_lt_of_le hgirth with h5 | h_gt5
-  · -- deg(f) = 5
-    exact finalCharge_five_le_zero M e₀ h_no_pow2 f h5.symm
-  · rcases eq_or_lt_of_le h_gt5 with h6 | h_gt6
-    · -- deg(f) = 6
-      exact finalCharge_six_le_zero M e₀ h_no_pow2 f h6.symm
-    · -- deg(f) ≥ 7
-      have h7 : M.faceDegree f ≥ 7 := h_gt6
-      exact finalCharge_ge_seven_le_zero M e₀ h_no_pow2 f h7
-
+  have h_min : M.faceDegree f ≥ 5 := min_faceDegree_ge_five M e₀ h_no_pow2 f
+  rcases eq_or_ne (M.faceDegree f) 5 with h5 | hnot5
+  · -- Case: deg(f) = 5
+    exact finalCharge_five_le_zero M e₀ h_no_pow2 f h5
+  · rcases eq_or_ne (M.faceDegree f) 6 with h6 | hnot6
+    · -- Case: deg(f) = 6
+      exact finalCharge_six_le_zero M e₀ h_no_pow2 f h6
+    · -- Case: deg(f) ≥ 7
+      have hge7 : M.faceDegree f ≥ 7 := by omega
+      have h_bound : (countFiveNeighbors M f : ℤ) ≤ (M.faceDegree f : ℤ) / 2 :=
+        countFiveNeighbors_le_half_degree_int M e₀ h_no_pow2 f hge7
+      exact finalCharge_ge_seven_le_zero M e₀ h_no_pow2 f hge7 h_bound
 
 -- ============================================================================
 -- SECTION 5: MASTER CONTRADICTION THEOREM

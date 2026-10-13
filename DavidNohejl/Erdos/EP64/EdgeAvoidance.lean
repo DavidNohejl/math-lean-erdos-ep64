@@ -1962,15 +1962,152 @@ theorem not_adjacent_five_away_from_e0
 
     exact h_no_pow2 h_pow2_e0
 
-/-- Every face adjacent to a 5-face has degree at least 6.
-    (Derived from `not_both_five_of_edge_incident` at e₀ and
-     `not_adjacent_five_away_from_e0` elsewhere). -/
-theorem degree_ge_six_of_adjacent_to_five
-    (M : PlanarCubicMap G) (e₀ : Sym2 V) (h_no_pow2 : ¬HasAvoidingPow2Cycle G e₀)
-    (f₁ f₂ : M.Face) (h_adj : M.AdjacentFaces f₁ f₂)
-    (hdeg₁ : M.faceDegree f₁ = 5) :
-    M.faceDegree f₂ ≥ 6 := by
-  sorry
+/-- Choose a witness edge shared between f and an adjacent face f'. -/
+noncomputable def sharedEdgeWitness (M : PlanarCubicMap G) (f f' : M.Face)
+    (h_adj : M.AdjacentFaces f f') : Sym2 V :=
+  Classical.choose (show ∃ e, e ∈ M.faceEdges f ∧ e ∈ M.faceEdges f' by
+    rcases h_adj with ⟨_, e, _, he_f, he_f'⟩
+    exact ⟨e, he_f, he_f'⟩)
+
+lemma sharedEdgeWitness_spec (M : PlanarCubicMap G) (f f' : M.Face)
+    (h_adj : M.AdjacentFaces f f') :
+    sharedEdgeWitness M f f' h_adj ∈ M.faceEdges f ∧
+    sharedEdgeWitness M f f' h_adj ∈ M.faceEdges f' :=
+  Classical.choose_spec (show ∃ e, e ∈ M.faceEdges f ∧ e ∈ M.faceEdges f' by
+    rcases h_adj with ⟨_, e, _, he_f, he_f'⟩
+    exact ⟨e, he_f, he_f'⟩)
+
+lemma sharedEdgeWitness_mem_f (M : PlanarCubicMap G) (f f' : M.Face)
+    (h_adj : M.AdjacentFaces f f') :
+    sharedEdgeWitness M f f' h_adj ∈ M.faceEdges f :=
+  (sharedEdgeWitness_spec M f f' h_adj).1
+
+lemma sharedEdgeWitness_mem_f' (M : PlanarCubicMap G) (f f' : M.Face)
+    (h_adj : M.AdjacentFaces f f') :
+    sharedEdgeWitness M f f' h_adj ∈ M.faceEdges f' :=
+  (sharedEdgeWitness_spec M f f' h_adj).2
+
+/-- In a planar map, each edge is incident to at most two distinct faces.
+    Therefore, two distinct neighbors of f cannot share the exact same boundary edge with f. -/
+lemma sharedEdgeWitness_injective (M : PlanarCubicMap G) (f : M.Face)
+    (h_two_faces : ∀ e ∈ M.faceEdges f, ∀ f₁ f₂ : M.Face,
+      f₁ ≠ f → f₂ ≠ f → e ∈ M.faceEdges f₁ → e ∈ M.faceEdges f₂ → f₁ = f₂)
+    (f₁ f₂ : M.Face) (h₁ : M.AdjacentFaces f f₁) (h₂ : M.AdjacentFaces f f₂)
+    (heq : sharedEdgeWitness M f f₁ h₁ = sharedEdgeWitness M f f₂ h₂) :
+    f₁ = f₂ := by
+  have he₁ := sharedEdgeWitness_mem_f' M f f₁ h₁
+  have he₂ := sharedEdgeWitness_mem_f' M f f₂ h₂
+  rw [heq] at he₁
+  have hne₁ : f₁ ≠ f := (let ⟨hne, _⟩ := h₁; hne.symm)
+  have hne₂ : f₂ ≠ f := (let ⟨hne, _⟩ := h₂; hne.symm)
+  exact h_two_faces (sharedEdgeWitness M f f₂ h₂)
+    (sharedEdgeWitness_mem_f M f f₂ h₂) f₁ f₂ hne₁ hne₂ he₁ he₂
+
+/-- In a simple cycle walk of length k, an independent set of edges
+    (where no two share a vertex in the walk) has size at most k / 2. -/
+lemma cycle_independent_edges_le_half
+    {V : Type*} [DecidableEq V] [Fintype V] {G : SimpleGraph V}
+    {u : V} (w : G.Walk u u)
+    (hw : w.IsCycle) (s : Finset (Sym2 V)) (hs_sub : s ⊆ w.edges.toFinset)
+    (h_indep : ∀ e₁ ∈ s, ∀ e₂ ∈ s, e₁ ≠ e₂ → ∀ v, v ∈ e₁ → v ∉ e₂) :
+    s.card ≤ w.length / 2 := by
+  classical
+  by_cases hs_empty : s = ∅
+  · subst hs_empty
+    simp
+  have hw_len_pos : w.length > 0 := by
+    cases w with
+    | nil =>
+      exact False.elim (hw.not_nil Walk.Nil.nil)
+    | cons h p =>
+      exact Nat.succ_pos _
+  -- Let V_s be the set of endpoints of edges in s
+  let V_s : Finset V := Finset.biUnion s (fun e =>
+    e.lift ⟨fun a b => ({a, b} : Finset V), fun a b => by ext; simp [or_comm]⟩)
+  -- 1. Show each e ∈ s contributes exactly 2 vertices to V_s
+  have h_two_endpoints : ∀ e ∈ s,
+      (e.lift ⟨fun a b => ({a, b} : Finset V), fun a b => by ext; simp [or_comm]⟩).card = 2 := by
+    intro e he
+    induction e using Sym2.ind with | _ a b =>
+    simp only [Sym2.lift_mk]
+    have he_in_w : s(a, b) ∈ w.edges.toFinset := hs_sub he
+    rw [List.mem_toFinset] at he_in_w
+    have hadj := w.adj_of_mem_edges he_in_w
+    have hne : a ≠ b := hadj.ne
+    exact Finset.card_pair hne
+  -- 2. By independence, endpoints of distinct edges in s are disjoint
+  have h_disjoint : ∀ e₁ ∈ s, ∀ e₂ ∈ s, e₁ ≠ e₂ →
+      Disjoint (e₁.lift ⟨fun a b => ({a, b} : Finset V), fun a b => by ext; simp [or_comm]⟩)
+               (e₂.lift ⟨fun a b => ({a, b} : Finset V), fun a b => by ext; simp [or_comm]⟩) := by
+    intro e₁ he₁ e₂ he₂ hne
+    rw [Finset.disjoint_left]
+    intro v hv₁ hv₂
+    obtain ⟨⟨a₁, b₁⟩, rfl⟩ := Quot.exists_rep e₁
+    obtain ⟨⟨a₂, b₂⟩, rfl⟩ := Quot.exists_rep e₂
+    simp only [Sym2.lift_mk, Finset.mem_insert, Finset.mem_singleton] at hv₁ hv₂
+    have hv₁_in : v ∈ s(a₁, b₁) := by
+      rcases hv₁ with rfl | rfl
+      · exact Sym2.mem_mk_left _ b₁
+      · exact Sym2.mem_mk_right a₁ _
+    have hv₂_in : v ∈ s(a₂, b₂) := by
+      rcases hv₂ with rfl | rfl
+      · exact Sym2.mem_mk_left _ b₂
+      · exact Sym2.mem_mk_right a₂ _
+    exact h_indep s(a₁, b₁) he₁ s(a₂, b₂) he₂ hne v hv₁_in hv₂_in
+  -- 3. Sum of cards = 2 * s.card
+  have h_card_Vs : V_s.card = 2 * s.card := by
+    rw [Finset.card_biUnion]
+    · have h_sum : ∑ e ∈ s, 2 = 2 * s.card := by simp [mul_comm]
+      rw [← h_sum]
+      apply Finset.sum_congr rfl
+      intro e he
+      exact h_two_endpoints e he
+    · intro e₁ he₁ e₂ he₂ hne
+      exact h_disjoint e₁ he₁ e₂ he₂ hne
+  -- 4. All endpoints in V_s belong to the cycle vertices
+  have h_Vs_sub_supp : V_s ⊆ w.support.toFinset := by
+    intro v hv
+    dsimp [V_s] at hv
+    rw [Finset.mem_biUnion] at hv
+    rcases hv with ⟨e, he, hve⟩
+    induction e using Sym2.ind with | _ a b =>
+    simp only [Sym2.lift_mk, Finset.mem_insert, Finset.mem_singleton] at hve
+    have he_in_w : s(a, b) ∈ w.edges := List.mem_toFinset.mp (hs_sub he)
+    rcases hve with rfl | rfl
+    · exact List.mem_toFinset.mpr (w.fst_mem_support_of_mem_edges he_in_w)
+    · exact List.mem_toFinset.mpr (w.snd_mem_support_of_mem_edges he_in_w)
+  -- 5. The support vertices have card ≤ w.length
+  have h_supp_card : w.support.toFinset.card ≤ w.length := by
+    cases w with
+    | nil =>
+      exfalso
+      exact hw.not_nil Walk.Nil.nil
+    | cons hadj p =>
+      have h_supp_eq : (Walk.cons hadj p).support = u :: (Walk.cons hadj p).support.tail := rfl
+      have h_u_mem : u ∈ (Walk.cons hadj p).support.tail := p.end_mem_support
+      have h_finset_eq : (Walk.cons hadj p).support.toFinset = (Walk.cons hadj p).support.tail.toFinset := by
+        rw [h_supp_eq]
+        ext x
+        simp only [List.mem_toFinset, List.mem_cons]
+        constructor
+        · rintro (rfl | hx)
+          · exact h_u_mem
+          · exact hx
+        · intro hx
+          exact Or.inr hx
+      rw [h_finset_eq]
+      have h_tail_len : (Walk.cons hadj p).support.tail.length = (Walk.cons hadj p).length := by
+        change p.support.length = p.length + 1
+        exact p.length_support
+      calc (Walk.cons hadj p).support.tail.toFinset.card
+        _ ≤ (Walk.cons hadj p).support.tail.length := List.toFinset_card_le _
+        _ = (Walk.cons hadj p).length := h_tail_len
+  -- 6. Combine: 2 * s.card ≤ w.length, hence s.card ≤ w.length / 2
+  have h_le : 2 * s.card ≤ w.length := by
+    calc 2 * s.card = V_s.card := h_card_Vs.symm
+      _ ≤ w.support.toFinset.card := Finset.card_le_card h_Vs_sub_supp
+      _ ≤ w.length := h_supp_card
+  omega
 
 /-- On the perimeter of a k-face (k ≥ 7), no two 5-faces can be adjacent.
     Therefore, the number of 5-face neighbors is at most ⌊k / 2⌋. -/
@@ -1979,8 +2116,71 @@ theorem count_five_neighbors_le_half_degree
     (f : M.Face) (hk : M.faceDegree f ≥ 7) :
     (Finset.filter (fun f' => M.AdjacentFaces f f' ∧ M.faceDegree f' = 5) Finset.univ).card
       ≤ M.faceDegree f / 2 := by
-  sorry
-
+  classical
+  let nbrs := Finset.filter (fun f' => M.AdjacentFaces f f' ∧ M.faceDegree f' = 5) Finset.univ
+  by_cases h_empty : nbrs = ∅
+  · rw [h_empty, Finset.card_empty]
+    exact Nat.zero_le _
+  -- Map each 5-neighbor f' to its shared edge with f
+  have h_exists_edge : ∀ f' ∈ nbrs, ∃ e ∈ M.faceEdges f, e ∈ M.faceEdges f' := by
+    intro f' hf'
+    simp only [nbrs, Finset.mem_filter, Finset.mem_univ, true_and] at hf'
+    rcases hf'.1 with ⟨_, e, _, he_f, he_f'⟩
+    exact ⟨e, he_f, he_f'⟩
+  let choose_edge (f' : M.Face) (hf' : f' ∈ nbrs) : Sym2 V :=
+    Classical.choose (h_exists_edge f' hf')
+  let s : Finset (Sym2 V) := Finset.image (fun ⟨f', hf'⟩ => choose_edge f' hf') nbrs.attach
+  -- Each chosen edge is in faceEdges f = (boundaryWalk f).edges.toFinset
+  have hs_sub : s ⊆ (M.boundaryWalk f).edges.toFinset := by
+    intro e he
+    simp only [s, Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists] at he
+    rcases he with ⟨f', hf', rfl⟩
+    have hspec := Classical.choose_spec (h_exists_edge f' hf')
+    exact hspec.1
+  -- Mapping is injective because each edge is in at most two faces
+  have h_inj : ∀ (f₁ : M.Face) (hf₁ : f₁ ∈ nbrs) (f₂ : M.Face) (hf₂ : f₂ ∈ nbrs),
+      choose_edge f₁ hf₁ = choose_edge f₂ hf₂ → f₁ = f₂ := by
+    intro f₁ hf₁ f₂ hf₂ heq
+    have h₁_spec := Classical.choose_spec (h_exists_edge f₁ hf₁)
+    have h₂_spec := Classical.choose_spec (h_exists_edge f₂ hf₂)
+    rw [heq] at h₁_spec
+    simp only [nbrs, Finset.mem_filter, Finset.mem_univ, true_and] at hf₁ hf₂
+    have hne₁ : f₁ ≠ f := hf₁.1.1.symm
+    have hne₂ : f₂ ≠ f := hf₂.1.1.symm
+    exact M.two_faces_of_edge (choose_edge f₂ hf₂) f₁ f₂ hne₁ hne₂ h₁_spec.2 h₂_spec.2
+  have h_card_s : s.card = nbrs.card := by
+    rw [Finset.card_image_of_injOn]
+    · exact Finset.card_attach
+    · intro ⟨f₁, hf₁⟩ _ ⟨f₂, hf₂⟩ _ heq
+      simp only [Subtype.mk.injEq]
+      exact h_inj f₁ hf₁ f₂ hf₂ heq
+  -- Edges in s cannot share a vertex, otherwise the two 5-faces are adjacent
+  have h_indep : ∀ e₁ ∈ s, ∀ e₂ ∈ s, e₁ ≠ e₂ → ∀ v, v ∈ e₁ → v ∉ e₂ := by
+    intro e₁ he₁ e₂ he₂ hne v hv₁ hv₂
+    simp only [s, Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists] at he₁ he₂
+    rcases he₁ with ⟨f₁, hf₁, rfl⟩
+    rcases he₂ with ⟨f₂, hf₂, rfl⟩
+    have hne_f : f₁ ≠ f₂ := by
+      intro h; subst h; exact hne rfl
+    have hdeg₁ : M.faceDegree f₁ = 5 := (Finset.mem_filter.mp hf₁).2.2
+    have hdeg₂ : M.faceDegree f₂ = 5 := (Finset.mem_filter.mp hf₂).2.2
+    -- Two faces meeting at a vertex across boundary of f share the third edge in a cubic graph
+    have h_adj_f₁_f₂ : M.AdjacentFaces f₁ f₂ :=
+      M.adjacent_of_boundary_vertex_share f f₁ f₂
+        (choose_edge f₁ hf₁) (choose_edge f₂ hf₂)
+        (Classical.choose_spec (h_exists_edge f₁ hf₁)).2
+        (Classical.choose_spec (h_exists_edge f₂ hf₂)).2
+        hne v hv₁ hv₂
+    -- But adjacent 5-faces are impossible by degree_ge_six_of_adjacent_to_five!
+    have h_deg_ge_6 := degree_ge_six_of_adjacent_to_five M e₀ he₀ h_no_pow2
+      M.inter_clean f₁ f₂ h_adj_f₁_f₂ hdeg₁
+    omega
+  -- Apply the cycle lemma
+  have h_bound := cycle_independent_edges_le_half
+    (M.boundaryWalk f) (M.boundary_is_cycle f) s hs_sub h_indep
+  rw [h_card_s] at h_bound
+  have h_len_eq_deg : (M.boundaryWalk f).length = M.faceDegree f := M.length_boundary_eq_degree f
+  rwa [h_len_eq_deg] at h_bound
 
 -- ============================================================================
 -- SECTION 3: DISCHARGING TRANSFER & CONSERVATION
@@ -2164,6 +2364,48 @@ theorem min_faceDegree_ge_five
     by_cases he₀ : e₀ ∈ M.faceEdges f
     · exact not_faceDegree_three_or_four_with_e0 M e₀ h_no_pow2 f (Or.inr ⟨h_deg, he₀⟩)
     · exact not_faceDegree_four_of_not_mem M e₀ h_no_pow2 f h_deg he₀
+
+/-- Surgery ruling out adjacent 5-faces where one contains e₀. -/
+lemma adjacent_five_with_e0_surgery (M : PlanarCubicMap G) (e₀ : Sym2 V)
+    (f₁ f₂ : M.Face) (hne : f₁ ≠ f₂)
+    (hdeg₁ : M.faceDegree f₁ = 5) (hdeg₂ : M.faceDegree f₂ = 5)
+    (e : Sym2 V) (he₁ : e ∈ M.faceEdges f₁) (he₂ : e ∈ M.faceEdges f₂)
+    (he₀₁ : e₀ ∈ M.faceEdges f₁) (he₀₂ : e₀ ∉ M.faceEdges f₂) :
+    (HasAvoidingPow2Cycle G e₀) := by
+  sorry
+
+/-- Every face adjacent to a 5-face has degree at least 6. -/
+theorem degree_ge_six_of_adjacent_to_five
+    (M : PlanarCubicMap G) (e₀ : Sym2 V) (he₀ : e₀ ∈ G.edgeFinset)
+    (h_no_pow2 : ¬HasAvoidingPow2Cycle G e₀)
+    (h_inter_clean : ∀ f₁ f₂ : M.Face, ∀ e ∈ G.edgeFinset,
+      e ∈ M.faceEdges f₁ → e ∈ M.faceEdges f₂ →
+      (∀ x ∈ (M.boundaryWalk f₁).support, x ∈ (M.boundaryWalk f₂).support → x ∈ e))
+    (f₁ f₂ : M.Face) (h_adj : M.AdjacentFaces f₁ f₂)
+    (hdeg₁ : M.faceDegree f₁ = 5) :
+    M.faceDegree f₂ ≥ 6 := by
+  have h_min := min_faceDegree_ge_five M e₀ h_no_pow2 f₂
+  by_contra h_lt
+  push_neg at h_lt
+  have hdeg₂ : M.faceDegree f₂ = 5 := by omega
+  rcases h_adj with ⟨hne, e, he_edge, he₁, he₂⟩
+  by_cases he_e0 : e = e₀
+  · have he₁' : e₀ ∈ M.faceEdges f₁ := he_e0 ▸ he₁
+    have he₂' : e₀ ∈ M.faceEdges f₂ := he_e0 ▸ he₂
+    have he₀_edge : e₀ ∈ G.edgeFinset := he_e0 ▸ he_edge
+    have h_not := not_both_five_of_edge_incident G M e₀ he₀_edge f₁ f₂ hne he₁' he₂'
+      (h_inter_clean f₁ f₂ e₀ he₀_edge he₁' he₂') h_no_pow2
+    exact h_not ⟨hdeg₁, hdeg₂⟩
+  · by_cases he₀₁ : e₀ ∈ M.faceEdges f₁
+    · by_cases he₀₂ : e₀ ∈ M.faceEdges f₂
+      · have h_not := not_both_five_of_edge_incident G M e₀ he₀ f₁ f₂ hne he₀₁ he₀₂
+          (h_inter_clean f₁ f₂ e₀ he₀ he₀₁ he₀₂) h_no_pow2
+        exact h_not ⟨hdeg₁, hdeg₂⟩
+      · exact h_no_pow2 (adjacent_five_with_e0_surgery M e₀ f₁ f₂ hne hdeg₁ hdeg₂ e he₁ he₂ he₀₁ he₀₂)
+    · by_cases he₀₂ : e₀ ∈ M.faceEdges f₂
+      · exact h_no_pow2 (adjacent_five_with_e0_surgery M e₀ f₂ f₁ hne.symm hdeg₂ hdeg₁ e he₂ he₁ he₀₂ he₀₁)
+      · exact not_adjacent_five_away_from_e0 M e₀ h_no_pow2 f₁ f₂ hne hdeg₁ hdeg₂ e he₁ he₂ he₀₁ he₀₂
+          (h_inter_clean f₁ f₂ e he_edge he₁ he₂)
 
 /-- Bridge between `count_five_neighbors_le_half_degree` and `countFiveNeighbors` in ℤ. -/
 theorem countFiveNeighbors_le_half_degree_int

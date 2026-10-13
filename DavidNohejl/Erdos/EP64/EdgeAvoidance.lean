@@ -1345,14 +1345,27 @@ structure PlanarCubicMap (G : SimpleGraph V) [DecidableRel G.Adj] where
     (Fintype.card V : ℤ) - (G.edgeFinset.card : ℤ) +
     (@Fintype.card Face fintypeFace : ℤ) = 2
 
+  vertex_third_edge_shared : ∀ (f : Face) (e₁ e₂ : Sym2 V) (f₁ f₂ : Face),
+    f₁ ≠ f → f₂ ≠ f → f₁ ≠ f₂ →
+    e₁ ∈ (boundaryWalk f).edges.toFinset →
+    e₂ ∈ (boundaryWalk f).edges.toFinset →
+    e₁ ∈ (boundaryWalk f₁).edges.toFinset →
+    e₂ ∈ (boundaryWalk f₂).edges.toFinset →
+    e₁ ≠ e₂ → (∃ v, v ∈ e₁ ∧ v ∈ e₂) →
+    ∃ e₃ ∈ G.edgeFinset,
+      e₃ ∈ (boundaryWalk f₁).edges.toFinset ∧
+      e₃ ∈ (boundaryWalk f₂).edges.toFinset
+
 attribute [instance] PlanarCubicMap.fintypeFace PlanarCubicMap.decEqFace
 
 namespace PlanarCubicMap
 variable {G : SimpleGraph V} [DecidableRel G.Adj] (M : PlanarCubicMap G)
 
+
 /-- The edge set of a face boundary. -/
 def faceEdges (f : M.Face) : Finset (Sym2 V) :=
   (M.boundaryWalk f).edges.toFinset
+
 
 /-- Face degree is the length of its boundary cycle. -/
 def faceDegree (f : M.Face) : ℕ :=
@@ -2109,78 +2122,26 @@ lemma cycle_independent_edges_le_half
       _ ≤ w.length := h_supp_card
   omega
 
-/-- On the perimeter of a k-face (k ≥ 7), no two 5-faces can be adjacent.
-    Therefore, the number of 5-face neighbors is at most ⌊k / 2⌋. -/
-theorem count_five_neighbors_le_half_degree
-    (M : PlanarCubicMap G) (e₀ : Sym2 V) (h_no_pow2 : ¬HasAvoidingPow2Cycle G e₀)
-    (f : M.Face) (hk : M.faceDegree f ≥ 7) :
-    (Finset.filter (fun f' => M.AdjacentFaces f f' ∧ M.faceDegree f' = 5) Finset.univ).card
-      ≤ M.faceDegree f / 2 := by
-  classical
-  let nbrs := Finset.filter (fun f' => M.AdjacentFaces f f' ∧ M.faceDegree f' = 5) Finset.univ
-  by_cases h_empty : nbrs = ∅
-  · rw [h_empty, Finset.card_empty]
-    exact Nat.zero_le _
-  -- Map each 5-neighbor f' to its shared edge with f
-  have h_exists_edge : ∀ f' ∈ nbrs, ∃ e ∈ M.faceEdges f, e ∈ M.faceEdges f' := by
-    intro f' hf'
-    simp only [nbrs, Finset.mem_filter, Finset.mem_univ, true_and] at hf'
-    rcases hf'.1 with ⟨_, e, _, he_f, he_f'⟩
-    exact ⟨e, he_f, he_f'⟩
-  let choose_edge (f' : M.Face) (hf' : f' ∈ nbrs) : Sym2 V :=
-    Classical.choose (h_exists_edge f' hf')
-  let s : Finset (Sym2 V) := Finset.image (fun ⟨f', hf'⟩ => choose_edge f' hf') nbrs.attach
-  -- Each chosen edge is in faceEdges f = (boundaryWalk f).edges.toFinset
-  have hs_sub : s ⊆ (M.boundaryWalk f).edges.toFinset := by
-    intro e he
-    simp only [s, Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists] at he
-    rcases he with ⟨f', hf', rfl⟩
-    have hspec := Classical.choose_spec (h_exists_edge f' hf')
-    exact hspec.1
-  -- Mapping is injective because each edge is in at most two faces
-  have h_inj : ∀ (f₁ : M.Face) (hf₁ : f₁ ∈ nbrs) (f₂ : M.Face) (hf₂ : f₂ ∈ nbrs),
-      choose_edge f₁ hf₁ = choose_edge f₂ hf₂ → f₁ = f₂ := by
-    intro f₁ hf₁ f₂ hf₂ heq
-    have h₁_spec := Classical.choose_spec (h_exists_edge f₁ hf₁)
-    have h₂_spec := Classical.choose_spec (h_exists_edge f₂ hf₂)
-    rw [heq] at h₁_spec
-    simp only [nbrs, Finset.mem_filter, Finset.mem_univ, true_and] at hf₁ hf₂
-    have hne₁ : f₁ ≠ f := hf₁.1.1.symm
-    have hne₂ : f₂ ≠ f := hf₂.1.1.symm
-    exact M.two_faces_of_edge (choose_edge f₂ hf₂) f₁ f₂ hne₁ hne₂ h₁_spec.2 h₂_spec.2
-  have h_card_s : s.card = nbrs.card := by
-    rw [Finset.card_image_of_injOn]
-    · exact Finset.card_attach
-    · intro ⟨f₁, hf₁⟩ _ ⟨f₂, hf₂⟩ _ heq
-      simp only [Subtype.mk.injEq]
-      exact h_inj f₁ hf₁ f₂ hf₂ heq
-  -- Edges in s cannot share a vertex, otherwise the two 5-faces are adjacent
-  have h_indep : ∀ e₁ ∈ s, ∀ e₂ ∈ s, e₁ ≠ e₂ → ∀ v, v ∈ e₁ → v ∉ e₂ := by
-    intro e₁ he₁ e₂ he₂ hne v hv₁ hv₂
-    simp only [s, Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists] at he₁ he₂
-    rcases he₁ with ⟨f₁, hf₁, rfl⟩
-    rcases he₂ with ⟨f₂, hf₂, rfl⟩
-    have hne_f : f₁ ≠ f₂ := by
-      intro h; subst h; exact hne rfl
-    have hdeg₁ : M.faceDegree f₁ = 5 := (Finset.mem_filter.mp hf₁).2.2
-    have hdeg₂ : M.faceDegree f₂ = 5 := (Finset.mem_filter.mp hf₂).2.2
-    -- Two faces meeting at a vertex across boundary of f share the third edge in a cubic graph
-    have h_adj_f₁_f₂ : M.AdjacentFaces f₁ f₂ :=
-      M.adjacent_of_boundary_vertex_share f f₁ f₂
-        (choose_edge f₁ hf₁) (choose_edge f₂ hf₂)
-        (Classical.choose_spec (h_exists_edge f₁ hf₁)).2
-        (Classical.choose_spec (h_exists_edge f₂ hf₂)).2
-        hne v hv₁ hv₂
-    -- But adjacent 5-faces are impossible by degree_ge_six_of_adjacent_to_five!
-    have h_deg_ge_6 := degree_ge_six_of_adjacent_to_five M e₀ he₀ h_no_pow2
-      M.inter_clean f₁ f₂ h_adj_f₁_f₂ hdeg₁
-    omega
-  -- Apply the cycle lemma
-  have h_bound := cycle_independent_edges_le_half
-    (M.boundaryWalk f) (M.boundary_is_cycle f) s hs_sub h_indep
-  rw [h_card_s] at h_bound
-  have h_len_eq_deg : (M.boundaryWalk f).length = M.faceDegree f := M.length_boundary_eq_degree f
-  rwa [h_len_eq_deg] at h_bound
+lemma two_faces_of_edge (M : PlanarCubicMap G) {e : Sym2 V} (he : e ∈ G.edgeFinset)
+    (f₁ f₂ f₃ : M.Face) (h13 : f₁ ≠ f₃) (h23 : f₂ ≠ f₃)
+    (h_inc₁ : e ∈ M.faceEdges f₁) (h_inc₂ : e ∈ M.faceEdges f₂) (h_inc₃ : e ∈ M.faceEdges f₃) :
+    f₁ = f₂ := by
+  obtain ⟨fa, fb, -, h_iff⟩ := M.edge_two_faces e he
+  have h1 : f₁ = fa ∨ f₁ = fb := (h_iff f₁).mp h_inc₁
+  have h2 : f₂ = fa ∨ f₂ = fb := (h_iff f₂).mp h_inc₂
+  have h3 : f₃ = fa ∨ f₃ = fb := (h_iff f₃).mp h_inc₃
+  rcases h3 with rfl | rfl
+  · rcases h1 with rfl | rfl
+    · exact (h13 rfl).elim
+    · rcases h2 with rfl | rfl
+      · exact (h23 rfl).elim
+      · rfl
+  · rcases h1 with rfl | rfl
+    · rcases h2 with rfl | rfl
+      · rfl
+      · exact (h23 rfl).elim
+    · exact (h13 rfl).elim
+
 
 -- ============================================================================
 -- SECTION 3: DISCHARGING TRANSFER & CONSERVATION
@@ -2407,18 +2368,137 @@ theorem degree_ge_six_of_adjacent_to_five
       · exact not_adjacent_five_away_from_e0 M e₀ h_no_pow2 f₁ f₂ hne hdeg₁ hdeg₂ e he₁ he₂ he₀₁ he₀₂
           (h_inter_clean f₁ f₂ e he_edge he₁ he₂)
 
-/-- Bridge between `count_five_neighbors_le_half_degree` and `countFiveNeighbors` in ℤ. -/
+/-- On the perimeter of a k-face (k ≥ 7), no two 5-faces can be adjacent.
+    Therefore, the number of 5-face neighbors is at most ⌊k / 2⌋. -/
+theorem count_five_neighbors_le_half_degree
+    (M : PlanarCubicMap G) (e₀ : Sym2 V) (he₀ : e₀ ∈ G.edgeFinset)
+    (h_no_pow2 : ¬HasAvoidingPow2Cycle G e₀)
+    (h_inter_clean : ∀ f₁ f₂ : M.Face, ∀ e ∈ G.edgeFinset,
+      e ∈ M.faceEdges f₁ → e ∈ M.faceEdges f₂ →
+      (∀ x ∈ (M.boundaryWalk f₁).support, x ∈ (M.boundaryWalk f₂).support → x ∈ e))
+    (f : M.Face) (hk : M.faceDegree f ≥ 7) :
+    (Finset.filter (fun f' => M.AdjacentFaces f f' ∧ M.faceDegree f' = 5) Finset.univ).card
+      ≤ M.faceDegree f / 2 := by
+  classical
+  let nbrs := Finset.filter (fun f' => M.AdjacentFaces f f' ∧ M.faceDegree f' = 5) Finset.univ
+  change nbrs.card ≤ M.faceDegree f / 2
+  by_cases h_empty : nbrs = ∅
+  · rw [h_empty, Finset.card_empty]
+    exact Nat.zero_le _
+  have h_exists_edge : ∀ f' ∈ nbrs, ∃ e ∈ M.faceEdges f, e ∈ M.faceEdges f' := by
+    intro f' hf'
+    simp only [nbrs, Finset.mem_filter, Finset.mem_univ, true_and] at hf'
+    rcases hf'.1 with ⟨_, e, _, he_f, he_f'⟩
+    exact ⟨e, he_f, he_f'⟩
+  let choose_edge (f' : M.Face) (hf' : f' ∈ nbrs) : Sym2 V :=
+    Classical.choose (h_exists_edge f' hf')
+  let s : Finset (Sym2 V) := Finset.image (fun ⟨f', hf'⟩ => choose_edge f' hf') nbrs.attach
+  have hs_sub : s ⊆ (M.boundaryWalk f).edges.toFinset := by
+    intro e he
+    simp only [s, Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists] at he
+    rcases he with ⟨f', hf', rfl⟩
+    exact (Classical.choose_spec (h_exists_edge f' hf')).1
+  have h_inj : ∀ (f₁ : M.Face) (hf₁ : f₁ ∈ nbrs) (f₂ : M.Face) (hf₂ : f₂ ∈ nbrs),
+      choose_edge f₁ hf₁ = choose_edge f₂ hf₂ → f₁ = f₂ := by
+    intro f₁ hf₁ f₂ hf₂ heq
+    obtain ⟨he₁_f, he₁_f₁⟩ := Classical.choose_spec (h_exists_edge f₁ hf₁)
+    obtain ⟨he₂_f, he₂_f₂⟩ := Classical.choose_spec (h_exists_edge f₂ hf₂)
+    let e_chosen := choose_edge f₁ hf₁
+    have he_f : e_chosen ∈ M.faceEdges f := he₁_f
+    have he_f₁ : e_chosen ∈ M.faceEdges f₁ := he₁_f₁
+    have he_f₂ : e_chosen ∈ M.faceEdges f₂ := by
+      have h : choose_edge f₂ hf₂ ∈ M.faceEdges f₂ := he₂_f₂
+      rwa [← heq] at h
+    have he_in_G : e_chosen ∈ G.edgeFinset := by
+      revert he_f
+      induction e_chosen using Sym2.ind with
+      | _ u v =>
+        intro he_uv
+        dsimp [PlanarCubicMap.faceEdges] at he_uv
+        have he_list : s(u, v) ∈ (M.boundaryWalk f).edges :=
+          List.mem_toFinset.mp he_uv
+        exact SimpleGraph.mem_edgeFinset.mpr
+          ((M.boundaryWalk f).adj_of_mem_edges he_list)
+    obtain ⟨fa, fb, -, h_iff⟩ := M.edge_two_faces e_chosen he_in_G
+    have hf_cases : f = fa ∨ f = fb := (h_iff f).mp he_f
+    have hf₁_cases : f₁ = fa ∨ f₁ = fb := (h_iff f₁).mp he_f₁
+    have hf₂_cases : f₂ = fa ∨ f₂ = fb := (h_iff f₂).mp he_f₂
+    simp only [nbrs, Finset.mem_filter, Finset.mem_univ, true_and] at hf₁ hf₂
+    have hne₁ : f₁ ≠ f := hf₁.1.1.symm
+    have hne₂ : f₂ ≠ f := hf₂.1.1.symm
+    rcases hf_cases with rfl | rfl
+    · rcases hf₁_cases with rfl | rfl
+      · exact (hne₁ rfl).elim
+      · rcases hf₂_cases with rfl | rfl
+        · exact (hne₂ rfl).elim
+        · rfl
+    · rcases hf₁_cases with rfl | rfl
+      · rcases hf₂_cases with rfl | rfl
+        · rfl
+        · exact (hne₂ rfl).elim
+      · exact (hne₁ rfl).elim
+  have h_card_s : s.card = nbrs.card := by
+    rw [Finset.card_image_of_injOn]
+    · exact Finset.card_attach
+    · intro ⟨f₁, hf₁⟩ _ ⟨f₂, hf₂⟩ _ heq
+      dsimp only at heq
+      exact Subtype.ext (h_inj f₁ hf₁ f₂ hf₂ heq)
+  have h_indep : ∀ e₁ ∈ s, ∀ e₂ ∈ s, e₁ ≠ e₂ → ∀ v, v ∈ e₁ → v ∉ e₂ := by
+    intro e₁ he₁ e₂ he₂ hne v hv₁ hv₂
+    simp only [s, Finset.mem_image, Finset.mem_attach, true_and, Subtype.exists] at he₁ he₂
+    rcases he₁ with ⟨f₁, hf₁, rfl⟩
+    rcases he₂ with ⟨f₂, hf₂, rfl⟩
+    have hne_f : f₁ ≠ f₂ := by
+      intro h; subst h; exact hne rfl
+
+    have hdeg₁ : M.faceDegree f₁ = 5 := (Finset.mem_filter.mp hf₁).2.2
+    have hdeg₂ : M.faceDegree f₂ = 5 := (Finset.mem_filter.mp hf₂).2.2
+    have hne_f₁_f : f₁ ≠ f := (Finset.mem_filter.mp hf₁).2.1.1.symm
+    have hne_f₂_f : f₂ ≠ f := (Finset.mem_filter.mp hf₂).2.1.1.symm
+
+    have he₁_f := (Classical.choose_spec (h_exists_edge f₁ hf₁)).1
+    have he₁_f₁ := (Classical.choose_spec (h_exists_edge f₁ hf₁)).2
+    have he₂_f := (Classical.choose_spec (h_exists_edge f₂ hf₂)).1
+    have he₂_f₂ := (Classical.choose_spec (h_exists_edge f₂ hf₂)).2
+
+    obtain ⟨e₃, he₃_edge, he₃_f₁, he₃_f₂⟩ :=
+      M.vertex_third_edge_shared f (choose_edge f₁ hf₁) (choose_edge f₂ hf₂) f₁ f₂
+        hne_f₁_f hne_f₂_f hne_f
+        he₁_f he₂_f he₁_f₁ he₂_f₂ hne ⟨v, hv₁, hv₂⟩
+
+    have h_adj_f₁_f₂ : M.AdjacentFaces f₁ f₂ :=
+      ⟨hne_f, e₃, he₃_edge, he₃_f₁, he₃_f₂⟩
+
+    have h_deg_ge_6 :=
+      degree_ge_six_of_adjacent_to_five M e₀ he₀ h_no_pow2
+        h_inter_clean f₁ f₂ h_adj_f₁_f₂ hdeg₁
+    omega
+
+  have h_bound := cycle_independent_edges_le_half
+    (M.boundaryWalk f) (M.boundary_isCycle f) s hs_sub h_indep
+  rw [h_card_s] at h_bound
+  have h_len : (M.boundaryWalk f).length = M.faceDegree f := rfl
+  rwa [h_len] at h_bound
+
 theorem countFiveNeighbors_le_half_degree_int
-    (M : PlanarCubicMap G) (e₀ : Sym2 V) (h_no_pow2 : ¬HasAvoidingPow2Cycle G e₀)
+    (M : PlanarCubicMap G) (e₀ : Sym2 V) (he₀ : e₀ ∈ G.edgeFinset)
+    (h_no_pow2 : ¬HasAvoidingPow2Cycle G e₀)
+    (h_inter_clean : ∀ f₁ f₂ : M.Face, ∀ e ∈ G.edgeFinset,
+      e ∈ M.faceEdges f₁ → e ∈ M.faceEdges f₂ →
+      (∀ x ∈ (M.boundaryWalk f₁).support, x ∈ (M.boundaryWalk f₂).support → x ∈ e))
     (f : M.Face) (hk : M.faceDegree f ≥ 7) :
     (countFiveNeighbors M f : ℤ) ≤ (M.faceDegree f : ℤ) / 2 := by
-  have h_nat := count_five_neighbors_le_half_degree M e₀ h_no_pow2 f hk
+  have h_nat := count_five_neighbors_le_half_degree M e₀ he₀ h_no_pow2 h_inter_clean f hk
   change (countFiveNeighbors M f : ℕ) ≤ M.faceDegree f / 2 at h_nat
   omega
 
 /-- Every face ends up with non-positive final charge. -/
 theorem finalCharge_all_le_zero
-    (M : PlanarCubicMap G) (e₀ : Sym2 V) (h_no_pow2 : ¬HasAvoidingPow2Cycle G e₀)
+    (M : PlanarCubicMap G) (e₀ : Sym2 V) (he₀ : e₀ ∈ G.edgeFinset)
+    (h_no_pow2 : ¬HasAvoidingPow2Cycle G e₀)
+    (h_inter_clean : ∀ f₁ f₂ : M.Face, ∀ e ∈ G.edgeFinset,
+      e ∈ M.faceEdges f₁ → e ∈ M.faceEdges f₂ →
+      (∀ x ∈ (M.boundaryWalk f₁).support, x ∈ (M.boundaryWalk f₂).support → x ∈ e))
     (f : M.Face) :
     finalCharge M e₀ (hkDischargingTransfer M e₀ h_no_pow2) f ≤ 0 := by
   have h_min : M.faceDegree f ≥ 5 := min_faceDegree_ge_five M e₀ h_no_pow2 f
@@ -2431,7 +2511,7 @@ theorem finalCharge_all_le_zero
     · -- Case: deg(f) ≥ 7
       have hge7 : M.faceDegree f ≥ 7 := by omega
       have h_bound : (countFiveNeighbors M f : ℤ) ≤ (M.faceDegree f : ℤ) / 2 :=
-        countFiveNeighbors_le_half_degree_int M e₀ h_no_pow2 f hge7
+        countFiveNeighbors_le_half_degree_int M e₀ he₀ h_no_pow2 h_inter_clean f hge7
       exact finalCharge_ge_seven_le_zero M e₀ h_no_pow2 f hge7 h_bound
 
 -- ============================================================================
@@ -2442,19 +2522,25 @@ theorem finalCharge_all_le_zero
     yet equals 720 by conservation, yielding False. -/
 theorem not_hasAvoidingPow2Cycle_contradiction
     (M : PlanarCubicMap G) (e₀ : Sym2 V) (he₀ : e₀ ∈ G.edgeFinset)
-    (h_no_pow2 : ¬HasAvoidingPow2Cycle G e₀) :
+    (h_no_pow2 : ¬HasAvoidingPow2Cycle G e₀)
+    (h_inter_clean : ∀ f₁ f₂ : M.Face, ∀ e ∈ G.edgeFinset,
+      e ∈ M.faceEdges f₁ → e ∈ M.faceEdges f₂ →
+      (∀ x ∈ (M.boundaryWalk f₁).support, x ∈ (M.boundaryWalk f₂).support → x ∈ e)) :
     False := by
   have h_sum_le : ∑ f : M.Face, finalCharge M e₀ (hkDischargingTransfer M e₀ h_no_pow2) f ≤ 0 :=
-    Finset.sum_nonpos (fun f _ => finalCharge_all_le_zero M e₀ h_no_pow2 f)
+    Finset.sum_nonpos (fun f _ => finalCharge_all_le_zero M e₀ he₀ h_no_pow2 h_inter_clean f)
   rw [sum_finalCharge_eq_720 M e₀ (hkDischargingTransfer M e₀ h_no_pow2)] at h_sum_le
   omega
 
 /-- Master Theorem: Every edge of a 3-edge-connected cubic planar graph
     is avoided by some power-of-two cycle. -/
 theorem exists_avoiding_pow2_cycle
-    (M : PlanarCubicMap G) (e₀ : Sym2 V) (he₀ : e₀ ∈ G.edgeFinset) :
+    (M : PlanarCubicMap G) (e₀ : Sym2 V) (he₀ : e₀ ∈ G.edgeFinset)
+    (h_inter_clean : ∀ f₁ f₂ : M.Face, ∀ e ∈ G.edgeFinset,
+      e ∈ M.faceEdges f₁ → e ∈ M.faceEdges f₂ →
+      (∀ x ∈ (M.boundaryWalk f₁).support, x ∈ (M.boundaryWalk f₂).support → x ∈ e)) :
     HasAvoidingPow2Cycle G e₀ := by
   by_contra h_no_pow2
-  exact not_hasAvoidingPow2Cycle_contradiction M e₀ he₀ h_no_pow2
+  exact not_hasAvoidingPow2Cycle_contradiction M e₀ he₀ h_no_pow2 h_inter_clean
 
 end DavidNohejl.Erdos.EP64

@@ -18,3 +18,68 @@ TwoCutReductionHypotheses consist of three sub-hypothesis:
     its two external plugs cannot be adjacent—doing so leads to an immediate contradiction. Both remaining hypothesis need this ($¬ G.Adj up uq$).
  
 \end{itemize}
+
+Only way how I know how to possibly attack this, is to restrict ourselves even more, to planar graphs. 
+That has two implications:
+\begin{itemize}
+    \item lean is harder
+    \item math is easier
+\end{itemize}
+
+One obvious direction for future work is to improve Lean's Mathlib support of planarity.
+
+Attacking TSide run via planarity involves proof of Hackman-Krakovski: long, computer-assisted proof, which regrettably isnt formalized in Lean.
+That would be another obvious future work.
+
+Actually we don't attack it directly, we sidedtep it. We introduce
+\begin{lemma}[Edge avoiding Lemma (E)]
+In a 3-connected cubic plane graph $G$, for every edge $e₀$ there is a cycle of length $2^m (2 ≤ m ≤ 7)$ that avoids $e₀$.
+\lean{DavidNohejl.Erdos.EP64.exists_avoiding_pow2_cycle}
+\end{lemma}
+
+If we manage to prove E, we can:
+
+Replace the entire gadget $E.s$ with a single virtual edge $e^* = (u_p, u_q)$ (or contract $E.s$ down to a small configuration).
+Use the HK edge-avoidance theorem to guarantee the existence of an alternative cycle or path in the reduced graph that avoids 
+the specific edge $e^*$.By avoiding $e^*$ and the gadget attachments entirely, the resulting path is guaranteed to live strictly
+ inside $E.s^\complement$, matching the condition $PathLenIn G (E.sᶜ) u_p u_q μ$
+
+We can invoke this lemma, but not for orginal G. Recall that G is minimal counterexample for EG. And we are constrained to planer cubic graphs.
+So if there is a cut in G, it cuts G in two sides. By planarity, they are both planar. And by minimality, they contain dyadic cycle.
+
+The plan is
+
+
+\begin{itemize}
+    \item Closure Stability \& Edge Criticality: If $G$ has a 2-edge cut, take the minimal side $S$ and add a synthetic edge $pq$ between its ports (the sideClosure).
+ By minimality, this closure graph is cubic and 3-edge-connected. 
+ Any dyadic (power-of-two) cycle in the closure must use $pq$ (the "e-criticality" lemma),
+  because otherwise it would be an original cycle in $G$.
+  
+  \item Hypothesis E (Edge Avoidance): If we can prove that in every 3-connected cubic graph in our class, 
+  every edge can be avoided by some power-of-two cycle, we get an immediate contradiction on the synthetic edge $pq$!   
+  \item The Discharging Engine: The second half of the file formalizes and proves Hypothesis E for planar cubic graphs 
+  using a Heckman–Krakovski-style discharging argument adapted for an exempt edge $e_0$.   
+
+\end{itemize}
+So far, managed this in \texttt{edgeAvoidance.lean}:
+
+\begin{definition}[EdgeAvoidance]
+For a class `P` of graphs (e.g. planar ones):
+every 3-edge-connected cubic graph of the class has, for every edge `xy`, a power-of-two
+cycle avoiding `xy`
+\leanok    
+\end{definition}
+
+\begin{definition}[ClosureStable]
+\leanok
+The class `P` is stable under taking side closures (true for planarity: `G[S] + pq`
+is a minor of `G`, since the rest of `G` is connected and attached at `p` and `q`).
+\end{definition}
+
+\begin{theorem}[minimal counterexample is three connected of E]
+\lean{DavidNohejl.Erdos.EP64.minimal_counterexample_is_three_connected_of_E}
+\leanok
+Any cubic minimal counterexample in a class P that is closed under side closures is 3-connected,
+ given E for that class and the existing hBal.
+\end{theorem}

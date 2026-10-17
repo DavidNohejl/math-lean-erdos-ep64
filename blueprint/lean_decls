@@ -16,3 +16,5 @@ DavidNohejl.Erdos.EP64.no_shared_exit
 DavidNohejl.Erdos.EP64.no_adjacent_ports
 DavidNohejl.Erdos.EP64.TwoAttachmentGadget.no_chord
 DavidNohejl.Erdos.EP64.two_attachment_gadget_impossible
+DavidNohejl.Erdos.EP64.exists_avoiding_pow2_cycle
+DavidNohejl.Erdos.EP64.minimal_counterexample_is_three_connected_of_E

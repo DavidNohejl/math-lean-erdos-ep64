@@ -86,6 +86,25 @@ Proving 3-connectivity of a minimal cubic counterexample plugs directly into Hec
 
 The top-level target of this formalization is the elimination of 1-separators and 2-separators in any minimal counterexample.
 
+We show this conditional on two hypothesis, $NoBalancedBridge$ and $TwoCutReductionHypotheses$
+
+NoBalancedBridge hypothesis is solved by Ducoffe and Dumitru Lemma 2.1: Minimal counterexample to EG is 2-connected, therefore it can't contain a bridge.
+
+TwoCutReductionHypotheses consist of three sub-hypothesis:
+\begin{itemize}
+ \item  $TSideRun$  is the "kill shot" conjecture/lemma on the exterior side ($T = E.s^\complement$).
+    It formalizes the claim that once the complement $E.s^\complement$ grows large enough,
+    it can no longer avoid closing a power-of-2 cycle with the gadget.
+ \item $small\_seed$ says "If the gadget and its complement satisfy the binary path conditions up to scale $j$,
+     then the exterior must contain at least $2^{j+1}$ vertices."
+\item $balanced\_chord$ rules out the "short-circuit" boundary case where the external attachment vertices are directly connected by an edge ($u_p \sim u_q$).
+    It states that if the gadget is strictly smaller than the rest of the graph ("unbalanced"), 
+    its two external plugs cannot be adjacent—doing so leads to an immediate contradiction. Both remaining hypothesis need this ($¬ G.Adj up uq$).
+ 
+\end{itemize}
+
+These hypothesis are not proved, and they may turn out false. Proving them is work in progress (see chapter \autoref{chap:wip}). So far, the proof is conditional on these.
+
 \begin{theorem}[3-Connectivity of Minimal Counterexample]
 \label{thm:minimal_counterexample_is_three_connected}
 \lean{DavidNohejl.Erdos.EP64.minimal_counterexample_is_three_connected}
@@ -97,7 +116,6 @@ Let $G$ be a minimal cubic counterexample to the Erdős–Gyárfás conjecture o
 \]
 \end{theorem}
 \begin{proof}
-\proves{thm:minimal_counterexample_is_three_connected}
 By definition of \ref{def:is_three_connected}, we show that $G$ is connected and that for any subset $S \subseteq V$ with $|S| \le 2$, the induced subgraph $G[S^c]$ is connected.
 
 First, connectivity of $G$ is given by \ref{lem:minimal_counterexample_connected}.
@@ -109,6 +127,9 @@ Now let $S \subseteq V$ satisfy $|S| \le 2$. We branch on whether the induced su
 \end{itemize}
 Hence $G[S^c]$ is connected for all $|S| \le 2$, completing the proof.
 \end{proof}
+
+
+
 
 \section{Blueprint Dependency Layout}
 
@@ -155,6 +176,7 @@ Let $G$ be a minimal cubic counterexample on a nonempty vertex type $V$. Then $G
 
 \include{gadget_impossibility}
 
+\include{wip}
 
 \bibliographystyle{plain}
 \bibliography{references.bib}

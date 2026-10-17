@@ -1,0 +1,20 @@
+\chapter{Work In Progress} 
+\label{chap:wip}
+This chapter is still being written.
+
+How to attack the remaining hypothesis on which the whole proof is conditional? 
+
+NoBalancedBridge hypothesis is solved by Ducoffe and Dumitru Lemma 2.1: Minimal counterexample to EG is 2-connected, therefore it can't contain a bridge.
+
+TwoCutReductionHypotheses consist of three sub-hypothesis:
+\begin{itemize}
+ \item  $TSideRun$  is the "kill shot" conjecture/lemma on the exterior side ($T = E.s^\complement$).
+    It formalizes the claim that once the complement $E.s^\complement$ grows large enough,
+    it can no longer avoid closing a power-of-2 cycle with the gadget.
+ \item $small\_seed$ says "If the gadget and its complement satisfy the binary path conditions up to scale $j$,
+     then the exterior must contain at least $2^{j+1}$ vertices."
+\item $balanced\_chord$ rules out the "short-circuit" boundary case where the external attachment vertices are directly connected by an edge ($u_p \sim u_q$).
+    It states that if the gadget is strictly smaller than the rest of the graph ("unbalanced"), 
+    its two external plugs cannot be adjacent—doing so leads to an immediate contradiction. Both remaining hypothesis need this ($¬ G.Adj up uq$).
+ 
+\end{itemize}

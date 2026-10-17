@@ -8,10 +8,11 @@ DavidNohejl.Erdos.EP64.minimal_ce_no_cut_vertex
 DavidNohejl.Erdos.EP64.exists_cut_vertex_attachment
 DavidNohejl.Erdos.EP64.minimal_ce_proper_induced_low_degree
 DavidNohejl.Erdos.EP64.cycle_lengths_induce_subset
+DavidNohejl.Erdos.EP64.TSideRun
+DavidNohejl.Erdos.EP64.ChordUnbalancedFor
+DavidNohejl.Erdos.EP64.NoBalancedBridge
+DavidNohejl.Erdos.EP64.SmallSeedHypothesis
+DavidNohejl.Erdos.EP64.no_shared_exit
+DavidNohejl.Erdos.EP64.no_adjacent_ports
+DavidNohejl.Erdos.EP64.TwoAttachmentGadget.no_chord
 DavidNohejl.Erdos.EP64.two_attachment_gadget_impossible
-DavidNohejl.Erdos.EP64.exists_external_path_of_forced_cycle_ext1_ext1
-DavidNohejl.Erdos.EP64.exists_external_path_of_forced_cycle_ext1_ext1
-DavidNohejl.Erdos.EP64.exists_internal_path_of_forced_cycle_ext1_ext1
-DavidNohejl.Erdos.EP64.pendant_component_impossible
-DavidNohejl.Erdos.EP64.TwoAttachmentGadget.exists_internal_path
-DavidNohejl.Erdos.EP64.branch2_interior_chord_impossible

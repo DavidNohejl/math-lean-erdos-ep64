@@ -1,3 +1,12 @@
+// ============================================================================
+// File: grow4_optimized5.cpp
+// Pipeline: Erdős–Gyárfás via exempt-edge Hypothesis E (Audit Zone Z)
+// Config: root=(4,3) [fa=4, fb=3], depth-0 fix ENABLED (dep(fa)=0, dep(fb)=0)
+// Mode: Exhaustive enumeration (continues on witness, counts all completions)
+// Pruning: 3-connectivity (cut3.h) + dyadic cycle avoidance (4,8,16,32,64 avoiding e0)
+// State file header format: # R=<R> size=<max_s> mode=audit_z
+// ============================================================================
+
 #include <iostream>
 #include <vector>
 #include <algorithm>
@@ -233,7 +242,10 @@ bool place(Patch& p, int i, int j, int l, int s, int d, UndoInfo& info) {
     for (int t = 0; t <= span; ++t) seq.push_back(p.B[(j + t) % m]);
     for (int t = 0; t < span; ++t) ed.push_back(p.dep[(j + t) % m]);
     for (int v : newv) seq.push_back(v);
-    for (size_t t = 0; t <= newv.size(); ++t) ed.push_back(d);
+
+    // At root / first face placement across e0 (fb), assign depth 0
+    int assigned_d = (p.n == 4) ? 0 : d;
+    for (size_t t = 0; t <= newv.size(); ++t) ed.push_back(assigned_d);
 
     if (seq.size() < 3) return false;
 
@@ -273,9 +285,10 @@ void undo(Patch& p, const UndoInfo& info) {
     p.n = info.old_n;
 }
 
-std::atomic<bool> global_found(false);
+static std::atomic<long> witnesses_found(0);
 
 void print_witness(const Patch& p, const std::vector<std::pair<int,int>>& sizes_list, int thread_id) {
+    witness_found_count: witnesses_found++;
     #pragma omp critical
     {
         std::cout << "\n================= WITNESS REPORT (Worker " << thread_id << ") ================\n";
@@ -306,8 +319,6 @@ void print_witness(const Patch& p, const std::vector<std::pair<int,int>>& sizes_
 
 int dfs_search(Patch& p, int R, const std::vector<int>& allowed_sizes, uint64_t limit,
                uint64_t& thread_nodes, std::vector<std::pair<int,int>>& sizes_list, int thread_id) {
-    if (global_found.load(std::memory_order_relaxed)) return 1;
-
     thread_nodes++;
     if (thread_nodes % 500000 == 0) {
         #pragma omp critical
@@ -324,9 +335,8 @@ int dfs_search(Patch& p, int R, const std::vector<int>& allowed_sizes, uint64_t 
     }
 
     if (open_count == 0) {
-        global_found.store(true);
         print_witness(p, sizes_list, thread_id);
-        return 1;
+        return 0;
     }
     if (open_count == 1) return 0;
 
@@ -337,9 +347,8 @@ int dfs_search(Patch& p, int R, const std::vector<int>& allowed_sizes, uint64_t 
     Run r = rs[0];
 
     if (r.d > R) {
-        global_found.store(true);
         print_witness(p, sizes_list, thread_id);
-        return 1;
+        return 0;
     }
 
     std::vector<int> face_choices = allowed_sizes;
@@ -361,7 +370,6 @@ int dfs_search(Patch& p, int R, const std::vector<int>& allowed_sizes, uint64_t 
         if (cyc_free(p, info.added[0].u, info.added[0].v)) {
             sizes_list.push_back({r.d, s});
             int res = dfs_search(p, R, allowed_sizes, limit, thread_nodes, sizes_list, thread_id);
-            if (res == 1) return 1;
             sizes_list.pop_back();
             if (res == -1) {
                 undo(p, info);
@@ -468,7 +476,7 @@ int main(int argc, char* argv[]) {
               << "========================================================\n";
 
     std::unordered_set<std::string> done;
-    std::string header = "# R=" + std::to_string(R) + " size=" + std::to_string(max_s);
+    std::string header = "# R=" + std::to_string(R) + " size=" + std::to_string(max_s) + " mode=audit_z";
     if (!statefile.empty()) {
         std::ifstream in(statefile);
         std::string line;
@@ -506,7 +514,6 @@ int main(int argc, char* argv[]) {
 
     #pragma omp parallel for schedule(dynamic, 1)
     for (int ji = 0; ji < (int)jobs.size(); ++ji) {
-        if (global_found.load(std::memory_order_relaxed)) continue;
         int tid = omp_get_thread_num();
         cur_job = ji;
         running++;
@@ -563,8 +570,8 @@ int main(int argc, char* argv[]) {
     std::cout << "(3-connectivity prune ON, MAXV=" << MAXV << ", R=" << R << ", max_size=" << max_s << ", split depth " << depth << ")\n";
     if (cap_hits > 0)
         std::cout << "WARNING: " << cap_hits.load() << " branches dropped at MAXV. UNSAT claims are INCOMPLETE; raise MAXV.\n";
-    if (global_found.load()) {
-        std::cout << "STATUS: FOUND VALID PATCH (witness exported above)\n";
+    if (witnesses_found.load() > 0) {
+        std::cout << "STATUS: ENUMERATION COMPLETE (" << witnesses_found.load() << " witness patches found)\n";
     } else if (jobs_open == 0 && jobs_failed == 0) {
         std::cout << "STATUS: PROVEN UNSAT / IMPOSSIBLE (all " << jobs.size() << " jobs in this pass, plus " << skipped
                   << " subtrees finished earlier)\n";

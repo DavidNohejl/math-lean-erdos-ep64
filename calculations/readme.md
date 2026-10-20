@@ -1,0 +1,1 @@
+This folder contains script to calculate graph configuration and discharging scoring

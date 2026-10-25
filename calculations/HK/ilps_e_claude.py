@@ -12,7 +12,7 @@ Usage: python ilps_e.py [paper|sole3] [slack=1]
 Exit status 0 iff every k in [14, 71] (excluding 16, 32, 64) has ch*(f) <= 0 with the relaxed budget.
 """
 import sys
-from calculations.HK.ilps_claude import solve_for_k, POWERS_OF_2, TOL
+from calculations.HK.ilps import solve_for_k, POWERS_OF_2, TOL
 
 
 def run(mode="paper", slack=1):

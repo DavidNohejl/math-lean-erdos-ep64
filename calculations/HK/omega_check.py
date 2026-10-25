@@ -9,7 +9,7 @@ purely from the face sizes (cubicity forces the gluing), then
 i.e. the set of extensions of f by detours through the cluster.  Lengths do not depend on |f|.
 """
 import re, sys, itertools
-from ilps import CLUSTER_DATA, NAMES
+from calculations.HK.ilps import CLUSTER_DATA, NAMES
 
 def build(sizes):
     m = len(sizes)

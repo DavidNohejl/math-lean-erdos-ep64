@@ -14,7 +14,7 @@ Run `python lit.py [paper|sole3]` for a per-sub-case table with witnesses for k 
 """
 
 import sys
-from calculations.HK.ilps_claude import solve_ip, SF_NAMES, TOL
+from calculations.HK.ilps import solve_ip, SF_NAMES, TOL
 
 S3 = ["(3)^3/2", "(3)^7/5", "(3)^4/3"]          # all of S_(3)
 S35 = ["(3,5)^8/3", "(3,5)^7/3"]                 # all of S_(3,5)

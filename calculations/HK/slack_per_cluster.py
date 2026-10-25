@@ -8,7 +8,7 @@ Printed: Omega, the worst case over e (smallest Omega'), the lost values, and th
 """
 import sys
 from omega_check import build, parse
-from ilps import CLUSTER_DATA
+from calculations.HK.ilps_gemini import CLUSTER_DATA
 
 def ext(adj, s, t, m, banned=None):
     out=set(); path=[s]; seen={s}

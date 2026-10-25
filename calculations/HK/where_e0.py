@@ -35,7 +35,7 @@ def face_map(sizes):
 def where(name_star):
     base, j = name_star.split("*"); j = int(j)
     cd = ex.CLUSTER_DATA[ex.IDX[base]] if hasattr(ex, "IDX") else None
-    from ilps import IDX, CLUSTER_DATA
+    from calculations.HK.ilps_gemini import IDX, CLUSTER_DATA
     cd = [c for c in ex.base if c[0] == base][0]
     sz = ex.PSEUDO.get(base) or ex.parse(base)
     om_target = frozenset(ex.variants[base][j])

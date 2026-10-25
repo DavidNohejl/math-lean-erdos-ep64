@@ -1,6 +1,6 @@
 import copy, sys
-import ilps
-from ilps import CLUSTER_DATA, IDX, solve_for_k, POWERS_OF_2, TOL
+import calculations.HK.ilps_gemini as ilps_gemini
+from calculations.HK.ilps_gemini import CLUSTER_DATA, IDX, solve_for_k, POWERS_OF_2, TOL
 PSEUDO={"(3)^3/2":7,"(3)^7/5":8,"(3,5)^8/3":7,"(3)^4/3":11,"(3,5)^7/3":8}
 def setM(n,v):
     i=IDX[n]; t=list(CLUSTER_DATA[i]); t[4]=v; CLUSTER_DATA[i]=tuple(t)

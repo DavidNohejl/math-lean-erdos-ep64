@@ -15,8 +15,8 @@ Usage: python exempt_cluster.py [paper] [kmin kmax]
 import sys, copy
 from fractions import Fraction
 import numpy as np
-import ilps, lit
-from ilps import CLUSTER_DATA, IDX, POWERS_OF_2, TOL
+import calculations.HK.ilps as ilps_gemini, lit
+from calculations.HK.ilps import CLUSTER_DATA, IDX, POWERS_OF_2, TOL
 from omega_check import parse
 from slack_per_cluster import analyse
 
@@ -51,10 +51,10 @@ for n, vs in variants.items():
         name = f"{n}*{j}"
         CLUSTER_DATA.append((name, cd[1], cd[2], cd[3], max(om), frozenset(om), cd[6]))
         STAR.setdefault(n, []).append(name)
-ilps.NUM = len(CLUSTER_DATA)
-ilps.NAMES[:] = [c[0] for c in CLUSTER_DATA]
-ilps.IDX.clear(); ilps.IDX.update({n: i for i, n in enumerate(ilps.NAMES)})
-ilps.SF_NAMES.extend([s for l in STAR.values() for s in l])
+ilps_gemini.NUM = len(CLUSTER_DATA)
+ilps_gemini.NAMES[:] = [c[0] for c in CLUSTER_DATA]
+ilps_gemini.IDX.clear(); ilps_gemini.IDX.update({n: i for i, n in enumerate(ilps_gemini.NAMES)})
+ilps_gemini.SF_NAMES.extend([s for l in STAR.values() for s in l])
 STAR_ALL = [s for l in STAR.values() for s in l]
 
 def augment(extra):
@@ -71,10 +71,10 @@ def solve_for_k(k):
     if k in (17, 18):
         worst = (-np.inf, None, None)
         for name, ex in lit.subcases("paper").items():
-            v, w = ilps.solve_ip(k, augment(ex), use_F=True)
+            v, w = ilps_gemini.solve_ip(k, augment(ex), use_F=True)
             if v > worst[0] + 1e-12: worst = (v, w, name)
         return worst
-    v, w = ilps.solve_ip(k, augment([]))
+    v, w = ilps_gemini.solve_ip(k, augment([]))
     return v, w, None
 
 if __name__ == "__main__":

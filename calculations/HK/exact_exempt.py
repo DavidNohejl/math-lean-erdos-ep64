@@ -12,8 +12,8 @@ Extension sets: 3-face clusters -> pseudocluster Omega (assumed pairing), other 
 """
 import sys, time
 import exempt_cluster as ex
-import ilps, lit
-from ilps import CLUSTER_DATA, TOL, POWERS_OF_2
+import calculations.HK.ilps as ilps, lit
+from calculations.HK.ilps import CLUSTER_DATA, TOL, POWERS_OF_2
 from omega_check import omega
 
 BETA = {"(6^_3_6)", "(6^_3_6,5)", "(6^_9_6)"}

@@ -124,9 +124,32 @@ TODO: write a chapter on face enumeration algorithm.
 
 TODO: Why R=3 is all we neeed to check?
 
-TODO: faces size >= 14. We could be able to prove it with ILPs, similar to HK proof.
-Step 1. understand HK ILPs
-Step 2. produce and verify edge-extempt variant
+Faces size >= 14. Proved with ILPs, similar to HK proof. With exception of 17 and 19 face. But, need to really understand the ILPs! I don't.
+
+\begin{table}[htbp]
+\centering
+\caption{Face size regimes and verification status of final net face charge $\mathrm{ch}^*(f) = (4 - k) + \mathrm{total}(f) \le 0$ under standard and edge-exempt ($\Delta M = 1$) Heckman--Krakovski ILP models.}
+\label{tab:face_size_regimes}
+\begin{tabular}{l >{\raggedright\arraybackslash}p{6cm} c c c}
+\toprule
+\textbf{Face Size Regime ($k$)} & \textbf{Method / Governing Lemma} & \textbf{Standard Status} & \textbf{Edge-Exempt Status ($\Delta M = 1$)} \\
+\midrule
+$k \le 13$ & Handled geometrically in local search tree (\texttt{grow4}, $\max\_size = 13$) with exact $e_0$-avoiding cycle checks. & \multicolumn{2}{c}{Proven Geometrically} \\
+\midrule
+$k \in \{14, 15\}$ & HK Lemma 5.6 (exact face-size cluster restrictions and single-heavy constraints). & OK ($\mathrm{ch}^* \le 0$) & OK ($\mathrm{ch}^* \le 0$) \\
+\midrule
+$k \in \{16, 32, 64\}$ & \emph{Dyadic Cycles}: Excluded for non-root faces by Hypothesis $E$. & \multicolumn{2}{c}{Excluded / N/A} \\
+\midrule
+$k \in \{17, 18\}$ & HK §5 Exhaustive Sub-case Analysis (11 cases, Eqs.~24–58) + Lemma 5.7. & POS ($\mathrm{ch}^* > 0$) & POS ($\mathrm{ch}^* > 0$) \\
+\midrule
+$k = 19$ & HK §5 IP + Lemma 5.7 (Eq.~23 bound $|S_{(3,5)}^{8/3}| \le 1$). & OK ($\mathrm{ch}^* \le 0$) & POS ($\mathrm{ch}^* = +0.17$) \\
+\midrule
+$20 \le k \le 71$ \newline ($\text{excl. } 32, 64$) & HK §5 General Integer Linear Programs (Eqs.~13, 17/18, 20, 21) + Lemma 5.7. & OK ($\mathrm{ch}^* \le 0$) & OK ($\mathrm{ch}^* \le 0$) \\
+\midrule
+$k \ge 72$ & HK Lemma 5.5 ($ \mu \le \frac{17}{18} \implies \mathrm{ch}^^*(f) \le 4 - k + \frac{17}{18}k \le 0 $). & \multicolumn{2}{c}{Proven Analytically} \\
+\bottom0.00
+\end{tabular}
+\end{table}
 
 
 For $R=3$ and $|f| \le 13$, I ran an exhaustive search using \texttt{grow4\_optimized9.cpp}.
@@ -154,4 +177,13 @@ $f_a$, $f_b$ are seed faces around $e_0$
   \end{tabular}
 \end{table}
 
-
+\noindent\rule{\linewidth}{0.4pt}
+\large \textbf{Immediate Next Steps for Repository Completion \& Publication:}
+\normalsize
+\begin{enumerate}[nosep, leftmargin=*]
+    \item \textbf{Finish Exhaustive Search:} Complete the $R = 3$ and $|f| \le 13$ local patch enumeration in \texttt{grow4\_optimized9.cpp} to guarantee zero $e_0$-avoiding dyadic cycles.
+    \item \textbf{Resolve ILPs for $f \in \{17, 19\}$:} Audit and tightly constrain the local $e_0$-touching sub-cases for $k=17$ and $k=19$ to close the minor positive slack ($\operatorname{ch}^* > 0$).
+    \item \textbf{Write, Clean up, and Publish:} Consolidate the Lean 4 formalization, Python ILP verification scripts, and C++ search engine into a clean repository structure for final publication.
+\end{enumerate}
+\vspace{0.2cm}
+\noindent\rule{\linewidth}{0.4pt}

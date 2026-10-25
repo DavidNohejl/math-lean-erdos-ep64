@@ -107,3 +107,51 @@ Concrete steps:
     \item recheck if R really is 3
     \item re-run the search for the proper R for remaining starting faces
 \end{itemize}
+
+If all this succeeds, next steps are 
+\begin{itemize}
+    \item celebrate a little
+    \item write a paper
+    \item add SAT certificate generation to searches, rerun
+    \item use the certificates with Lean to finish formalization of proof
+    \item re-run the search for the proper R for remaining starting faces
+\end{itemize}
+
+TODO: write a chapter on face enumeration algorithm. 
+ - describe what it does
+ - describe and defent heuristics used
+ - implement more heuristics! Root symmetry => 50% speedup. Symmetry canonization => unknown speedup
+
+TODO: Why R=3 is all we neeed to check?
+
+TODO: faces size >= 14. We could be able to prove it with ILPs, similar to HK proof.
+Step 1. understand HK ILPs
+Step 2. produce and verify edge-extempt variant
+
+
+For $R=3$ and $|f| \le 13$, I ran an exhaustive search using \texttt{grow4\_optimized9.cpp}.
+
+$f_a$, $f_b$ are seed faces around $e_0$
+
+\begin{table}[htbp]
+  \centering
+  \caption{Summary of $R=3$ Search Passes, Root Exclusions, and Large-Face Analytical Handling ($\text{max\_size} = 13$)}
+  \label{tab:search_summary_complete}
+  \begin{tabular}{cccccc}
+    \toprule
+    \textbf{Root ($f_a$)} & \textbf{Excluded / Handled Root Pairs \& Reason} & \textbf{State Certificate File} & \textbf{Verified \texttt{UNSAT}} & \textbf{Witnesses} & \textbf{Cap-Hit Prefixes} \\
+    \midrule
+    $f_a = 4$ & None excluded by dyadic filter & \texttt{state\_R3\_s13\_only.txt} & 6,089 & 0 & 9 ($\{11, 13\}$ sinks) \\
+    \addlinespace
+    $f_a = 3$ & $(3,3)$ ($3+3-2 = 4 \in \text{DY}$; 4-cycle) & \texttt{state\_R3\_root3.txt} & 3,340 & 0 & 15 ($12, \{11,13\}$ and $16$ sinks) \\
+    \addlinespace
+    $f_a = 5$ & $(5,3), (5,4)$ (redundant with root=3,4); & \texttt{state\_R3\_root5.txt} & 22,348 & 0 & 15 ($12, \{11,13\}$ and $16$ sinks) \\
+               & $(5,5)$ ($5+5-2 = 8 \in \text{DY}$; 8-cycle) & & & & \\
+    \addlinespace
+    $f_a \ge 6$ & Both large ($|f_a|, |f_b| \ge 6$): handled & \textit{Analytical} & N/A & 0 & None \\
+    ($f_b \ge 6$) & analytically via initial charge ($\le -2$) & (No search needed) & & & \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+

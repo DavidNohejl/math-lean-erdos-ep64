@@ -45,3 +45,12 @@ blueprint/src/web.bbl
 *.blg
 
 *.pdf
+
+# python
+__pycache__/
+.venv/
+
+# old search runs
+calculations/old_runs/
+
+*.exe

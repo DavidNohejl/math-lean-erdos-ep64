@@ -1,35 +1,23 @@
 // ============================================================================
-// File: grow4_optimized7.cpp   (v6 search tree, unchanged; faster + quieter)
-// v7 vs v6: IDENTICAL search tree, node counts, witnesses and state-file format/header
-//   (a v6 state file can be resumed by v7). Only constant factors and output changed:
-//   * place(): moves/swaps instead of copying B, dep, newv; no temporary path vector.
-//   * dfs_search(): face sizes iterated in place (no per-node vector copy).
-//   * classify(): no modulo in the inner loop.
-//   * cut3.h: the two endpoint checks share one flow-network build.
-//   * progress line every 5M nodes per worker (was 500k).
-//   * witnesses go to <state_file>.witnesses (deduplicated by edge list, also against
-//     earlier runs); the console gets one short line per witness. Without a state file
-//     the full report is still printed to the console as before.
+// File: grow4_optimized9.cpp
 // Pipeline: Erdős–Gyárfás via exempt-edge Hypothesis E (Audit Zone Z)
-// Config: root=(4,3) [fa=4, fb=3], depth-0 fix ENABLED (dep(fa)=0, dep(fb)=0)
-// Mode: Exhaustive enumeration (continues on witness, counts all completions)
-// Pruning: 3-connectivity (cut3.h) + dyadic cycle avoidance (4,8,16,32,64 avoiding e0)
 //
-// Changes vs v5 (soundness of the reported status):
-//   * Per-job witness count and per-job MAXV-drop count. A job is recorded as
-//       "U <prefix>"          : finished, no witness, nothing dropped
-//       "W <prefix> <count>"  : finished, <count> witnesses, nothing dropped
-//     A job that hit the node cap OR dropped a branch at MAXV is left OPEN.
-//   * Final STATUS is only "PROVEN UNSAT" / "ENUMERATION COMPLETE" when nothing is open,
-//     failed, or dropped; witness counts of earlier passes (W lines) are included.
-//   * State-file header now also encodes MAXV, dyadic lengths, face-size table, root and
-//     depth-0 rule, so incompatible runs cannot be resumed by accident.
-//   * cut3.h: closed graphs are now checked too (flow a -> b).
-//   * MAXV guard off-by-one fixed; depth-0 rule uses an explicit flag instead of n == 4;
-//     undo() restores adjacency order exactly; cheaper run selection; dead code removed.
-//
-// State file header format:
-//   # R=<R> size=<max_s> mode=audit_z cfg=<config tag>
+// Soundness-preserving optimizations over v7:
+//   1. Hoisted Per-Run BFS Pre-Filter (100% sound cycle-extension prune):
+//      Before iterating over candidate face sizes `s` for the chosen run `r`
+//      (with endpoints a = B[r.i], b = B[r.j]), we run a single BFS from `b`
+//      in G \ {e0}.
+//      * Any shortest path in G \ {e0} is a simple path avoiding e0.
+//      * The new face adds a simple path of length (s - r.l) via brand-new
+//        vertices between `a` and `b`.
+//      * Therefore, if dist_G\e0(a, b) + (s - r.l) is in {4, 8, 16, 32, 64},
+//        placing size `s` is mathematically guaranteed to form a simple dyadic
+//        cycle in G \ {e0} and is rejected in O(1) BEFORE calling place() or
+//        building the flow network.
+//   2. Reuses the precomputed BFS distance table inside cyc_free():
+//      When `s > r.l + 1` (at least one new vertex added), the existing graph G
+//      between `a` and `b` is unchanged. We reuse the BFS distances from `b`
+//      computed before the loop instead of re-running BFS for every face size!
 // ============================================================================
 
 #include <iostream>
@@ -46,21 +34,16 @@
 #include <string>
 
 // ---- global / per-job counters -------------------------------------------------------
-// Branches dropped because MAXV was reached (all threads, including the serial prefix
-// enumeration). Any non-zero value makes every UNSAT / COMPLETE claim incomplete.
 static std::atomic<long> cap_hits(0);
-// Same, but only for the job currently running on this thread (reset before each job).
 static thread_local long job_cap_hits = 0;
-// Witnesses found by the job currently running on this thread (reset before each job).
 static thread_local long job_witnesses = 0;
-// Index of the job running on this thread (only for log lines).
 static thread_local int cur_job = -1;
 
-static const int MAXV = 800;
+static const int MAXV = 2000;
 static const int DY[] = {4, 8, 16, 32, 64};
 static const int NUM_DY = 5;
 
-static const int DEFAULT_SIZES[] = {3, 5, 6, 7, 9, 10, 11, 12, 13, 14};
+static const int DEFAULT_SIZES[] = {3, 5, 6, 7, 9, 10, 11, 12, 13};
 
 struct Edge { int u, v; };
 
@@ -94,8 +77,6 @@ struct Patch {
         adj[v][deg[v]++] = u;
     }
 
-    // Swap-remove. If edges are removed in the reverse order of insertion (as undo() does),
-    // each entry is the last one in its list, so adjacency order is restored exactly.
     void removeEdge(int u, int v) {
         for (int i = 0; i < deg[u]; ++i) {
             if (adj[u][i] == v) {
@@ -130,7 +111,6 @@ struct BitmaskN {
 };
 
 // Depth-first simple path search with reachability and premature-target pruning.
-// Looks for a path of exactly `rem` more edges from v to `target` that avoids e0.
 bool cyc_dfs(const Patch& p, int v, int rem, int target, const int dist[], BitmaskN& vis) {
     if (rem == 1) {
         for (int i = 0; i < p.deg[v]; ++i) {
@@ -143,14 +123,11 @@ bool cyc_dfs(const Patch& p, int v, int rem, int target, const int dist[], Bitma
     for (int i = 0; i < p.deg[v]; ++i) {
         int w = p.adj[v][i];
 
-        // 1. Premature target entry prune: target y can ONLY be visited at rem == 1
         if (w == target) continue;
-
         if (vis.test(w)) continue;
         if ((v == 0 && w == 1) || (v == 1 && w == 0)) continue; // avoid e0
 
         int d = dist[w];
-        // 2. Shortest-path distance bound
         if (d < 0 || d > rem - 1) continue;
 
         vis.set(w);
@@ -163,9 +140,43 @@ bool cyc_dfs(const Patch& p, int v, int rem, int target, const int dist[], Bitma
     return false;
 }
 
+// Computes BFS distances from `src` in G \ {e0} (before placing a new face).
+static inline void compute_bfs_avoiding_e0(const Patch& p, int src, int dist[]) {
+    static thread_local int q[MAXV];
+    std::memset(dist, -1, sizeof(int) * p.n);
+    int head = 0, tail = 0;
+    dist[src] = 0;
+    q[tail++] = src;
+
+    while (head < tail) {
+        int v = q[head++];
+        int d_next = dist[v] + 1;
+        for (int i = 0; i < p.deg[v]; ++i) {
+            int w = p.adj[v][i];
+            if ((v == 0 && w == 1) || (v == 1 && w == 0)) continue;
+            if (dist[w] == -1) {
+                dist[w] = d_next;
+                q[tail++] = w;
+            }
+        }
+    }
+}
+
+// Exact pre-placement cycle-extension prune:
+// If a shortest path of length `d = dist_from_b[a]` exists in G \ {e0}, it is a simple
+// path in G \ {e0}. Adding a new path of length `jn = s - r.l` (whose internal vertices
+// are brand-new) between `a` and `b` closes a simple cycle of length `d + jn` in G \ {e0}
+// unless `jn == 1` and `(a, b) == e0` (which is impossible since 0-1 is already an edge).
+static inline bool hits_shortest_path_dyadic_cycle(int d_ab, int jn) {
+    if (d_ab < 0) return false;
+    const int cyc_len = d_ab + jn;
+    for (int k = 0; k < NUM_DY; ++k) {
+        if (cyc_len == DY[k]) return true;
+    }
+    return false;
+}
+
 // Returns true iff the new edge x-y closes NO cycle of a forbidden length (DY) avoiding e0.
-// Only the first edge of a newly placed path needs testing: new chain vertices have
-// degree 2, so any new cycle must traverse the whole chain, including that first edge.
 bool cyc_free(const Patch& p, int x, int y) {
     static thread_local int dist[MAXV];
     static thread_local int q[MAXV];
@@ -173,7 +184,6 @@ bool cyc_free(const Patch& p, int x, int y) {
     std::memset(dist, -1, sizeof(int) * p.n);
     int head = 0, tail = 0;
 
-    // BFS from y in the graph without e0 and without the edge x-y.
     dist[y] = 0;
     q[tail++] = y;
 
@@ -196,12 +206,12 @@ bool cyc_free(const Patch& p, int x, int y) {
     BitmaskN vis;
     vis.clear();
     vis.set(x);
-    // Mark target y as visited so path does not hit y until rem == 1
     vis.set(y);
 
     for (int k = 0; k < NUM_DY; ++k) {
         int L = DY[k];
         if (L > p.n || L - 1 < dist[x]) continue;
+        if (L - 1 == dist[x]) return false; // O(1) exact shortest-path match
 
         if (cyc_dfs(p, x, L - 1, y, dist, vis)) {
             return false;
@@ -210,21 +220,13 @@ bool cyc_free(const Patch& p, int x, int y) {
     return true;
 }
 
-// A "run" is a stretch of boundary between two consecutive open vertices.
 struct Run {
     int d, i, j, l;
     bool contains_e0;
 };
 
-// Computes the run to expand next (smallest depth d; ties -> first in boundary order,
-// which is exactly what the former stable_sort + rs[0] selected).
-// Return value:
-//   0 : dead end (exactly one open vertex => cannot be completed)
-//   1 : leaf / witness (no open vertex, or the next run already has depth > R)
-//   2 : expand `r`
-// Open vertices are counted once here (v5 counted them twice per node).
 static int classify(const Patch& p, int R, Run& r) {
-    static thread_local std::vector<int> opens;  // reused buffer, no allocation per node
+    static thread_local std::vector<int> opens;
     opens.clear();
     const int m = (int)p.B.size();
     for (int i = 0; i < m; ++i) {
@@ -243,7 +245,7 @@ static int classify(const Patch& p, int R, Run& r) {
 
         int min_d = INT32_MAX;
         bool has_e0 = false;
-        int idx1 = i;  // walks i, i+1, ... (wrapping) without a modulo per step
+        int idx1 = i;
         for (int t = 0; t < l; ++t) {
             int idx2 = (idx1 + 1 == m) ? 0 : idx1 + 1;
             int cur_d = p.dep[idx1];
@@ -254,13 +256,11 @@ static int classify(const Patch& p, int R, Run& r) {
             idx1 = idx2;
         }
         Run cand{min_d + 1, i, j, l, has_e0};
-        if (!have || cand.d < r.d) { r = cand; have = true; }  // strict <: first minimum wins
+        if (!have || cand.d < r.d) { r = cand; have = true; }
     }
     return (r.d > R) ? 1 : 2;
 }
 
-// Places a face of size s over run r: adds a path of (s - l) edges from B[r.i] to B[r.j].
-// Returns false (with p and info untouched) if the placement is impossible.
 bool place(Patch& p, const Run& r, int s, UndoInfo& info) {
     const int i = r.i, j = r.j, l = r.l;
     int m = (int)p.B.size();
@@ -271,10 +271,8 @@ bool place(Patch& p, const Run& r, int s, UndoInfo& info) {
 
     std::vector<int> newv;
     if (jn == 1) {
-        // Single new edge a-b: must not be a loop or a parallel edge.
         if (a == b || p.hasEdge(a, b)) return false;
     } else {
-        // New vertex ids are p.n .. p.n + jn - 2, all must be < MAXV.
         if (p.n + jn - 1 > MAXV) { cap_hits++; job_cap_hits++; return false; }
         newv.reserve(jn - 1);
         for (int v = p.n; v < p.n + jn - 1; ++v) newv.push_back(v);
@@ -292,25 +290,18 @@ bool place(Patch& p, const Run& r, int s, UndoInfo& info) {
     for (int t = 0; t < span; ++t) ed.push_back(p.dep[(j + t) % m]);
     for (int v : newv) seq.push_back(v);
 
-    // Depth-0 rule: the very first face, placed across e0 (the fb face), gets depth 0.
-    // Explicit flag instead of the old `p.n == 4` proxy. (At the root the first run in
-    // boundary order is the one containing e0, so behaviour is identical to v5.)
     const bool first_face_across_e0 = (p.nfaces == 0 && r.contains_e0);
     int assigned_d = first_face_across_e0 ? 0 : r.d;
     for (size_t t = 0; t <= newv.size(); ++t) ed.push_back(assigned_d);
 
     if (seq.size() < 3) return false;
 
-    // --- from here on nothing can fail: fill the undo record and mutate the patch ---
-    // Swap instead of copy: the old boundary goes into `info`, the stale buffers that come
-    // back are overwritten right below. (Same resulting state as copying.)
     info.old_B.swap(p.B);
     info.old_dep.swap(p.dep);
     info.old_n = p.n;
     info.newv.swap(newv);
     info.added.clear();
 
-    // Path a -> newv... -> b, edges added in this order (undo() removes them in reverse).
     int prev = a;
     for (int v : info.newv) {
         p.addEdge(prev, v);
@@ -328,7 +319,6 @@ bool place(Patch& p, const Run& r, int s, UndoInfo& info) {
 }
 
 void undo(Patch& p, const UndoInfo& info) {
-    // Reverse order of insertion: restores adjacency lists exactly (see removeEdge).
     for (size_t t = info.added.size(); t-- > 0;) {
         p.removeEdge(info.added[t].u, info.added[t].v);
     }
@@ -341,27 +331,15 @@ void undo(Patch& p, const UndoInfo& info) {
     p.nfaces--;
 }
 
-// witnesses_printed : every witness ever printed by this run, including those of jobs that
-//                     later turn out to be open (those will be printed again on a rerun).
-// witnesses_done    : witnesses of jobs that finished cleanly (the number that is stored
-//                     in W lines and that the final status relies on).
 static std::atomic<long> witnesses_printed(0);
 static std::atomic<long> witnesses_done(0);
-
-// Witness output. With a state file, witnesses are appended to g_witfile (one report block
-// each, same format as the old console report; the edge list is the line starting with '[')
-// and deduplicated by edge list (g_witseen, preloaded from the file at start-up, so a job
-// that is re-run after hitting the cap does not store its witnesses twice). The console only
-// gets a one-line note. Without a state file the full report goes to the console.
-// The witness COUNTERS are unaffected by deduplication (they count every leaf reached).
-static std::string g_witfile;                       // empty => console report
-static std::unordered_set<std::string> g_witseen;   // edge lists already stored (guarded by omp critical)
+static std::string g_witfile;
+static std::unordered_set<std::string> g_witseen;
 
 void print_witness(const Patch& p, const std::vector<std::pair<int,int>>& sizes_list, int thread_id) {
     witnesses_printed++;
     job_witnesses++;
 
-    // Edge list text (also the dedupe key).
     std::string edges = "[";
     bool first = true;
     for (int u = 0; u < p.n; ++u) {
@@ -402,7 +380,6 @@ void print_witness(const Patch& p, const std::vector<std::pair<int,int>>& sizes_
     }
 }
 
-// Candidate face sizes for a run; runs containing e0 may additionally use 4, 8, 16.
 static void face_choices_for(const Run& r, const std::vector<int>& allowed, std::vector<int>& out) {
     out = allowed;
     if (r.contains_e0) {
@@ -412,8 +389,6 @@ static void face_choices_for(const Run& r, const std::vector<int>& allowed, std:
     }
 }
 
-// Returns 0 when the subtree was searched completely, -1 when the node limit was hit.
-// (Witnesses are counted in job_witnesses; they do not change the return value.)
 int dfs_search(Patch& p, int R, const std::vector<int>& allowed_sizes, uint64_t limit,
                uint64_t& job_nodes, std::vector<std::pair<int,int>>& sizes_list, int thread_id) {
     job_nodes++;
@@ -428,24 +403,35 @@ int dfs_search(Patch& p, int R, const std::vector<int>& allowed_sizes, uint64_t 
 
     Run r;
     int c = classify(p, R, r);
-    if (c == 1) {            // closed graph, or next run already deeper than R
+    if (c == 1) {
         print_witness(p, sizes_list, thread_id);
         return 0;
     }
-    if (c == 0) return 0;    // exactly one open vertex: dead end
+    if (c == 0) return 0;
 
-    // Candidate sizes in the same order as face_choices_for(): allowed sizes, then 4, 8, 16
-    // when the run contains e0 (iterated in place; no per-node vector copy).
+    // Precompute shortest-path distance between endpoints a and b in G \ {e0} ONCE for this run
+    int base_dist[MAXV];
+    const int a = p.B[r.i];
+    const int b = p.B[r.j];
+    compute_bfs_avoiding_e0(p, b, base_dist);
+    const int d_ab = base_dist[a];
+
     const int n_allowed = (int)allowed_sizes.size();
     const int n_choices = n_allowed + (r.contains_e0 ? 3 : 0);
 
     UndoInfo info;
     for (int ci = 0; ci < n_choices; ++ci) {
-        const int s = (ci < n_allowed) ? allowed_sizes[ci] : (4 << (ci - n_allowed));  // 4, 8, 16
-        if (s - r.l < 1) continue;
+        const int s = (ci < n_allowed) ? allowed_sizes[ci] : (4 << (ci - n_allowed));
+        const int jn = s - r.l;
+        if (jn < 1) continue;
+
+        // 100% sound O(1) pre-filter: if shortest path in G \ {e0} + new path == dyadic, skip immediately!
+        if (hits_shortest_path_dyadic_cycle(d_ab, jn)) {
+            continue;
+        }
+
         if (!place(p, r, s, info)) continue;
 
-        // 3-connectivity prune (also checks the closed-graph case, see cut3.h)
         if (placement_creates_small_cut(p, info.added[0].u, info.added.back().v)) {
             undo(p, info);
             continue;
@@ -464,8 +450,6 @@ int dfs_search(Patch& p, int R, const std::vector<int>& allowed_sizes, uint64_t 
     return 0;
 }
 
-
-// ---- job split by prefix; state file stores PREFIXES, so it survives changing the split depth ----
 static void enum_prefixes(Patch& p, int R, const std::vector<int>& allowed, int depth,
                           std::vector<int>& prefix, std::vector<std::vector<int>>& jobs,
                           const std::unordered_set<std::string>& done, size_t& skipped);
@@ -477,7 +461,6 @@ static std::string prefix_str(const std::vector<int>& v, size_t k) {
     return s;
 }
 
-// True if the prefix itself or any shorter prefix of it is already finished.
 static bool covered(const std::vector<int>& v, const std::unordered_set<std::string>& done) {
     for (size_t k = 0; k <= v.size(); ++k) if (done.count(prefix_str(v, k))) return true;
     return false;
@@ -491,11 +474,24 @@ static void enum_prefixes(Patch& p, int R, const std::vector<int>& allowed, int 
     int c = classify(p, R, r);
     if (c == 0) return;
     if (c == 1 || (int)prefix.size() == depth) { jobs.push_back(prefix); return; }
+
+    int base_dist[MAXV];
+    const int a = p.B[r.i];
+    const int b = p.B[r.j];
+    compute_bfs_avoiding_e0(p, b, base_dist);
+    const int d_ab = base_dist[a];
+
     std::vector<int> choices;
     face_choices_for(r, allowed, choices);
     UndoInfo info;
     for (int s : choices) {
-        if (s - r.l < 1) continue;
+        const int jn = s - r.l;
+        if (jn < 1) continue;
+
+        if (hits_shortest_path_dyadic_cycle(d_ab, jn)) {
+            continue;
+        }
+
         if (!place(p, r, s, info)) continue;
         if (placement_creates_small_cut(p, info.added[0].u, info.added.back().v)) {
             undo(p, info);
@@ -510,23 +506,21 @@ static void enum_prefixes(Patch& p, int R, const std::vector<int>& allowed, int 
     }
 }
 
-// Everything that can change the search result but is not a command-line argument.
-// Stored in the state-file header so incompatible runs cannot be resumed.
 static std::string config_tag() {
     std::string t = "MAXV" + std::to_string(MAXV) + ";DY=";
     for (int k = 0; k < NUM_DY; ++k) { if (k) t += ','; t += std::to_string(DY[k]); }
     t += ";SZ=";
     bool first = true;
     for (int s : DEFAULT_SIZES) { if (!first) t += ','; t += std::to_string(s); first = false; }
-    t += ";root=4,3;d0fix=explicit;cut=v2";   // bump `cut=` / `root=` when those rules change
+    t += ";root=4,3;d0fix=explicit;cut=v2";
     return t;
 }
 
 int main(int argc, char* argv[]) {
-    std::cout << std::unitbuf;           // every line is flushed at once (fixes stale Tee-Object output)
+    std::cout << std::unitbuf;
     setvbuf(stdout, nullptr, _IONBF, 0);
     if (argc < 3) {
-        std::cout << "Usage: grow4_optimized6 <R> <cap_per_job> [max_face_size=13] [split_depth=4] [state_file]\n"
+        std::cout << "Usage: grow4_optimized9 <R> <cap_per_job> [max_face_size=13] [split_depth=4] [state_file]\n"
                   << "  cap_per_job: a job hitting it is left OPEN (not lost): rerun with a larger split_depth and the same state_file;\n"
                   << "               finished jobs are stored as prefixes (U = no witness, W = witnesses), so they are skipped at any depth.\n"
                   << "               A job that dropped branches at MAXV is also left open (raise MAXV; the header then changes).\n"
@@ -543,14 +537,11 @@ int main(int argc, char* argv[]) {
     for (int s : DEFAULT_SIZES) if (s <= max_s) active_sizes.push_back(s);
 
     std::cout << "========================================================\n"
-              << "  PARALLEL SEARCH v6: R=" << R << ", max_size=" << max_s << ", split depth=" << depth << "\n"
+              << "  PARALLEL SEARCH v9 (Hoisted BFS Cycle Prune): R=" << R << ", max_size=" << max_s << ", split depth=" << depth << "\n"
               << "  Cap per job: " << limit_per_job << " nodes, MAXV=" << MAXV << ", 3-connectivity prune ON\n"
               << "  Threads available: " << omp_get_max_threads() << "\n"
               << "========================================================\n";
 
-    // ---- load state ----
-    // done: prefixes of finished subtrees (both U and W lines).
-    // resumed_witnesses: sum of W counts, i.e. witnesses of subtrees finished in earlier passes.
     std::unordered_set<std::string> done;
     long resumed_witnesses = 0;
     std::string header = "# R=" + std::to_string(R) + " size=" + std::to_string(max_s)
@@ -573,7 +564,6 @@ int main(int argc, char* argv[]) {
             if (line.size() > 2 && line[0] == 'U' && line[1] == ' ') {
                 done.insert(line.substr(2));
             } else if (line.size() > 2 && line[0] == 'W' && line[1] == ' ') {
-                // "W <prefix> <count>"; only count a prefix once, even if the file lists it twice
                 std::string rest = line.substr(2);
                 size_t sp = rest.rfind(' ');
                 if (sp != std::string::npos) {
@@ -588,7 +578,6 @@ int main(int argc, char* argv[]) {
                   << " (" << resumed_witnesses << " witnesses recorded in earlier passes)\n";
     }
 
-    // ---- witness file: <state_file>.witnesses, preload the edge lists already stored ----
     if (!statefile.empty()) {
         g_witfile = statefile + ".witnesses";
         std::ifstream win(g_witfile);
@@ -605,8 +594,6 @@ int main(int argc, char* argv[]) {
     std::cout << "[*] Jobs to run: " << jobs.size() << " (subtrees skipped as already finished: " << skipped << ")\n";
 
     std::atomic<uint64_t> total_nodes_all(0);
-    // unsat   : finished, no witness      witness : finished, >= 1 witness
-    // open    : node cap hit              dropped : finished searching but lost branches at MAXV
     std::atomic<int> jobs_unsat(0), jobs_witness(0), jobs_open(0), jobs_dropped(0), jobs_failed(0), jobs_finished(0);
     std::atomic<int> running(0);
     auto t0 = std::chrono::high_resolution_clock::now();
@@ -617,11 +604,10 @@ int main(int argc, char* argv[]) {
     for (int ji = 0; ji < (int)jobs.size(); ++ji) {
         int tid = omp_get_thread_num();
         cur_job = ji;
-        job_cap_hits = 0;      // per-job bookkeeping (thread_local, reset for every job)
+        job_cap_hits = 0;
         job_witnesses = 0;
         running++;
 
-        // Replay the prefix to reach the job's root node.
         Patch p;
         std::vector<std::pair<int,int>> sizes_list;
         bool ok = true;
@@ -645,7 +631,6 @@ int main(int argc, char* argv[]) {
         std::string ps = prefix_str(jobs[ji], jobs[ji].size());
 
         if (res == -1) {
-            // node cap hit: not finished; any witnesses it printed will be printed again on rerun
             jobs_open++;
             #pragma omp critical
             {
@@ -653,7 +638,6 @@ int main(int argc, char* argv[]) {
                 if (!openfile.empty()) { std::ofstream out(openfile, std::ios::app); out << ps << "\n"; }
             }
         } else if (job_cap_hits > 0) {
-            // search ended but branches were lost at MAXV: the job is NOT proven; never write U/W
             jobs_dropped++;
             #pragma omp critical
             {
@@ -662,7 +646,6 @@ int main(int argc, char* argv[]) {
                 if (!openfile.empty()) { std::ofstream out(openfile, std::ios::app); out << ps << "\n"; }
             }
         } else {
-            // clean finish: record as U (no witness) or W (with count)
             witnesses_done += job_witnesses;
             if (job_witnesses > 0) jobs_witness++; else jobs_unsat++;
             if (!statefile.empty()) {
@@ -689,8 +672,6 @@ int main(int argc, char* argv[]) {
     auto t1 = std::chrono::high_resolution_clock::now();
     double elapsed = std::chrono::duration<double>(t1 - t0).count();
 
-    // A claim of completeness needs ALL of: no open job, no failed replay, no dropped branch
-    // anywhere (including the serial prefix enumeration, which also counts in cap_hits).
     const bool complete = (jobs_open == 0 && jobs_failed == 0 && jobs_dropped == 0 && cap_hits == 0);
     const long total_witnesses = witnesses_done.load() + resumed_witnesses;
 

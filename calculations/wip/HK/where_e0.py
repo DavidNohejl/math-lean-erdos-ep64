@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """For each survivor of exact_exempt (degraded copy), where can e0 sit?  variant -> edges -> cluster faces (with size, depth)."""
 import collections, sys
-import calculations.wip.HK.exact_exempt as X, calculations.wip.HK.exempt_cluster as ex, calculations.wip.HK.lit as lit
-from calculations.wip.HK.omega_check import build
-from calculations.wip.HK.slack_per_cluster import analyse
+import calculations.wip.HK.exact_exempt as X, calculations.wip.exempt_cluster as ex, calculations.lit as lit
+from calculations.wip.omega_check import build
+from calculations.wip.slack_per_cluster import analyse
 
 def face_map(sizes):
     """edge -> set of face indices (same gluing as omega_check.build)."""
@@ -35,7 +35,7 @@ def face_map(sizes):
 def where(name_star):
     base, j = name_star.split("*"); j = int(j)
     cd = ex.CLUSTER_DATA[ex.IDX[base]] if hasattr(ex, "IDX") else None
-    from calculations.wip.HK.ilps_gemini import IDX, CLUSTER_DATA
+    from calculations.wip.ilps_gemini import IDX, CLUSTER_DATA
     cd = [c for c in ex.base if c[0] == base][0]
     sz = ex.PSEUDO.get(base) or ex.parse(base)
     om_target = frozenset(ex.variants[base][j])

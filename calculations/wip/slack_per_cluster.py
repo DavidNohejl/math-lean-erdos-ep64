@@ -7,8 +7,8 @@ its adjacent 9-/10-face pseudocluster).  For every removable edge e of the clust
 Printed: Omega, the worst case over e (smallest Omega'), the lost values, and the drop of max extension.
 """
 import sys
-from calculations.wip.HK.omega_check import build, parse
-from calculations.wip.HK.ilps_gemini import CLUSTER_DATA
+from calculations.omega_check import build, parse
+from calculations.ilps_gemini import CLUSTER_DATA
 
 def ext(adj, s, t, m, banned=None):
     out=set(); path=[s]; seen={s}

@@ -2,7 +2,7 @@ import io, contextlib, collections, json
 from fractions import Fraction as Fr
 with contextlib.redirect_stdout(io.StringIO()):
     import model_exact2 as M
-    from calculations.wip.HK.omega_check import parse
+    from calculations.wip.omega_check import parse
 X=M.X
 def sizes(n):
     b=n.split("*")[0]; return M.PSEUDO.get(b) or parse(b)

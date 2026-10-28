@@ -1,7 +1,7 @@
 import collections, sys
-import calculations.wip.HK.exact_exempt as X, calculations.wip.HK.exempt_cluster as ex, calculations.wip.HK.lit as lit
-from calculations.wip.HK.omega_check import build
-from calculations.wip.HK.slack_per_cluster import analyse
+import calculations.wip.HK.exact_exempt as X, calculations.wip.exempt_cluster as ex, calculations.lit as lit
+from calculations.wip.omega_check import build
+from calculations.wip.slack_per_cluster import analyse
 # 1. which edges give which Omega' for (5,3,9,3,5)
 sz=(5,3,9,3,5)
 adj,s,t,Xs=build(sz)

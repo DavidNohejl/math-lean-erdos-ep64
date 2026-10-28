@@ -1,6 +1,6 @@
-import calculations.wip.HK.exact17 as exact17, calculations.wip.HK.lit as lit
+import calculations.wip.HK.exact17 as exact17, calculations.lit as lit
 from calculations.wip.HK.exact17 import *
-from calculations.wip.HK.omega_check import omega, parse
+from calculations.wip.omega_check import omega, parse
 import copy
 def make(model_name):
     def ext_sets(_):

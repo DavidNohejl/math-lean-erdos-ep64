@@ -1,8 +1,8 @@
 import io, contextlib, json
 with contextlib.redirect_stdout(io.StringIO()):
     import model_exact2 as M
-    import calculations.wip.HK.ilps as ilps, calculations.wip.HK.exempt_cluster as ex
-    from calculations.wip.HK.omega_check import omega, parse
+    import calculations.ilps as ilps, calculations.wip.exempt_cluster as ex
+    from calculations.wip.omega_check import omega, parse
     from reroute import detours
     from calculations.wip.HK.where_e0 import face_map
 rows=json.load(open("eps_table.json")); cd={c[0]:c for c in ilps.CLUSTER_DATA}

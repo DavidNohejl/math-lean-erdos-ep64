@@ -18,10 +18,10 @@ import sys, copy
 from fractions import Fraction
 import numpy as np
 from scipy.optimize import milp, LinearConstraint, Bounds
-import calculations.wip.HK.ilps as ilps_gemini, calculations.wip.HK.lit as lit
-from calculations.wip.HK.ilps import CLUSTER_DATA, IDX, POWERS_OF_2, TOL
-from calculations.wip.HK.omega_check import parse
-from calculations.wip.HK.slack_per_cluster import analyse
+import calculations.ilps as ilps_gemini, calculations.lit as lit
+from calculations.ilps import CLUSTER_DATA, IDX, POWERS_OF_2, TOL
+from calculations.omega_check import parse
+from calculations.slack_per_cluster import analyse
 
 PSEUDO = {"(3)^3/2": (3, 9), "(3)^7/5": (3, 10), "(3)^4/3": (10, 3, 10),
           "(3,5)^8/3": (9, 3, 5), "(3,5)^7/3": (10, 3, 5)}

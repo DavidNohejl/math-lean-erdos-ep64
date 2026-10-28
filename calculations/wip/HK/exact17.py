@@ -11,9 +11,9 @@ paper's argument does not exclude.
 """
 import sys, itertools
 from fractions import Fraction
-import calculations.wip.HK.ilps_gemini as ilps_gemini, calculations.wip.HK.lit as lit
-from calculations.wip.HK.ilps_gemini import CLUSTER_DATA, NAMES, SF_NAMES, IDX, TOL
-from calculations.wip.HK.omega_check import omega, parse
+import calculations.wip.ilps_gemini as ilps_gemini, calculations.lit as lit
+from calculations.wip.ilps_gemini import CLUSTER_DATA, NAMES, SF_NAMES, IDX, TOL
+from calculations.wip.omega_check import omega, parse
 
 K = 17
 TARGET = 15      # 32 - 17

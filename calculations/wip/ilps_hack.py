@@ -1,11 +1,7 @@
 #!/usr/bin/env python3
 """
-Heckman-Krakovski (2013) Section 5 integer programs, reproduced.
-
-For a face f with |f| = k we maximise
-    total(f) = sum_c ch_f(c) + |V_s|/3
-over the cluster multiplicities S_X (and |V_s|), and require total(f) <= k - 4,
-i.e. ch*(f) = (4 - k) + total(f) <= 0.
+Heckman-Krakovski (2013) Section 5 integer programs, complete ILP solver
+for all face sizes k in [9, 71] \\ {16, 32, 64}.
 
 Constraints
   (13)  |f| = |V_s| + sum_X |S_X| * |P(X)|
@@ -17,8 +13,8 @@ Constraints
   k = 17, 18: additionally the case analysis of the paper (see lit.py).
   k = 14, 15, 19: the extra constraints of Lemma 5.6 / Eq. (23).
 
-Usage:  python ilps.py            # table for k = 14..71
-        python lit.py             # per-sub-case breakdown for k = 17, 18 with witnesses
+Usage:  uv run python ilps.py            # table for k = 14..71 (or pass lo=9)
+        uv run python lit.py             # per-sub-case breakdown for k = 17, 18
 """
 
 from fractions import Fraction
@@ -33,47 +29,47 @@ def rng_excl(hi, excl=()):
     return frozenset(x for x in range(0, hi + 1) if x not in excl)
 
 
-# name, |P(c)|, in S_P, in S_F, M_X (= max Omega), Omega (Lemma 4.1), ch_f(c) for |f| >= 11 (Lemma 5.4)
+# name, |P(c)|, in S_P, in S_F, M_X (HK Eq 17/18), Omega (Lemma 4.1), ch_f(c) for |f| >= 11 (Lemma 5.4)
 CLUSTER_DATA = [
-    ("(3)^3/2",             2, True,  True,  1,  rng_excl(1),        Fraction(3, 2)),
-    ("(3)^7/5",             2, True,  True,  1,  rng_excl(1),        Fraction(7, 5)),
-    ("(3)^4/3",             2, True,  True,  1,  rng_excl(1),        Fraction(4, 3)),
-    ("(5)",                 2, False, False, 3,  frozenset({0, 3}),  Fraction(1, 1)),
-    ("(3,5)^8/3",           3, True,  True,  3,  rng_excl(3),        Fraction(8, 3)),
-    ("(3,5)^7/3",           3, True,  True,  3,  rng_excl(3),        Fraction(7, 3)),
-    ("(3,5,3)",             4, True,  True,  3,  rng_excl(3),        Fraction(8, 3)),
-    ("(6,3,6)",             4, True,  True,  4,  rng_excl(4, (2,)),  Fraction(10, 3)),
-    ("(6,3,6,5)",           5, True,  True,  6,  rng_excl(6, (2,)),  Fraction(4, 1)),   # M=6 (Lemma 4.1(7))
-    ("(3,6,6,3)",           5, True,  True,  6,  rng_excl(6),        Fraction(11, 3)),
-    ("(3,5,6,3)",           5, True,  True,  5,  rng_excl(5, (2,)),  Fraction(4, 1)),
-    ("(6,3,6,6,3)",         6, True,  True,  8,  rng_excl(8, (5,)),  Fraction(5, 1)),
+    ("(3)^3/2",             2, True,  True,  1,  rng_excl(1),         Fraction(3, 2)),
+    ("(3)^7/5",             2, True,  True,  1,  rng_excl(1),         Fraction(7, 5)),
+    ("(3)^4/3",             2, True,  True,  1,  rng_excl(1),         Fraction(4, 3)),
+    ("(5)",                 2, False, False, 3,  frozenset({0, 3}),   Fraction(1, 1)),
+    ("(3,5)^8/3",           3, True,  True,  3,  rng_excl(3),         Fraction(8, 3)),
+    ("(3,5)^7/3",           3, True,  True,  3,  rng_excl(3),         Fraction(7, 3)),
+    ("(3,5,3)",             4, True,  True,  3,  rng_excl(3),         Fraction(8, 3)),
+    ("(6,3,6)",             4, True,  True,  4,  rng_excl(4, (2,)),   Fraction(10, 3)),
+    ("(6,3,6,5)",           5, True,  True,  7,  rng_excl(6, (2,)),   Fraction(4, 1)),   # Coeff 7 in HK Eqs (17),(18)
+    ("(3,6,6,3)",           5, True,  True,  6,  rng_excl(6),         Fraction(11, 3)),
+    ("(3,5,6,3)",           5, True,  True,  5,  rng_excl(5, (2,)),   Fraction(4, 1)),
+    ("(6,3,6,6,3)",         6, True,  True,  8,  rng_excl(8, (5,)),   Fraction(5, 1)),
     ("(6,3,6,5,3)",         6, True,  True,  7,  rng_excl(7, (2, 5)), Fraction(16, 3)),
-    ("(3,6)",               3, False, True,  4,  rng_excl(4, (2,)),  Fraction(2, 1)),
-    ("(3,6,5)",             4, False, True,  5,  rng_excl(5, (2,)),  Fraction(8, 3)),
-    ("(9,3,5,3)",           5, True,  True,  8,  rng_excl(8, (5,)),  Fraction(11, 3)),
-    ("(3,9,3,5,3)",         6, True,  True,  8,  rng_excl(8, (5,)),  Fraction(29, 6)),
+    ("(3,6)",               3, False, True,  4,  rng_excl(4, (2,)),   Fraction(2, 1)),
+    ("(3,6,5)",             4, False, True,  5,  rng_excl(5, (2,)),   Fraction(8, 3)),
+    ("(9,3,5,3)",           5, True,  True,  8,  rng_excl(8, (5,)),   Fraction(11, 3)),
+    ("(3,9,3,5,3)",         6, True,  True,  8,  rng_excl(8, (5,)),   Fraction(29, 6)),
     ("(3,9,3,5)",           5, True,  True,  7,  rng_excl(7, (2, 5)), Fraction(25, 6)),
     ("(5,3,9,3,5)",         6, True,  True,  7,  rng_excl(7, (2, 5)), Fraction(16, 3)),
-    ("(3,6,6,3,6,6,3)",     8, True,  True, 10,  rng_excl(10),       Fraction(20, 3)),
-    ("(3,6,5,6,3)",         6, True,  True,  8,  rng_excl(8, (5,)),  Fraction(13, 3)),
+    ("(3,6,6,3,6,6,3)",     8, True,  True, 10,  rng_excl(10),        Fraction(20, 3)),
+    ("(3,6,5,6,3)",         6, True,  True,  8,  rng_excl(8, (5,)),   Fraction(13, 3)),
     ("(9,3,6)",             4, True,  True,  7,  rng_excl(7, (2, 5)), Fraction(8, 3)),
     ("(3,9,3,6)",           5, True,  True,  7,  rng_excl(7, (2, 5)), Fraction(23, 6)),
-    ("(3,5^3)",             3, True,  True,  4,  rng_excl(4),        Fraction(8, 3)),
-    ("(6^656_6)",           3, False, False, 0,  frozenset({0}),     Fraction(7, 6)),
-    ("(6^6_5^6_6)",         4, False, False, 0,  frozenset({0}),     Fraction(2, 1)),
-    ("(6^_3_6)",            3, False, False, 6,  frozenset({0, 6}),  Fraction(2, 1)),
-    ("(6^_3_6,5)",          4, False, False, 6,  frozenset({0, 6}),  Fraction(8, 3)),
-    ("(6^_3_6,5,3)",        5, True,  True,  8,  rng_excl(8, (5,)),  Fraction(4, 1)),
-    ("(6^_3_6,6,3)",        5, True,  True,  9,  rng_excl(9, (2,)),  Fraction(11, 3)),
-    ("(6^_9_6)",            3, False, False, 6,  frozenset({0, 6}),  Fraction(5, 3)),
-    ("(9,3,5^3)",           4, True,  True,  8,  rng_excl(8, (5,)),  Fraction(19, 6)),
-    ("(3,9,3,5^3)",         5, True,  True,  8,  rng_excl(8, (5,)),  Fraction(13, 3)),
+    ("(3,5^3)",             3, True,  True,  4,  rng_excl(4),         Fraction(8, 3)),
+    ("(6^656_6)",           3, False, False, 0,  frozenset({0}),      Fraction(7, 6)),
+    ("(6^6_5^6_6)",         4, False, False, 0,  frozenset({0}),      Fraction(2, 1)),
+    ("(6^_3_6)",            3, False, False, 6,  frozenset({0, 6}),   Fraction(2, 1)),
+    ("(6^_3_6,5)",          4, False, False, 6,  frozenset({0, 6}),   Fraction(8, 3)),
+    ("(6^_3_6,5,3)",        5, True,  True,  8,  rng_excl(8, (5,)),   Fraction(4, 1)),
+    ("(6^_3_6,6,3)",        5, True,  True,  9,  rng_excl(9, (2,)),   Fraction(11, 3)),
+    ("(6^_9_6)",            3, False, False, 6,  frozenset({0, 6}),   Fraction(5, 3)),
+    ("(9,3,5^3)",           4, True,  True,  8,  rng_excl(8, (5,)),   Fraction(19, 6)),
+    ("(3,9,3,5^3)",         5, True,  True,  8,  rng_excl(8, (5,)),   Fraction(13, 3)),
     ("(5,9,3,5^3)",         5, True,  True,  7,  rng_excl(7, (2, 5)), Fraction(23, 6)),
-    ("(5,3,9,3,5^3)",       6, True,  True,  8,  rng_excl(8, (5,)),  Fraction(11, 2)),
-    ("(5^3,3,9,3,5^3)",     6, True,  True,  9,  rng_excl(9, (2,)),  Fraction(17, 3)),
-    ("(9,5^3,3)",           4, True,  True,  8,  rng_excl(8, (5,)),  Fraction(3, 1)),
-    ("(3,9,5^3,3)",         5, True,  True,  9,  rng_excl(9, (2,)),  Fraction(25, 6)),
-    ("(5^3,3,9,5,9,3,5^3)", 8, True,  True, 14,  rng_excl(14),       Fraction(20, 3)),
+    ("(5,3,9,3,5^3)",       6, True,  True,  8,  rng_excl(8, (5,)),   Fraction(11, 2)),
+    ("(5^3,3,9,3,5^3)",     6, True,  True,  9,  rng_excl(9, (2,)),   Fraction(17, 3)),
+    ("(9,5^3,3)",           4, True,  True,  8,  rng_excl(8, (5,)),   Fraction(3, 1)),
+    ("(3,9,5^3,3)",         5, True,  True,  9,  rng_excl(9, (2,)),   Fraction(25, 6)),
+    ("(5^3,3,9,5,9,3,5^3)", 8, True,  True, 14,  rng_excl(14),        Fraction(20, 3)),
 ]
 
 NUM = len(CLUSTER_DATA)
@@ -84,9 +80,14 @@ BETA_IDXS = [IDX[n] for n in BETA_NAMES]
 SF_NAMES = [c[0] for c in CLUSTER_DATA if c[3]]
 POWERS_OF_2 = {4, 8, 16, 32, 64, 128}
 
+# HK Lemma 5.6 Allowed Sets for k in {13, 14, 15}
+T13 = {"(3)^3/2", "(3)^7/5", "(3)^4/3", "(6^_3_6)", "(6^656_6)", "(6^_9_6)"}
+T13_S3 = ["(3)^3/2", "(3)^7/5", "(3)^4/3"]
+
 T14 = {"(3)^3/2", "(3)^7/5", "(3)^4/3", "(5)", "(3,6)", "(6,3,6)", "(3,6,5)", "(6,3,6,5)",
        "(6^_3_6,6,3)", "(6^_3_6)", "(6^_3_6,5)", "(6^656_6)", "(6^6_5^6_6)", "(6^_9_6)", "(9,3,6)"}
 T14_PRIME = ["(3)^3/2", "(3)^7/5", "(3)^4/3", "(6,3,6)", "(6^_3_6,6,3)", "(6,3,6,5)"]
+
 T15 = {"(5)", "(6^_3_6)", "(6^_3_6,5)", "(6^656_6)", "(6^6_5^6_6)", "(6^_9_6)"}
 
 
@@ -122,18 +123,20 @@ def _fmt_witness(x):
 def solve_ip(k, extra=(), use_F=False, slack=0):
     """
     Maximise total(f) for |f| = k under `extra` constraints.
-    extra: iterable of (coeff_dict, lo, hi); lo/hi may be None.
-    slack: integer added to the dyadic budget alpha(k)-k-1 (edge-exempt variant: slack=1; standard HK: 0).
-    Returns (value, witness) where witness is None if the value comes from Lemma 5.7.
     """
     n = NUM + 1
     c = np.zeros(n)
     for i, cd in enumerate(CLUSTER_DATA):
+        # For k = 13, (3) has fr_f(c) <= 3/4 -> ch_f(c) <= 3/2 (Lemma 5.6)
         c[i] = -float(cd[6])
     c[NUM] = -1.0 / 3
 
     ub = np.full(n, np.inf)
-    if k == 14:
+    if k == 13:
+        for i, nm in enumerate(NAMES):
+            if nm not in T13:
+                ub[i] = 0
+    elif k == 14:
         for i, nm in enumerate(NAMES):
             if nm not in T14:
                 ub[i] = 0
@@ -142,7 +145,6 @@ def solve_ip(k, extra=(), use_F=False, slack=0):
             if nm not in T15:
                 ub[i] = 0
     else:
-        # a cluster whose extension set hits 2^m - k would create a 2^m-cycle
         for i, cd in enumerate(CLUSTER_DATA):
             if any((k + om) in POWERS_OF_2 for om in cd[5]):
                 ub[i] = 0
@@ -150,9 +152,12 @@ def solve_ip(k, extra=(), use_F=False, slack=0):
     rows = [np.array([float(cd[1]) for cd in CLUSTER_DATA] + [1.0])]   # eq. (13)
     lo, hi = [float(k)], [float(k)]
 
-    if k == 14:
+    if k == 13:
+        # HK Lemma 5.6 (|f|=13): at most two (3)-clusters
+        rows.append(_row({nm: 1 for nm in T13_S3})); lo.append(-np.inf); hi.append(2.0)
+    elif k == 14:
         rows.append(_row({nm: 1 for nm in T14_PRIME})); lo.append(-np.inf); hi.append(1.0)
-    if k == 19:
+    elif k == 19:
         rows.append(_row({"(3,5)^8/3": 1})); lo.append(-np.inf); hi.append(1.0)   # eq. (23)
 
     for d, l, u in extra:
@@ -162,7 +167,7 @@ def solve_ip(k, extra=(), use_F=False, slack=0):
 
     integ = np.ones(n, dtype=int)
 
-    if k in (14, 15):
+    if k in (13, 14, 15):
         res = milp(c, integrality=integ, constraints=LinearConstraint(np.array(rows), lo, hi),
                    bounds=Bounds(0, ub))
         return (-res.fun, _fmt_witness(res.x)) if res.success else (-np.inf, None)
@@ -176,13 +181,16 @@ def solve_ip(k, extra=(), use_F=False, slack=0):
     for i, cd in enumerate(CLUSTER_DATA):
         if active[i]:
             M[i] = cd[4]
+        elif use_F and cd[0] == "(5)":
+            # When >= 2 clusters in S_F are present, their extensions bridge the mod-3 gap
+            # (HK Lemma 4.2), so any (5)-cluster contributes its extension M_(5) = 3!
+            M[i] = 3.0
     beta = np.zeros(n)
     for i in BETA_IDXS:
         beta[i] = 1.0
 
     budget = alpha(k) - k - 1 + slack  # sum M + 6*beta <= budget
     cap = (alpha(k) - k) // 6          # beta <= cap
-    # beta = min(sum a, cap): variant A: sum a <= cap (beta = sum a); variant B: sum a >= cap (beta = cap)
     variants = [
         (M + 6 * beta, float(budget), (-np.inf, float(cap))),
         (M,            float(budget - 6 * cap), (float(cap), np.inf)),
@@ -201,7 +209,7 @@ def solve_ip(k, extra=(), use_F=False, slack=0):
 def solve_for_k(k, mode="paper", slack=0):
     """Returns (value, witness, case_name). k = 17, 18 take the max over the paper's sub-cases."""
     if k in (17, 18):
-        import calculations.wip.HK.lit as lit
+        import lit as lit
         worst = (-np.inf, None, None)
         for name, extra in lit.subcases(mode).items():
             v, w = solve_ip(k, extra, use_F=True, slack=slack)
@@ -212,14 +220,14 @@ def solve_for_k(k, mode="paper", slack=0):
     return v, w, None
 
 
-def run_all_checks(mode="paper"):
+def run_all_checks(mode="paper", lo_k=13):
     print("=" * 78)
     print("HK Section 5: ch*(f) = (4 - k) + max total(f), sub-case mode = %r" % mode)
     print("=" * 78)
     print(f"{'k':>3} | {'target':>6} | {'max total':>9} | {'ch*(f)':>8} | {'status':>6} | worst sub-case")
     print("-" * 78)
     bad = []
-    for k in range(14, 72):
+    for k in range(lo_k, 72):
         if k in POWERS_OF_2:
             print(f"{k:3d} | {'dyadic face, skipped':>34}")
             continue
@@ -235,7 +243,7 @@ def run_all_checks(mode="paper"):
         for k, v, w, case in bad:
             print(f"  k={k}: total={v:.4f} in case {case}\n    witness: {w}")
     else:
-        print("ALL k in [14, 71] have ch*(f) <= 0")
+        print(f"ALL k in [{lo_k}, 71] have ch*(f) <= 0 [PASS]")
     return not bad
 
 

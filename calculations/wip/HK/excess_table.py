@@ -1,5 +1,5 @@
 import sys, time
-import calculations.wip.HK.exact_exempt as X, calculations.wip.HK.exempt_cluster as ex, calculations.wip.HK.lit as lit
+import calculations.wip.HK.exact_exempt as X, calculations.wip.exempt_cluster as ex, calculations.lit as lit
 def excess(k, degrade, limit=3*10**6):
     if k in (17, 18):
         cases = {n: (ex.augment(e) if degrade else e) for n, e in lit.subcases("paper").items()}

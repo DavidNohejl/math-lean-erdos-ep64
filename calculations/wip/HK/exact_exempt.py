@@ -11,10 +11,10 @@ degrade=True adds, for every cluster type, the variants Omega(H - e) (see exempt
 Extension sets: 3-face clusters -> pseudocluster Omega (assumed pairing), other clusters -> table Omega (paper), starred -> Omega'.
 """
 import sys, time
-import calculations.wip.HK.exempt_cluster as ex
-import calculations.wip.HK.ilps as ilps, calculations.wip.HK.lit as lit
-from calculations.wip.HK.ilps import CLUSTER_DATA, TOL, POWERS_OF_2
-from calculations.wip.HK.omega_check import omega
+import calculations.wip.exempt_cluster as ex
+import calculations.ilps as ilps, calculations.lit as lit
+from calculations.ilps import CLUSTER_DATA, TOL, POWERS_OF_2
+from calculations.wip.omega_check import omega
 
 BETA = {"(6^_3_6)", "(6^_3_6,5)", "(6^_9_6)"}
 

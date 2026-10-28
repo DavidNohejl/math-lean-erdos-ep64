@@ -62,39 +62,8 @@ The plan is
   using a Heckman–Krakovski-style discharging argument adapted for an exempt edge $e_0$.   
 
 \end{itemize}
-So far, managed this in \texttt{edgeAvoidance.lean}:
 
-\begin{definition}[EdgeAvoidance]
-For a class `P` of graphs (e.g. planar ones):
-every 3-edge-connected cubic graph of the class has, for every edge `xy`, a power-of-two
-cycle avoiding `xy`
-\leanok    
-\end{definition}
 
-\begin{definition}[ClosureStable]
-\leanok
-The class `P` is stable under taking side closures (true for planarity: `G[S] + pq`
-is a minor of `G`, since the rest of `G` is connected and attached at `p` and `q`).
-\end{definition}
-
-\begin{theorem}[minimal counterexample is three connected of E]
-\lean{DavidNohejl.Erdos.EP64.minimal_counterexample_is_three_connected_of_E}
-\leanok
-Any cubic minimal counterexample in a class P that is closed under side closures is 3-connected,
- given E for that class and the existing hBal.
-\end{theorem}
-
-We can prove E with discharging method, by modifying HK proof for minimal failure mode.
-
-Discharging method is well established, used in proof of 4-coloring, HK, and others. 
-It's the missing ingredient tobridge local and global properties of G.
-
-General idea:
-\begin{itemize}
-    \item determine radius $R$ around edge $e_0$, in which the discharging rules could use the forbidden edge.    
-    \item enumerate all possible (planar) graphs in $R$, for each candidate "witness" that could be a counterexample, calculate it's charge
-    \item if all possible counterexamples have charge < 8, no counterexample to E exist, so we prove it
-\end{itemize}
 
 So it's enumerating finite configurations. It must be tested for different faces, which I dont understant yet. 
 Hardest case is apparently 4-face, (4,3). I have a script to enumarete that for given R and max face size.

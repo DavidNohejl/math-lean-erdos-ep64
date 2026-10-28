@@ -1,0 +1,149 @@
+
+\chapter{Edge Avoidance}
+
+\section{Edge Avoiding Lemma E}
+
+\begin{lemma}[Edge avoiding Lemma (E)]
+In a 3-connected cubic plane graph $G$, for every edge $e₀$ there is a cycle of length $2^m (2 ≤ m ≤ 7)$ that avoids $e₀$.
+\lean{DavidNohejl.Erdos.EP64.exists_avoiding_pow2_cycle}
+\end{lemma}
+
+If we manage to prove E, we can:
+
+Replace the entire gadget $E.s$ with a single virtual edge $e^* = (u_p, u_q)$ (or contract $E.s$ down to a small configuration).
+Use the HK edge-avoidance theorem to guarantee the existence of an alternative cycle or path in the reduced graph that avoids 
+the specific edge $e^*$.By avoiding $e^*$ and the gadget attachments entirely, the resulting path is guaranteed to live strictly
+ inside $E.s^\complement$, thus finishing the contradiction.
+
+Formalized this in \texttt{edgeAvoidance.lean}:
+
+\begin{definition}[EdgeAvoidance]
+For a class `P` of graphs (e.g. planar ones):
+every 3-edge-connected cubic graph of the class has, for every edge `xy`, a power-of-two
+cycle avoiding `xy`
+\leanok    
+\end{definition}
+
+\begin{definition}[ClosureStable]
+\leanok
+The class `P` is stable under taking side closures (true for planarity: `G[S] + pq`
+is a minor of `G`, since the rest of `G` is connected and attached at `p` and `q`).
+\end{definition}
+
+\begin{theorem}[minimal counterexample is three connected of E]
+\lean{DavidNohejl.Erdos.EP64.minimal_counterexample_is_three_connected_of_E}
+\leanok
+Any cubic minimal counterexample in a class P that is closed under side closures is 3-connected,
+ given E for that class and the existing hBal.
+\end{theorem}
+
+Proving theorem E is work in progress.
+
+We can prove E with discharging method, by modifying HK proof for minimal failure mode.
+
+Discharging method is well established, used in proof of 4-coloring, HK, and others. 
+It's the missing ingredient tobridge local and global properties of G.
+
+So we prove E by contradiction. We assume that E is not true, e.g that all cycles of dyadic length use the edge $e0$,
+and show that for each graph where E is not true, e.g for each counterexample to E, contradicts the total charge given by Euler formula. 
+
+But is such enumeration feasible? 
+To turn this into finite enumeration, we need to restrict two things. 
+One, restrict maximum size of faces. Two, establish a radius $R$ around $e0$, outside of which the HK discharging rules are unaffected.
+
+General idea:
+\begin{itemize}
+    \item determine radius $R$ around edge $e_0$, in which the discharging rules could use the forbidden edge.
+    \item determine which face sizes we need to consider
+    \item enumerate all possible (planar) graphs in $R$, for each candidate "witness" that could be a counterexample, calculate it's charge.
+    \item if all possible counterexamples have charge < 8, no counterexample to E exist, so we prove it.
+\end{itemize}
+
+In HK proof, bound $|f|$ <= 71 is established directly from Euler formula, independent of edge avoidance. So, that's second point in theory.
+But, even enumeration up to size 71 is not feasible. In fact, exhaustive enumeration is feasible on my HW for sizes <= 13.
+And even that takes tens, maybe hundreds of hours.
+
+Original HK solved this by using hybrid approach. Small faces are solved exhaustively (or in HK, on paper),
+mid sized faces are solved via integer linear programs, and we already established that large faces are impossible.
+
+So to prove E, I need to do the same. Replicate HK proof, adjust it for edge e0, and with that prove E.
+
+\section*{1. Mathematical Formulation in HK Section 5}
+
+In Heckman and Krakovski (HK), the Integer Linear Programs (ILPs) prove that large faces $f$ cannot accumulate positive net curvature in a minimum counterexample to the Erd\H{o}s--Gy\'arf\'as conjecture.
+
+By Euler's formula, the initial combinatorial curvature of a face $f$ is:
+\[
+\operatorname{ch}(f) = 4 - |f|.
+\]
+For large faces, this initial charge is strongly negative (e.g., $\operatorname{ch}(f) \le -10$ for $|f| \ge 14$). The discharging rules transfer charge into $f$ via boundary vertices and attaching clusters. The ILP establishes that the maximum incoming charge $\operatorname{total}(f)$ satisfies:
+\[
+\operatorname{total}(f) \le |f| - 4 \implies \operatorname{ch}^*(f) = (4 - |f|) + \operatorname{total}(f) \le 0.
+\]
+
+\subsection*{Variables and Objective}
+For a target face size $k = |f|$ ($17 \le k \le 71$, and sub-cases for smaller sizes):
+\begin{itemize}
+    \item \textbf{Cluster Counts ($S_X \ge 0$):} Integer variables for cluster types $X \in \mathfrak{S}_{\text{all}}$ attaching along $\partial f$. Variable-charge clusters are split:
+    \[
+    S_{(3)} = S_{(3)}^{3/2} + S_{(3)}^{7/5} + S_{(3)}^{4/3}, \quad |S_{(3,5)}| = S_{(3,5)}^{8/3} + S_{(3,5)}^{7/3}.
+    \]
+    \item \textbf{Boundary Slack ($|V_s| \ge 0$):} Integer variable for vertices of $f$ not covered by any cluster contact path $P(c)$.
+    \item \textbf{Objective Function (HK Eq.~19):} Maximize the total absorbed charge:
+    \[
+    \operatorname{total}(f) = \frac{1}{3}|V_s| + \sum_{X \in \mathfrak{S}_{\text{all}}} \operatorname{ch}_f(X) \cdot S_X.
+    \]
+\end{itemize}
+
+\subsection*{Structural Constraints}
+\begin{enumerate}
+    \item \textbf{Boundary Contact Disjointness (HK Eq.~13):}
+    \[
+    |V_s| + \sum_{X \in \mathfrak{S}_{\text{all}}} |P(X)| \cdot S_X = k.
+    \]
+    \item \textbf{Dyadic Cycle Avoidance (HK Eqs.~17--18):} Cycle extensions $M_X = \max \Omega_X$ cannot bridge the gap to the next power of two, $\alpha(k) = 2^{\lfloor \log_2 k \rfloor + 1}$:
+    \[
+    \sum_{X \in \mathfrak{S}_P} M_X \cdot S_X \le \alpha(k) - k - 1 - 6\beta(k, \dots) \quad (k \ge 19),
+    \]
+    \[
+    \sum_{X \in \mathfrak{S}_F} M_X \cdot S_X \le \alpha(k) - k - 1 \quad (k \in \{17, 18\}).
+    \]
+    \item \textbf{Structural Incompatibilities (HK §5, Eqs.~24--58):} For $k \in \{17, 18\}$, planarity and cycle-closure bounds split the program into 11 sub-cases to rule out mutually exclusive cluster configurations.
+\end{enumerate}
+
+\newpage
+
+\section*{2. Classification of Face-Size Regimes}
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{l >{\raggedright\arraybackslash}p{6.8cm} c c}
+\toprule
+\textbf{Regime ($k = |f|$)} & \textbf{Method / Governing HK Lemma} & \textbf{Standard Status} & \textbf{Edge-Exempt ($\Delta M = 1$)} \\
+\midrule
+$k \le 13$ & Local geometric search tree (\texttt{grow4}, $\max\_size = 13$) with exact $e_0$-avoiding cycle checks. & \multicolumn{2}{c}{\textbf{In Progress:} Search for $R=3$} \\
+\addlinespace[3pt]
+$k \in \{14, 15\}$ & HK Lemma 5.6 (face-size cluster restrictions and single-heavy cluster constraints). & OK ($\operatorname{ch}^* \le 0$) & OK ($\operatorname{ch}^* \le 0$) \\
+\addlinespace[3pt]
+$k \in \{16, 32, 64\}$ & \emph{Dyadic Cycles}: Excluded for non-root faces under counterexample hypothesis. & \multicolumn{2}{c}{Excluded / N/A} \\
+\addlinespace[3pt]
+$k \in \{17, 18\}$ & HK §5 Exhaustive Sub-case Analysis (11 cases, Eqs.~24--58) + Lemma 5.7. & \multicolumn{2}{c}{\textbf{Pending:} Resolve ILPs for $k \in \{17, 18\}$} \\
+\addlinespace[3pt]
+$k = 19$ & HK §5 IP + Lemma 5.7 (with bound $|S_{(3,5)}^{8/3}| \le 1$ via Eq.~23). & \multicolumn{2}{c}{\textbf{Pending:} Resolve ILP for $k = 19$} \\
+\addlinespace[3pt]
+$20 \le k \le 71$ \newline ($\text{excl. } 32, 64$) & HK §5 General Integer Linear Programs (Eqs.~13, 17/18, 20, 21) + Lemma 5.7. & OK ($\operatorname{ch}^* \le 0$) & OK ($\operatorname{ch}^* \le 0$) \\
+\addlinespace[3pt]
+$k \ge 72$ & HK Lemma 5.5 ($\mu \le \frac{17}{18} \implies \operatorname{ch}^*(f) \le 4 - k + \frac{17}{18}k \le 0$). & \multicolumn{2}{c}{Proven Analytically} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section*{3. Adaptation to the Edge-Exempt Setting ($E$-Variant)}
+
+When proving the Edge Avoidance Lemma (Hypothesis $E$), cycles traversing a distinguished exempt edge $e_0$ are ignored:
+\begin{itemize}
+    \item \textbf{Faces Not Incident to $e_0$ ($d(f, e_0) \ge 1$):} The standard HK ILPs apply without modification, guaranteeing $\operatorname{ch}^*(f) \le 0$ for all $k \in [14, 71] \setminus \{16, 32, 64\}$.
+    \item \textbf{Faces Touching $e_0$ via a Cluster ($e_0 \in E(c_0)$):} Because $e_0$ is a single edge, it touches at most \emph{one} boundary cluster ($\sum S_{X^*} \le 1$). Cycle extensions through $c_0$ traversing $e_0$ do not trigger dyadic cycle exclusion.
+    \item \textbf{Validity Bound ($k \ge 14$):} Because large faces have an initial deficit $\operatorname{ch}(f) = 4 - k \le -10$, a single relaxed cluster cannot overcome this negative curvature deficit, justifying capping the exhaustive tree search at $k \le 13$.
+\end{itemize}

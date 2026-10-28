@@ -8,6 +8,8 @@ DavidNohejl.Erdos.EP64.minimal_ce_no_cut_vertex
 DavidNohejl.Erdos.EP64.exists_cut_vertex_attachment
 DavidNohejl.Erdos.EP64.minimal_ce_proper_induced_low_degree
 DavidNohejl.Erdos.EP64.cycle_lengths_induce_subset
+DavidNohejl.Erdos.EP64.exists_avoiding_pow2_cycle
+DavidNohejl.Erdos.EP64.minimal_counterexample_is_three_connected_of_E
 DavidNohejl.Erdos.EP64.TSideRun
 DavidNohejl.Erdos.EP64.ChordUnbalancedFor
 DavidNohejl.Erdos.EP64.NoBalancedBridge
@@ -17,4 +19,3 @@ DavidNohejl.Erdos.EP64.no_adjacent_ports
 DavidNohejl.Erdos.EP64.TwoAttachmentGadget.no_chord
 DavidNohejl.Erdos.EP64.two_attachment_gadget_impossible
 DavidNohejl.Erdos.EP64.exists_avoiding_pow2_cycle
-DavidNohejl.Erdos.EP64.minimal_counterexample_is_three_connected_of_E

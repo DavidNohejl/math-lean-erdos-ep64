@@ -54,3 +54,10 @@ __pycache__/
 calculations/old_runs/
 
 *.exe
+*.txt
+calculations/wip/HK/hk_rooted_v2/cache/
+calculations/wip/HK/claude/leaves*
+calculations/wip/HK/claude/logs/
+calculations/wip/HK/claude/spec*
+calculations/wip/HK/claude/out_*
+calculations/wip/old_runs/

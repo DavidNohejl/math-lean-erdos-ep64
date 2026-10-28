@@ -8,7 +8,7 @@ mode = "paper"  : exactly the equations the paper lists, nothing more.
 mode = "sole3"  : additionally zero every other S_F cluster in cases 2.1.1, 2.2.1, 2.2.2.1,
                   using the paper's remark that every 3-face adjacent to f already lies in
                   F(c_1) u F(c_2) (otherwise a 32-cycle).  This is plausible but not an equation
-                  of the paper; it is what the older ilps.py / ilps_e.py did.
+                  of the paper;
 
 Run `python lit.py [paper|sole3]` for a per-sub-case table with witnesses for k = 17, 18.
 """

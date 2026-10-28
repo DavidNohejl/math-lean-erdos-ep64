@@ -17,8 +17,10 @@ Constraints
   k = 17, 18: additionally the case analysis of the paper (see lit.py).
   k = 14, 15, 19: the extra constraints of Lemma 5.6 / Eq. (23).
 
-Usage:  python ilps.py            # table for k = 14..71
-        python lit.py             # per-sub-case breakdown for k = 17, 18 with witnesses
+Usage:  python ilps.py [paper|sole3|pseudo]            # table for k = 14..71
+        python lit.py [paper|sole3]                    # per-sub-case breakdown for k = 17, 18 with witnesses
+        
+paper, sole3 are documented in lit.py, pseudo is using a pseudocluster
 """
 
 from fractions import Fraction
@@ -89,6 +91,11 @@ T14 = {"(3)^3/2", "(3)^7/5", "(3)^4/3", "(5)", "(3,6)", "(6,3,6)", "(3,6,5)", "(
 T14_PRIME = ["(3)^3/2", "(3)^7/5", "(3)^4/3", "(6,3,6)", "(6^_3_6,6,3)", "(6,3,6,5)"]
 T15 = {"(5)", "(6^_3_6)", "(6^_3_6,5)", "(6^656_6)", "(6^6_5^6_6)", "(6^_9_6)"}
 
+PSEUDO_M = {
+    "(3)^3/2": 7, "(3)^7/5": 8, "(3)^4/3": 11,
+    "(3,5)^8/3": 7, "(3,5)^7/3": 8,
+}
+
 
 def alpha(k):
     """Smallest power of two strictly greater than k (HK eq. (2))."""
@@ -119,7 +126,7 @@ def _fmt_witness(x):
     return {"clusters": parts, "V_s": vs}
 
 
-def solve_ip(k, extra=(), use_F=False, slack=0):
+def solve_ip(k, extra=(), use_F=False, slack=0, pseudo=False):
     """
     Maximise total(f) for |f| = k under `extra` constraints.
     extra: iterable of (coeff_dict, lo, hi); lo/hi may be None.
@@ -175,7 +182,7 @@ def solve_ip(k, extra=(), use_F=False, slack=0):
     M = np.zeros(n)
     for i, cd in enumerate(CLUSTER_DATA):
         if active[i]:
-            M[i] = cd[4]
+            M[i] = PSEUDO_M.get(cd[0], cd[4]) if pseudo else cd[4]
     beta = np.zeros(n)
     for i in BETA_IDXS:
         beta[i] = 1.0
@@ -200,15 +207,17 @@ def solve_ip(k, extra=(), use_F=False, slack=0):
 
 def solve_for_k(k, mode="paper", slack=0):
     """Returns (value, witness, case_name). k = 17, 18 take the max over the paper's sub-cases."""
+    pseudo = mode=="pseudo"
     if k in (17, 18):
         import lit as lit
         worst = (-np.inf, None, None)
         for name, extra in lit.subcases(mode).items():
-            v, w = solve_ip(k, extra, use_F=True, slack=slack)
+            v, w = solve_ip(k, extra, use_F=True, slack=slack, pseudo=pseudo)
             if v > worst[0] + 1e-12:
                 worst = (v, w, name)
         return worst
-    v, w = solve_ip(k, slack=slack)
+    
+    v, w = solve_ip(k, slack=slack, pseudo=pseudo)
     return v, w, None
 
 

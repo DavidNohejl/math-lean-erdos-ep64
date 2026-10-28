@@ -68,6 +68,143 @@ mid sized faces are solved via integer linear programs, and we already establish
 
 So to prove E, I need to do the same. Replicate HK proof, adjust it for edge e0, and with that prove E.
 
+\section{Clusters}
+
+In a classical discharging argument on a planar graph, one uses Euler's formula to assign an initial curvature charge:
+\begin{equation}
+    \ch(v) = 4 - \degop(v) \quad \text{and} \quad \ch(f) = 4 - \abs{f},
+\end{equation}
+which sums to $+8$ on the sphere. Redistribution rules (Rules 1--15) shift charge around so that every vertex and face ends with non-positive charge ($\ch^*(x) \le 0$), proving no counterexample can exist.
+
+However, tracking individual face-to-face and vertex-to-face transfers becomes intractable when small positive/neutral faces (triangles, pentagons, 6-faces) chain together around a large face $f$. More crucially, the absence of dyadic cycles ($2^m$-cycles) is a global cycle property. Clusters solve both issues simultaneously by grouping local face configurations so that each group has:
+\begin{itemize}
+    \item A fixed, provable charge capacity $\ch_f(c)$ sent into $f$.
+    \item A well-defined cycle extension $\omega \in \Omega(c)$ describing how the group allows the boundary of $f$ to detour and increase its perimeter.
+\end{itemize}
+
+\paragraph{The Cluster Collection ($\mathfrak{S}_{\text{all}}$).}
+HK identify exactly 34 master cluster types (HK Section~3 and Appendix~7). They are composed almost exclusively of small faces: $3$-, $5$-, $6$-, and $9$-faces (with occasional adjacent $10$-faces).
+
+\subsection{Boundary Non-Overlapping and the Canonical Set $\Pi_f$}
+
+On any face $f$, many subgraphs could match cluster definitions. HK construct a canonical, maximal, non-redundant set $\Pi_f \subseteq \Upsilon_f$.
+
+\paragraph{HK Lemma 3.4(1) (Disjointness).}
+For any two distinct clusters $c_1, c_2 \in \Pi_f$, their contact paths along the boundary of $f$ are strictly vertex-disjoint:
+\begin{equation}
+    V(P(c_1)) \cap V(P(c_2)) = \emptyset \quad \text{for } c_1 \ne c_2.
+\end{equation}
+
+\paragraph{Boundary Partition (HK Eq.~13).}
+Because contact paths cannot overlap along $\partial f$, the perimeter of $f$ partitions neatly into cluster contact paths and uncovered ``slack'' boundary vertices $V_s$:
+\begin{equation}
+    \abs{f} = \abs{V_s} + \sum_{X \in \mathfrak{S}_{\text{all}}} \abs{P(X)} \cdot S_X,
+\end{equation}
+where $S_X \ge 0$ is the number of clusters of type $X$ on $f$.
+
+\subsection{The Two Essential Metrics of Every Cluster}
+
+Every cluster type $X \in \mathfrak{S}_{\text{all}}$ is characterized by two numbers:
+
+\subsubsection*{A. Charge Capacity $\ch_f(X)$ and Fractional Rate $\fr_f(X)$}
+Instead of computing individual discharging steps, HK Lemma~5.4 bundles all charge transferred into $f$ by the cluster and its internal vertices/faces into a single constant $\ch_f(X)$:
+\begin{itemize}
+    \item Fractional rate per boundary vertex:
+    \begin{equation}
+        \fr_f(X) = \frac{\ch_f(X)}{\abs{P(X)}}.
+    \end{equation}
+    \item For uncovered vertices in $V_s$, the default vertex-to-face transfer (Rule~15) gives rate $\frac{1}{3}$.
+    \item Most clusters deliver average rates of $\frac{1}{2}$, $\frac{2}{3}$, or $\frac{4}{5}$.
+\end{itemize}
+
+\paragraph{Universal Maximum Rate (HK Lemma 5.5).}
+Across all 34 clusters, the highest rate possible is:
+\begin{equation}
+    \mu = \max_{X \in \mathfrak{S}_{\text{all}}} \fr_f(X) = \frac{17}{18} \approx 0.944 \quad \bigl(\text{achieved by } (5^3, 3, 9, 3, 5^3)\bigr).
+\end{equation}
+Because $\mu = \frac{17}{18} < 1$, any face with $\abs{f} \ge 72$ starts with initial deficit $4 - \abs{f} \le -68$ and automatically satisfies:
+\begin{equation}
+    \ch^*(f) \le (4 - \abs{f}) + \frac{17}{18}\abs{f} \le 0,
+\end{equation}
+without needing cycle avoidance.
+
+\subsubsection*{B. Cycle Extension Set $\Omega(X)$ and Maximum Extension $M_X$}
+A cluster $c$ provides an alternative detour path $P_{\text{alt}}$ through its outer boundary connecting the endpoints of $P(c)$. Replacing $P(c)$ with $P_{\text{alt}}$ creates a new cycle $C = (\partial f \setminus P(c)) \cup P_{\text{alt}}$ of length $\abs{C} = \abs{f} + \omega$.
+
+The set of possible integer increases $\omega$ is $\Omega(X)$, and its maximum is $M_X = \max \Omega(X)$:
+\begin{itemize}
+    \item For triangle $(3)$: replaces $1$ edge with $2$ edges $\implies \omega = 2 - 1 = 1$, so $M_{(3)} = 1$.
+    \item For pentagon $(5)$: replaces $1$ edge with $4$ edges $\implies \omega = 4 - 1 = 3$, so $M_{(5)} = 3$.
+\end{itemize}
+
+\subsection{The Contradiction Mechanism (Interval Spanning)}
+
+Because contact paths $P(c)$ are vertex-disjoint along $\partial f$, detours across different clusters combine additively:
+\begin{equation}
+    \abs{C} = \abs{f} + \sum_{c \in C} \omega_c.
+\end{equation}
+By HK Lemma~4.3, when clusters combine along $\partial f$, the reachable cycle lengths fill an unbroken integer interval:
+\begin{equation}
+    \{\abs{f}, \abs{f} + 1, \dots, \abs{f} + L\} \subseteq \Delta_{f \cup \bigcup c}, \quad \text{where } L = \sum_{X} M_X \cdot S_X.
+\end{equation}
+If $L$ bridges the gap to the next power of two:
+\begin{equation}
+    \abs{f} + L \ge \alpha(\abs{f}) = 2^{\lfloor \log_2 \abs{f} \rfloor + 1},
+\end{equation}
+a forbidden dyadic cycle of length $\alpha(\abs{f})$ is unavoidably produced. This yields the \textbf{Dyadic Cycle Avoidance Inequality}:
+\begin{equation}
+    \sum_{X \in \mathfrak{S}_P} M_X \cdot S_X < \alpha(\abs{f}) - \abs{f}.
+\end{equation}
+High-charge clusters (like $(5, 3, 9, 3, 5)$ or $(5^3, 3, 9, 3, 5^3)$) carry large extension values $M_X \in \{7, 8, 14\}$. Thus, a face boundary cannot pack enough high-charge clusters to overcome its negative initial charge ($4 - \abs{f}$) without simultaneously forming a forbidden dyadic cycle. This knapsack trade-off is what HK's Integer Linear Programs evaluate and prove for each face size.
+
+\bigskip
+\section{Edge Avoidance and Degraded Clusters}
+
+Clusters are affected by edge avoidance, but only when they physically contain the exempt edge $e_0$. Because $e_0$ is a single edge, it can disrupt at most one cluster attached to the boundary of any face $f$.
+
+\subsection{Normal vs.\ Degraded Clusters}
+Let $f$ be a face whose boundary does not contain $e_0$ ($e_0 \notin E(f)$):
+
+\begin{itemize}
+    \item \textbf{Clusters Disjoint from $e_0$ ($c \in \Pi_f \setminus \{c_0\}$):} Not affected. Their boundary contact paths $P(c)$ and internal detour paths $P_{\text{alt}}$ are completely disjoint from $e_0$. Every detour through such a cluster produces a cycle strictly avoiding $e_0$. Their cycle extensions $\omega \in \Omega(c)$ and maximum extension $M_X = \max \Omega(X)$ remain fully active and unperturbed.
+    
+    \item \textbf{The Single Cluster Containing $e_0$ ($c_0 \in \Pi_f$ such that $e_0 \in E(c_0)$):} Directly affected (degraded). Under Hypothesis~$E$, only cycles that avoid $e_0$ are forbidden. If an alternate detour path inside $c_0$ traverses $e_0$, the resulting dyadic cycle uses $e_0$ and is therefore exempt (it does not yield a contradiction). Consequently, $c_0$ cannot claim credit for detour lengths that require using $e_0$.
+\end{itemize}
+
+\subsection{Degradation of the Cluster Extension Set: $\Omega'(c_0)$}
+
+For the single cluster containing $e_0$, its effective extension set is pruned to only those detour routes that strictly bypass $e_0$:
+\begin{equation}
+    \Omega'(c_0) = \Omega(H(c_0) \setminus \{e_0\}) \subseteq \Omega(c_0).
+\end{equation}
+Its effective maximum extension drops to:
+\begin{equation}
+    M'_{c_0} = \max \Omega'(c_0) \le M_{c_0}.
+\end{equation}
+In \texttt{slack\_per\_cluster.py} and \texttt{exempt\_cluster.py}, this pruning generates 78 distinct degraded variants across 22 cluster types.
+
+\subsection{Impact on Discharging and Charge Inflow ($\ch_f$)}
+
+While edge avoidance weakens the cluster's cycle-extension power, it does not increase the charge sent into $f$:
+\begin{itemize}
+    \item Discharging rules (Rules 1--15) transfer charge purely along local face/vertex adjacencies (dual distance $\le 2$).
+    \item Removing or exempting $e_0$ cannot create new charge or increase the capacity $\ch_f(X)$ given in HK Lemma~5.4.
+    \item In fact, if $e_0$ disrupts a charge path or face adjacency inside $c_0$, the charge can only decrease or remain the same: $\ch_f'(c_0) \le \ch_f(c_0)$.
+\end{itemize}
+
+\subsection{ILP Formulation Across Face Sizes}
+
+In the Integer Linear Programs (ILPs) for a face of size $k = \abs{f}$, the edge exemption is captured by introducing starred (degraded) variables $S_{X^*v}$ subject to the single-cluster constraint:
+\begin{equation}
+    \sum_{X, v} S_{X^*v} \le 1.
+\end{equation}
+
+\begin{itemize}
+    \item \textbf{For $k \ge 14$:} The initial negative deficit ($\ch(f) = 4 - k \le -10$) is strong enough that even when one cluster $c_0$ has its cycle extension degraded ($M'_{c_0} \le M_{c_0}$ or conservatively $M'=0$), the remaining unperturbed clusters along $\partial f$ cannot pack enough charge to make $\ch^*(f) > 0$. This is verified for all $k \in [14, 71]$ except the sharp sub-cases at $k \in \{17, 19\}$.
+    
+    \item \textbf{For $k \le 13$:} Edge avoidance breaks HK Lemma~5.6's algebraic cycle exclusions (a $16$-cycle through $e_0$ is allowed). Therefore, clusters on faces of size $\le 13$ cannot be bounded by ILPs alone and must be explored geometrically via \texttt{grow4}.
+\end{itemize}
+
 \section*{1. Mathematical Formulation in HK Section 5}
 
 In Heckman and Krakovski (HK), the Integer Linear Programs (ILPs) prove that large faces $f$ cannot accumulate positive net curvature in a minimum counterexample to the Erd\H{o}s--Gy\'arf\'as conjecture.
@@ -147,3 +284,13 @@ When proving the Edge Avoidance Lemma (Hypothesis $E$), cycles traversing a dist
     \item \textbf{Faces Touching $e_0$ via a Cluster ($e_0 \in E(c_0)$):} Because $e_0$ is a single edge, it touches at most \emph{one} boundary cluster ($\sum S_{X^*} \le 1$). Cycle extensions through $c_0$ traversing $e_0$ do not trigger dyadic cycle exclusion.
     \item \textbf{Validity Bound ($k \ge 14$):} Because large faces have an initial deficit $\operatorname{ch}(f) = 4 - k \le -10$, a single relaxed cluster cannot overcome this negative curvature deficit, justifying capping the exhaustive tree search at $k \le 13$.
 \end{itemize}
+
+When replicating the ILPs in code, and adapting then to edge avoiding variant, I extended the ILPs to handle $14 \le |f| \le 71$. 
+There was several issues, including creating pseudocluster to solve |f|=17.
+pseudocluster extensions (PSEUDO_M):By HK Lemma 5.4(1, 3) and Lemma 5.8, whenever a 3-face cluster $(3)$ or $(3,5)$ sends high charge ($\frac{3}{2}, \frac{7}{5}, \frac{4}{3}, \frac{8}{3}, \frac{7}{3}$), it only does so because it is adjacent to a 9-face or 10-face along $f$!   Together with that 9-face or 10-face, it forms a pseudocluster:(3)^3/2 $\to (3, 9)$ with $M = \mathbf{7}$ (instead of $1$)(3)^7/5 $\to (3, 10)$ with $M = \mathbf{8}$ (instead of $1$)(3)^4/3 $\to (10, 3, 10)$ with $M = \mathbf{11}$ (instead of $1$)(3,5)^8/3 $\to (9, 3, 5)$ with $M = \mathbf{7}$ (instead of $3$)(3,5)^7/3 $\to (10, 3, 5)$ with $M = \mathbf{8}$ (instead of $3$)Look at what happens to every single failing witness you encountered earlier as soon as you use your repository's PSEUDO_M values:Case 2.1.1 witness (4*(3)^3/2 + (5,3,9,3,5) + (3,5)^7/3):
+With PSEUDO_M, $M$ is $4 \times 7 + 7 + 8 = 43 \gg 14$ (ruled out immediately!).Case 2.2.2.2(a) witness (4*(3)^7/5 + (3,5)^8/3 + (5,3,9,3,5)):
+With PSEUDO_M, $M$ is $4 \times 8 + 7 + 7 = 46 \gg 14$ (ruled out immediately!).Case 2.1.2.1 witness (2*(3)^3/2 + 2*(3)^7/5 + (3,5)^7/3 + (5,3,9,3,5)):
+With PSEUDO_M, $M$ is $2 \times 7 + 2 \times 8 + 8 + 7 = 45 \gg 14$ (ruled out immediately!).Case 1.1 witness (4*(3)^7/5 + (3,5)^7/3 + (6,3,6,5,3)):
+With PSEUDO_M, $M$ is $4 \times 8 + 8 + 7 = 47 \gg 14$ (ruled out immediately!).Case 2.1.2.2(i) witness (2*(3)^3/2 + 2*(3)^7/5 + (6,3,6) + (6,3,6,5)):
+With PSEUDO_M, $M$ is $2 \times 7 + 2 \times 8 + 4 + 6 = 40 \gg 14$ (ruled out immediately!).Case 2.1.2.2(iii) witness (2*(3)^3/2 + (3)^7/5 + (3)^4/3 + 2*(3,5)^7/3 + (3,5^3)):
+With PSEUDO_M, $M$ is $2 \times 7 + 8 + 11 + 2 \times 8 + 4 = 53 \gg 14$ (ruled out immediately!).

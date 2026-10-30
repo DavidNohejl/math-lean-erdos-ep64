@@ -267,7 +267,75 @@ $$\mathfrak{S}_P = \mathfrak{S}_{\text{all}} \setminus \{(5), (6^{\underline{3}}
 
 Note that $\mathfrak{S}_P \subseteq \mathfrak{S}_F$ and $\mathfrak{S}_F \setminus \mathfrak{S}_P = \{(3, 6), (3, 6, 5)\}$.
 
-For each $X \in \mathfrak{S}_{\text{all}}$ we define a unique path $P(X) \subseteq X$. The paths are depicted in bold in Figures 2 and 3.
+For each $X \in \mathfrak{S}_{\text{all}}$ we define a unique path $P(X) \subseteq X$. The paths are depicted in bold in Figures 2 and 3 of original paper, but in this transcript its in table:
+
+**Notation Note for Composite Configurations ($\mathcal{S}_k^C$):**
+The sets $\mathcal{S}_3^C, \mathcal{S}_5^C, \mathcal{S}_6^C, \mathcal{S}_{6^*}^C, \mathcal{S}_9^C$ are obtained by gluing a second layer of faces onto the upper boundary of the basic patches in $\mathcal{S}_{\text{all}}$:
+1. **$5_3$ (written `53` in raw text):** Represents a $(5; 3)$ pair where the $5$-face and $3$-face are merged into a single composite block (such as the $(3; 5; 3)$ or $(9; 3; 5; 3)$ gadget where the $5$-face arches over the adjacent $3$-face).
+2. **$\tfrac{6}{3}$ in $(6; \tfrac{6}{3}; 6)$ (written `6 63 6`):** Takes the basic $(6; 3; 6)$ patch—which has a recessed central $3$-face below the top rail—and glues an additional $6$-face (or $9$-face in $(6; \tfrac{9}{3}; 6)$) directly above the central $3$-face, sharing the upper boundary edges of the two flanking $6$-faces.
+3. **$6_6$ and $6_5$ in $\mathcal{S}_5^C$ (written `66 65 66`):** Represents two layers of $6$-faces (and a $5$-face) stacked vertically along their shared horizontal boundary edges.
+4. **Distinguished Path $P(X)$:** Even in these two-layer configurations $X \in \mathcal{S}_k^C$, the bold path $P(X)$ remains strictly along the bottom horizontal base of the lower layer.
+
+### Reference Table for Configurations X and Distinguished Paths P(X)
+In all configurations X = (f_1; ...; f_m), the bold path P(X) is the horizontal base path 
+consisting of m edges and m+1 vertices, where the i-th edge of P(X) is the base edge of face f_i:
+
+- (3): |V(X)|=3, |E(X)|=3 | P(X) has 1 edge, 2 vertices.
+- (3; 5): |V(X)|=6, |E(X)|=7 | P(X) has 2 edges, 3 vertices.
+- (5): |V(X)|=5, |E(X)|=5 | P(X) has 1 edge, 2 vertices.
+- (3; 5; 3): |V(X)|=7, |E(X)|=9 | P(X) has 3 edges, 4 vertices.
+- (6; 3; 6): |V(X)|=10, |E(X)|=12 | P(X) has 3 edges, 4 vertices.
+- (6; 3; 6; 5): |V(X)|=13, |E(X)|=16 | P(X) has 4 edges, 5 vertices.
+- (3; 6; 6; 3): |V(X)|=12, |E(X)|=15 | P(X) has 4 edges, 5 vertices.
+- (3; 5; 6; 3): |V(X)|=11, |E(X)|=14 | P(X) has 4 edges, 5 vertices.
+- (6; 3; 6; 6; 3): |V(X)|=15, |E(X)|=19 | P(X) has 5 edges, 6 vertices.
+- (6; 3; 6; 5; 3): |V(X)|=14, |E(X)|=18 | P(X) has 5 edges, 6 vertices.
+- (3; 6): |V(X)|=7, |E(X)|=8 | P(X) has 2 edges, 3 vertices.
+- (3; 6; 5): |V(X)|=10, |E(X)|=12 | P(X) has 3 edges, 4 vertices.
+- (9; 3; 5; 3): |V(X)|=13, |E(X)|=16 | P(X) has 4 edges, 5 vertices.
+- (3; 9; 3; 5; 3): |V(X)|=14, |E(X)|=18 | P(X) has 5 edges, 6 vertices.
+- (3; 9; 3; 5): |V(X)|=13, |E(X)|=16 | P(X) has 4 edges, 5 vertices.
+- (5; 3; 9; 3; 5): |V(X)|=15, |E(X)|=19 | P(X) has 5 edges, 6 vertices.
+- (3; 6; 6; 3; 6; 6; 3): |V(X)|=20, |E(X)|=26 | P(X) has 7 edges, 8 vertices.
+- (3; 6; 5; 6; 3): |V(X)|=15, |E(X)|=19 | P(X) has 5 edges, 6 vertices.
+- (9; 3; 6): |V(X)|=13, |E(X)|=15 | P(X) has 3 edges, 4 vertices.
+- (3; 9; 3; 6): |V(X)|=14, |E(X)|=17 | P(X) has 4 edges, 5 vertices.
+
+And transcript of figure 3:
+### Reference Table for Composite Configurations $\mathfrak{J}_C^k$ (Figure 3) and Distinguished Paths $P(X)$
+In all composite configurations $X \in \mathfrak{J}_C^k$, the distinguished bold path $P(X) \subset X$ is the horizontal base path along the bottom outer boundary. Only the faces on the lowest layer contribute an edge to $P(X)$; any superscripted face (such as the $3$ in $5^3$) or upper-row stacked face (such as the central $3, 5$ and upper $6, 9$ faces in $\binom{6}{6\,3\,6}$ or $\binom{6\,6}{6\,5\,6}$) lies strictly above $P(X)$ and contributes zero edges to $P(X)$:
+
+**Set $\mathfrak{J}_C^3$:**
+- $(3; 5^3)$: $|V(X)|=7, |E(X)|=9$ | $P(X)$ has 2 edges, 3 vertices (base edges of $3, 5$; upper $3$ is glued to the right roof of $5$).
+
+**Set $\mathfrak{J}_C^5$:**
+- $\binom{6\,6\,6}{6\,5\,6}$ [raw: `(66 65 66)`]: $|V(X)|=22, |E(X)|=27$ | $P(X)$ has 2 edges, 3 vertices (base edges of the two bottom $6$-faces; the central $5$ and three upper $6$-faces are stacked above).
+- $\binom{6\,\,\,6}{6\,5\,6}$ [raw: `(66566)`]: $|V(X)|=17, |E(X)|=21$ | $P(X)$ has 3 edges, 4 vertices (base edges of the bottom $6, 5, 6$; two $6$-faces rest on the upper slopes of $5$).
+
+**Set $\mathfrak{J}_C^6$:**
+- $\binom{\,\,6\,\,}{6\,3\,6}$ [raw: `(6 63 6)`]: $|V(X)|=12, |E(X)|=15$ | $P(X)$ has 2 edges, 3 vertices (base edges of the two bottom $6$-faces; the central $3$ is lifted off the base and capped by the upper $6$).
+- $\binom{\,\,6\,\,}{6\,3\,6}; 5$ [raw: `(6 63 6; 5)`]: $|V(X)|=15, |E(X)|=19$ | $P(X)$ has 3 edges, 4 vertices (base edges of $6, 6, 5$).
+- $\binom{\,\,6\,\,}{6\,3\,6}; 5; 3$ [raw: `(6 63 6; 5; 3)`]: $|V(X)|=16, |E(X)|=21$ | $P(X)$ has 4 edges, 5 vertices (base edges of $6, 6, 5, 3$).
+- $\binom{\,\,6\,\,}{6\,3\,6}; 6; 3$ [raw: `(6 63 6; 6; 3)`]: $|V(X)|=17, |E(X)|=22$ | $P(X)$ has 4 edges, 5 vertices (base edges of $6, 6, 6, 3$).
+
+**Set $\mathfrak{J}_C^{6^*}$:**
+- $\binom{\,\,9\,\,}{6\,3\,6}$ [raw: `(6 93 6)`]: $|V(X)|=15, |E(X)|=18$ | $P(X)$ has 2 edges, 3 vertices (base edges of the two bottom $6$-faces; the central $3$ is lifted and capped by a $9$-face).
+
+**Set $\mathfrak{J}_C^9$:**
+- $(9; 3; 5^3)$: $|V(X)|=13, |E(X)|=16$ | $P(X)$ has 3 edges, 4 vertices (base edges of $9, 3, 5$).
+- $(3; 9; 3; 5^3)$: $|V(X)|=14, |E(X)|=18$ | $P(X)$ has 4 edges, 5 vertices (base edges of $3, 9, 3, 5$).
+- $(5; 9; 3; 5^3)$: $|V(X)|=16, |E(X)|=20$ | $P(X)$ has 4 edges, 5 vertices (base edges of $5, 9, 3, 5$).
+- $(5; 3; 9; 3; 5^3)$: $|V(X)|=16, |E(X)|=21$ | $P(X)$ has 5 edges, 6 vertices (base edges of $5, 3, 9, 3, 5$).
+- $(5^3; 3; 9; 3; 5^3)$: $|V(X)|=17, |E(X)|=23$ | $P(X)$ has 5 edges, 6 vertices (base edges of $5, 3, 9, 3, 5$; two $3$-faces sit on the upper left and upper right corners).
+- $(9; 5^3; 3)$: $|V(X)|=13, |E(X)|=16$ | $P(X)$ has 3 edges, 4 vertices (base edges of $9, 5, 3$; the superscript $3$ is wedged at the top-left of $5$).
+- $(3; 9; 5^3; 3)$: $|V(X)|=14, |E(X)|=18$ | $P(X)$ has 4 edges, 5 vertices (base edges of $3, 9, 5, 3$).
+- $(5^3; 3; 9; 5; 9; 3; 5^3)$: $|V(X)|=26, |E(X)|=35$ | $P(X)$ has 7 edges, 8 vertices (base edges of $5, 3, 9, 5, 9, 3, 5$).
+
+**Combinatorial Structure of Figure 3 ($\mathfrak{J}_C^k$) and Distinguished Path $P(X)$:**
+1. **Superscript / Stacked Faces Do Not Touch $P(X)$:** Only the bottom-row numbers sit on the bold horizontal base path $P(X)$. Any face written in an upper row or as a superscript ($5^3$, or the $3$ and upper $6/9$ in $\binom{6}{6\,3\,6}$) is glued to upper boundary edges and has **zero edges** in $P(X)$.
+2. **Structure of $5^3$:** A $5$-face sits on the base path $P(X)$, and a triangle ($3$-face) is glued along its upper-outer roof edge (forming a small triangular ear at the top corner). In $(9; 5^3; 3)$ and $(3; 9; 5^3; 3)$, the $3$ in $5^3$ is wedged into the upper-left corner between the vertical wall of the $9$-face and the upper-left slant of the $5$-face.
+3. **Structure of $\binom{6}{6\,3\,6}$ and $\binom{9}{6\,3\,6}$:** Two $6$-faces sit side-by-side on the base path $P(X)$ (so $P(X)$ has 2 edges for this block). They share a vertical edge from the base up to an interior vertex, where an inverted $3$-face wedges between them. A horizontal $6$-face (or $9$-face with 3 internal top subdivision vertices) rests across the top of the $3$-face and the two flanking $6$-faces.
+4. **Degree Conservation:** Every face of label $k \in \{3, 5, 6, 9\}$ in Figure 3 is strictly a cycle of length $k$ (having exactly $k$ vertices and $k$ edges in the planar graph $X$).
 
 Let $H \subseteq G$ (together with its induced embedding in $G$) and let $f \in F(G)$. We say that $H$ is a cluster of $f$ of type $X$, if the following holds:
 1. $H \cong X$, for some $X \in \mathfrak{S}_{\text{all}}$.

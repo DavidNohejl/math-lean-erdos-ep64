@@ -3,6 +3,20 @@ Erdos problem 64 - Erdos-Gyrfas conjecture.
 
 Does every finite graph with minimum degree at least 3 contain a cycle of length $2^𝑘$ for some $𝑘 ≥2$?
 
+## Repository structure
+
+.
+├── readme.md
+├── blueprint               # leanblueprint
+├── calculations            # computational scripts
+│   └── grow_root.cpp       # exhaustive search for counterexample to E
+├── DavidNohejl             # Lean formalizations
+│   └── Erdos
+│       ├── EP64 
+│       │   ├── Basic.lean
+│       │   └── EP64.lean
+│       │   └── ...
+│       └── EP64.lean       # Main Erdos-Gyarfas conjecture
 
 
 ## Running locally 

@@ -61,3 +61,5 @@ calculations/wip/HK/claude/logs/
 calculations/wip/HK/claude/spec*
 calculations/wip/HK/claude/out_*
 calculations/wip/old_runs/
+
+calculations/cache/

@@ -1,0 +1,215 @@
+# Scoop check 2026-10-31 21:04
+443 hits total, 443 new since last run, 212 shown (min score 1, alert >= 4)
+
+- !!! [13] Power-of-two cycles in projective cubic graphs of large edge-width (2026-10-19) https://arxiv.org/abs/2610.26403
+- !!! [10] Three Graphs and the Erdős-Gyárfás Conjecture (2014-03-22) http://arxiv.org/abs/1403.5636v1
+- !!! [10] Three Graphs and the Erd\H{o}s-Gy\'{a}rf\'{a}s Conjecture (2014-03-22) https://arxiv.org/abs/1403.5636
+- !!! [9] Novelty evaluation: nonuniform dyadic-kernel exclusion for Erdős 64 (2026-10-11) https://github.com/thatnealpatel/proofs/issues/68
+- !!! [7] Every Minimal Counterexample to the Erdős-Gyárfás Conjecture is Predominantly Cubic (2026-05-13) http://arxiv.org/abs/2605.22844v1
+- !!! [7] Preregister: settle Garcia's undecided p = 29 orientation instance for Erdős #64 (arXiv:2609.04686 §5): every H₁₅-replacement of the AGL(1,29) girth-1 (2026-10-09) https://github.com/the-omega-institute/trureturing/issues/14828
+- !!! [7] Evaluate cycle-length intervals in large cubic 3-connected expanders (Erdős 64) (2026-10-11) https://github.com/thatnealpatel/proofs/issues/73
+- !!! [7] Add POWER//CYCLES: every orientation has a 64-cycle (2026-10-28) https://github.com/the-omega-institute/trureturing-visualize/pull/30
+- !!! [6] A 60-Vertex Lower Bound for Cubic Bipartite Counterexamples to the Erdős-Gyárfás Conjecture (2026-08-02) http://arxiv.org/abs/2608.02675v1
+- !!! [6] A 60-Vertex Lower Bound for Cubic Bipartite Counterexamples to the Erd\H{o}s-Gy\'arf\'as Conjecture (2026-08-02) https://arxiv.org/abs/2608.02675
+- !!! [6] kinster-123/Erdos-Gyarfas_2-power_cycle_conjecture-_counterexample_search: Computational search for a counterexample to the Erdős–Gyárfás Conjecture ( (2026-08-22) https://github.com/kinster-123/Erdos-Gyarfas_2-power_cycle_conjecture-_counterexample_search
+- !!! [6] firesh/erdos641-lean: Lean 4 formalization of the negative answer to Erdős Problem 641 (Janzer–Steiner–Sudakov) (2026-09-18) https://github.com/firesh/erdos641-lean
+- !!! [6] Prove Ducoffe–Dumitru’s conjecture that minimal bipartite Erdős–Gyárfás counterexamples are 2-edge-connected (arXiv:2609.28594, Erdős #64) (2026-10-09) https://github.com/the-omega-institute/trureturing/pull/14793
+- !!! [6] Preregister: prove Ducoffe–Dumitru's conjecture that minimal bipartite Erdős–Gyárfás counterexamples are 2-edge-connected (arXiv:2609.28594 §6, Erdős  (2026-10-09) https://github.com/the-omega-institute/trureturing/issues/14778
+- !!! [6] Numina Fuse: Interactive Autoformalization in Lean 4 (2026-10-24) https://doi.org/10.48550/arxiv.2610.33860
+- !!! [6] Agentic Algorithm Design: LLMs that Propose, Formalise, and Prove Runtime Bounds for Evolutionary Algorithms in Lean (2026-10-26) https://doi.org/10.48550/arxiv.2610.35595
+- !!! [5] Small graphs without power-of-two cycles: a lower bound of 24, a correction to a construction of Exoo, and explicit bounds for f(k) (2026-09-04) http://arxiv.org/abs/2609.04686v1
+- !!! [5] Erdős64: cubic bipartite vertex-transitive girth-six variant and a hexagon-factor theorem (2026-10-13) https://github.com/google-deepmind/formal-conjectures/issues/7281
+- !!! [5] [GCL-ERDOS] ERDOS-CATALOGUE-0064-S01 — Problem 64: special status and logical boundary audit (2026-10-19) https://github.com/grandchallenge/MATH-PROGRAMME/issues/1333
+- !!! [5] Register Lean formalization for Erdős Problem #618 (h₂ question) (2026-10-27) https://github.com/TheJustinSunPrize/awards/pull/5501
+- !!! [5] Erdős #64: independently rerun finite 3-port expansion obstruction (27 bases) (2026-10-29) https://github.com/d3lefts/d3lefts/pull/57
+- !!! [5] Erdős–Gyárfás #64: exact 3-cut cycle-spectrum rewrite calculus (2026-10-29) https://github.com/gsidoine/rewriting-graph-conjectures/pull/13
+- !!! [5] Add Erdős Problem 815 (cycles in degree 3 critical graphs), link the formal disproof (2026-10-30) https://github.com/google-deepmind/formal-conjectures/pull/6253
+- !!! [4] [Graph cycles] Apply exact component-size presolve before fixed-cycle path budgeting (2026-09-09) https://github.com/morluto/jacobian/issues/2781
+- !!! [4] JSP-000082: Complete Paper and Kernel-Verified Lean 4 Formalization of Power-of-Two Cycles in Graphs (2026-10-06) https://github.com/TheJustinSunPrize/awards/pull/4548
+- !!! [4] LEMNIS / self-assignment — nonabelian 3-primary K4 voltage covers and 16-cycle obstruction (2026-10-29) https://github.com/d3lefts/d3lefts/issues/85
+- !!! [4] LEMNIS / self-assigned structural operator — 2-primary lift obstruction for Erdős #64 (2026-10-29) https://github.com/d3lefts/d3lefts/issues/80
+- !!! [4] Lemnis — Erdős #64: power-of-two cycle exclusion (2026-10-30) https://github.com/d3lefts/d3lefts/issues/47
+- !!! [4] feat(ErdosProblems): add Erdős Problem 201 (2026-10-31) https://github.com/google-deepmind/formal-conjectures/pull/6767
+- !!! [4] feat(ErdosProblems): formalise Erdős Problem 140 (Kelley–Meka bound for r₃) (2026-10-31) https://github.com/google-deepmind/formal-conjectures/pull/6660
+-     [3] Planar Lombardi Drawings for Subcubic Graphs (2012-06-26) https://doi.org/10.48550/arxiv.1206.6142
+-     [3] Planar Lombardi Drawings for Subcubic Graphs (2013-01-01) https://doi.org/10.1007/978-3-642-36763-2_12
+-     [3] Erdös-Gyárfás Conjecture for Cubic Planar Graphs (2013-04-09) https://doi.org/10.37236/3252
+-     [3] Cycles in 3‐connected claw‐free planar graphs and 4‐connected planar graphs without 4‐cycles (2024-07-21) https://doi.org/10.1002/jgt.23152
+-     [3] scottdhughes/erdos647-proof-chain: Lean 4 proof-chain package for Erdős Problem #647 (2026-07-07) https://github.com/scottdhughes/erdos647-proof-chain
+-     [3] staticroostermedia-arch/eg64-hard-class: Erdős–Gyárfás conjecture (#64): bipartite cubic C4/C8-free case — Engram-backed proof campaign (Fires 1–18).  (2026-08-02) https://github.com/staticroostermedia-arch/eg64-hard-class
+-     [3] baobingzhang/jsp-000149-erdos149-lean: Lean 4 formalization for JSP-000149: Erdős 149, Chung–Gyárfás–Tuza–Trotter: graphs with maximum degree D and no (2026-09-17) https://github.com/baobingzhang/jsp-000149-erdos149-lean
+-     [3] Yi-111-a/jsp-000415-monochromatic-path-cover: Lean 4 formalization of JSP-000415: Erdős–Gyárfás monochromatic path cover conjecture (Pokrovskiy–Verste (2026-09-21) https://github.com/Yi-111-a/jsp-000415-monochromatic-path-cover
+-     [3] cubres/erdos-644-research: Erdős Problem 644: six-sevenths draft, structured bounds, proof audits, experiments and exact certificates. General three-q (2026-10-07) https://github.com/cubres/erdos-644-research
+-     [3] [GCL-ERDOS] ERDOS-CATALOGUE-0063-S01 — Problem 63: solution provenance and reusable lemma audit (2026-10-19) https://github.com/grandchallenge/MATH-PROGRAMME/issues/1332
+-     [3] [Award claim] JSP-000140: Lean formalization (2026-10-20) https://github.com/TheJustinSunPrize/awards/issues/1467
+-     [3] [GCL-ERDOS] ERDOS-CATALOGUE-0135-S01 — Problem 135: solution provenance and reusable lemma audit (2026-10-20) https://github.com/grandchallenge/MATH-PROGRAMME/issues/1404
+-     [3] [GCL-ERDOS] ERDOS-CATALOGUE-0134-S01 — Problem 134: solution provenance and reusable lemma audit (2026-10-20) https://github.com/grandchallenge/MATH-PROGRAMME/issues/1403
+-     [3] [GCL-ERDOS] ERDOS-CATALOGUE-0619-S01 — Problem 619: solution provenance and reusable lemma audit (2026-10-21) https://github.com/grandchallenge/MATH-PROGRAMME/issues/1890
+-     [3] [GCL-ERDOS] ERDOS-CATALOGUE-0618-S01 — Problem 618: solution provenance and reusable lemma audit (2026-10-21) https://github.com/grandchallenge/MATH-PROGRAMME/issues/1889
+-     [3] feat(ErdosProblems/617): certify the five- and six-colour variants (2026-10-21) https://github.com/google-deepmind/formal-conjectures/pull/7223
+-     [3] JSP-000140: complete f(n,4,5) asymptotic with exact edge model and strict finite lower bound (2026-10-23) https://github.com/TheJustinSunPrize/awards/pull/443
+-     [3] Linear-time subgame detection in extensive form games via bridge finding (2026-10-24) https://doi.org/10.1016/j.ipl.2026.106677
+-     [3] ProtAgent: Post-Training Compact Protein Tool Agents with Interaction-Level Credit Assignment (2026-10-24) https://doi.org/10.48550/arxiv.2610.33746
+-     [3] Between the Semi-Random Process and G(n,p) (2026-10-24) https://doi.org/10.48550/arxiv.2610.33854
+-     [3] Solving Large SDPs from Flag Algebra Problems (2026-10-24) https://doi.org/10.48550/arxiv.2610.33850
+-     [3] Sparse Sum-of-Squares Layers for Certified Learning (2026-10-25) https://doi.org/10.48550/arxiv.2610.34590
+-     [3] Bounds for k-diametral point configurations in Euclidean space (2026-10-25) https://doi.org/10.5281/zenodo.23645265
+-     [3] Admissible sets of integers in imaginary quadratic fields of class number 1 (2026-10-25) https://doi.org/10.48550/arxiv.2610.34556
+-     [3] The \(\mathcal A_α\)-Spectral Turán Problem for \(s\)-Clique Tensors of \(K_{r+1}\)-Free Graphs (2026-10-25) https://doi.org/10.48550/arxiv.2610.34196
+-     [3] Joint Independence Testing for Latent Position Random Graphs (2026-10-25) https://doi.org/10.48550/arxiv.2610.34544
+-     [3] Results for distinct covering systems with a prime minimum modulus $q \ge 11$ (2026-10-25) https://doi.org/10.48550/arxiv.2610.34541
+-     [3] Counting Admissible Sets of Integers: A Proof of the Erdős--Nicolas--Sárközy Conjecture (2026-10-25) https://doi.org/10.48550/arxiv.2610.34372
+-     [3] On maximum likelihood estimation in the $β$-model for random hypergraphs (2026-10-25) https://doi.org/10.48550/arxiv.2610.34443
+-     [3] Frangible prime gaps (2026-10-25) https://doi.org/10.48550/arxiv.2610.34525
+-     [3] h1: A Taste of the Bitter Lesson in Automated Theorem Proving (2026-10-25) https://doi.org/10.48550/arxiv.2610.35962
+-     [3] Accelerated Push-Pull with Local Updates for Decentralized Stochastic Optimization (2026-10-26) https://doi.org/10.48550/arxiv.2610.35275
+-     [3] Dynamical Chowla conjecture for polynomials of several variables (2026-10-26) https://doi.org/10.48550/arxiv.2610.34912
+-     [3] Comparing classical and quantum QUBO solvers: optimality, trajectory diagnostics, and limits of solver selection (2026-10-26) https://doi.org/10.48550/arxiv.2610.35126
+-     [3] The Erdős--Ginzburg--Ziv constant of $C_n^r$ for even $n$: rigid sequences, products, and growth beyond Harborth's bound (2026-10-26) https://doi.org/10.48550/arxiv.2610.35819
+-     [3] On almost perfect additive complements (2026-10-26) https://doi.org/10.48550/arxiv.2610.35027
+-     [3] The sparse regularity method for graphs with few even-cycle homomorphisms (2026-10-26) https://doi.org/10.48550/arxiv.2610.35421
+-     [3] P-stable degree sequence regions for bipartite and directed graphs (2026-10-26) https://doi.org/10.48550/arxiv.2610.35777
+-     [3] How LLMs got better at reasoning: A few advances from 1906 to 2021, and then from 2022 to 2026 (2026-10-26) https://openalex.org/W7224146994
+-     [3] BPS Chaos and Fortuity in Higgs Branches I: The Gepner Point (2026-10-26) https://openalex.org/W7224683222
+-     [3] feat(ErdosProblems/58): link the formal proof of Gyárfás's odd-cycle chromatic bound (2026-10-26) https://github.com/google-deepmind/formal-conjectures/pull/7564
+-     [3] Bipartitioning of graph states for distributed Measurement-Based Quantum Computing (2026-10-27) https://doi.org/10.1088/1402-4896/aeba4c
+-     [3] Local Law and Eigenvector Delocalization for Random Lifts (2026-10-27) https://doi.org/10.48550/arxiv.2610.37463
+-     [3] Perfect sampling of Ising spin glasses with bounding chains (2026-10-27) https://doi.org/10.48550/arxiv.2610.37300
+-     [3] The maximum size of intersecting $k$-graphs with covering number $k$ (2026-10-27) https://doi.org/10.48550/arxiv.2610.37315
+-     [3] The Structure Gap: When More Data Cannot Replace Structured Reasoning (2026-10-27) https://doi.org/10.48550/arxiv.2610.37523
+-     [3] Taming Multi-Dimensional Skew in Sparse Matrix Multiplication with Contention-Aware Scheduling [Technical Report] (2026-10-27) https://doi.org/10.48550/arxiv.2610.36822
+-     [3] Do AI Scientists Know What's New? (2026-10-27) https://doi.org/10.48550/arxiv.2610.36511
+-     [3] Floquet mobility edges and transport in a periodically driven generalized Aubry-Andre model (2026-10-28) https://doi.org/10.1103/vwcv-ryp4
+-     [3] STRUKTURA SLOVENSKE POLITIČNE RAZPRAVE NA SPLETNEM DRUŽBENEM OMREŽJU X PRED VOLITVAMI V EVROPSKI PARLAMENT 2024 (2026-10-28) https://doi.org/10.51936/tip.63.3.471
+-     [3] Finite-cutoff geometry in double-scaled SYK: SYK deformations, branes and CMC-Krylov complexity (2026-10-28) https://doi.org/10.66977/xsci.2610.0032
+-     [3] skyvegetable666/erdos-644-11-over-13: Research release: an internally checked 11/13 upper bound for Erdos Problem 644, with proof and exact verificati (2026-10-28) https://github.com/skyvegetable666/erdos-644-11-over-13
+-     [3] From 16S rDNA-seq count data to microbial interactions: A comprehensive benchmark of co-occurrence network inference methods (2026-10-29) https://doi.org/10.1371/journal.pcbi.1014898
+-     [3] The Formation of the Universe from Recognition: The First Record, Time, the First Interacting Dynamics and the Gap to the Hot Universe (2026-10-29) https://doi.org/10.67347/pith.preprint.2026.000016
+-     [3] Antimicrobial peptides derived from Nemuri induce ribosomal condensation to inhibit translation (2026-10-29) https://doi.org/10.1038/s41467-026-78960-5
+-     [3] A Tale of Two Learning Algorithms: Multiple Stream Random Walk and Asynchronous Gossip (2026-10-30) https://doi.org/10.1145/3842721.3849683
+-     [3] Add Erdős Problem 518 (monochromatic path covers), link the formal proof (2026-10-30) https://github.com/google-deepmind/formal-conjectures/pull/6328
+-     [3] JSP-000078: catalog Lean evidence and formalization attribution (2026-10-30) https://github.com/TheJustinSunPrize/awards/pull/458
+-     [3] Heights, rational points and obstructions (2026-10-30) https://github.com/TauCetiProject/TauCetiRoadmap/pull/1017
+-     [3] feat(ErdosProblems): add Erdős Problem 207 (2026-10-31) https://github.com/google-deepmind/formal-conjectures/pull/6768
+-     [3] feat(ErdosProblems/167): add Erdős Problem 167 (2026-10-31) https://github.com/google-deepmind/formal-conjectures/pull/6678
+-     [3] feat(ErdosProblems/135): add Erdős Problem 135 (solved, Tao 2024) (2026-10-31) https://github.com/google-deepmind/formal-conjectures/pull/6657
+-     [3] Formalize both parts of Erdős Problem 1131 (2026-10-31) https://github.com/google-deepmind/formal-conjectures/pull/4585
+-     [2] A Möbius-Invariant Power Diagram and Its Applications to Soap Bubbles and Planar Lombardi Drawing (2014-09-05) https://doi.org/10.1007/s00454-014-9627-0
+-     [2] On 2-power unicyclic cubic graphs (2022-04-28) https://doi.org/10.5614/ejgta.2022.10.1.24
+-     [2] On locally rainbow colourings (2023-04-24) http://arxiv.org/abs/2304.12260v1
+-     [2] Cycles in 3‐connected claw‐free planar graphs and 4‐connected planar graphs without 4‐cycles (2024-07-21) https://doi.org/10.1002/jgt.23152
+-     [2] A variant of the Erdős-Gyárfás problem for $K_8$ (2024-09-25) http://arxiv.org/abs/2409.16778v2
+-     [2] Every Minimal Counterexample to the Erd\H{o}s-Gy\'arf\'as Conjecture is Predominantly Cubic (2026-05-13) https://arxiv.org/abs/2605.22844
+-     [2] vibemathing/problem-um-ep-642-erd-s-problem-642-93c2a733: Vibe Mathing single-problem candidate research: Erdős Problem #642 (2026-09-06) https://github.com/vibemathing/problem-um-ep-642-erd-s-problem-642-93c2a733
+-     [2] vibemathing/problem-um-ep-644-erd-s-problem-644-d0087801: Vibe Mathing single-problem candidate research: Erdős Problem #644 (2026-09-06) https://github.com/vibemathing/problem-um-ep-644-erd-s-problem-644-d0087801
+-     [2] vibemathing/problem-um-ep-643-erd-s-problem-643-d6fa68e4: Vibe Mathing single-problem candidate research: Erdős Problem #643 (2026-09-06) https://github.com/vibemathing/problem-um-ep-643-erd-s-problem-643-d6fa68e4
+-     [2] vibemathing/problem-um-ep-640-erd-s-problem-640-0bcf871a: Vibe Mathing single-problem candidate research: Erdős Problem #640 (2026-09-06) https://github.com/vibemathing/problem-um-ep-640-erd-s-problem-640-0bcf871a
+-     [2] vibemathing/problem-erdosproblems-647: [erdos-647] Erdős Problem #647 — Vibe Mathing bounty problem repository. (2026-09-08) https://github.com/vibemathing/problem-erdosproblems-647
+-     [2] vibemathing/problem-erdosproblems-64: [erdos-64] Erdős Problem #64 — Vibe Mathing bounty problem repository. (2026-09-08) https://github.com/vibemathing/problem-erdosproblems-64
+-     [2] Bounds for B-coloring planar and outerplanar graphs (2026-09-11) https://doi.org/10.1016/j.disc.2026.115426
+-     [2] B-coloring of $K_{2,t}$-free planar graphs (2026-09-11) https://doi.org/10.48550/arxiv.2609.12519
+-     [2] Towards a more structured search for Erdős-Gyárfás counter-examples (2026-09-23) http://arxiv.org/abs/2609.28594v1
+-     [2] Towards a more structured search for Erd\H{o}s-Gy\'arf\'as counter-examples (2026-09-23) https://arxiv.org/abs/2609.28594
+-     [2] veljjanoski/erdos647: GPU search for Erdős problem #647: no solution with 24 < n <= 10^22 (2026-09-28) https://github.com/veljjanoski/erdos647
+-     [2] Evaluate high-girth expander cycle intervals and counterexample amplification (2026-10-11) https://github.com/thatnealpatel/proofs/issues/71
+-     [2] R5 verified polynomial GF2 Boolean two-ply resolves Petersen; universal SCL poly theorem OPEN (2026-10-13) https://github.com/Hawkar-usls/Janus-Fundamentum/pull/516
+-     [2] Power-of-two cycles in projective cubic graphs of large edge-width: A note on the Erdős–Gyárfás conjecture for cubic graphs in the projective plane (2026-10-15) https://openalex.org/W7223072979
+-     [2] Power-of-two cycles in projective cubic graphs of large edge-width (2026-10-19) https://doi.org/10.48550/arxiv.2610.26403
+-     [2] [GCL-ERDOS] ERDOS-CATALOGUE-0065-S01 — Problem 65: source and bounded research design (2026-10-19) https://github.com/grandchallenge/MATH-PROGRAMME/issues/1334
+-     [2] [GCL-ERDOS] ERDOS-CATALOGUE-0136-S01 — Problem 136: solution provenance and reusable lemma audit (2026-10-20) https://github.com/grandchallenge/MATH-PROGRAMME/issues/1405
+-     [2] [GCL-ERDOS] ERDOS-CATALOGUE-0129-S01 — Problem 129: source and bounded research design (2026-10-20) https://github.com/grandchallenge/MATH-PROGRAMME/issues/1398
+-     [2] [GCL-ERDOS] ERDOS-CATALOGUE-0815-S01 — Problem 815: solution provenance and reusable lemma audit (2026-10-21) https://github.com/grandchallenge/MATH-PROGRAMME/issues/2086
+-     [2] LEMNIS self-design — semidirect twisted-voltage classification and girth-14 K3,3 covers (2026-10-29) https://github.com/d3lefts/d3lefts/issues/194
+-     [2] Erdős 243: add cubic-rate irrationality and slow-growth rigidity (2026-10-31) https://github.com/google-deepmind/formal-conjectures/pull/6523
+-     [1] Cycle lengths in sparse graphs (2007-07-14) http://arxiv.org/abs/0707.2117v1
+-     [1] On the Erdős-Gyárfás conjecture in claw-free graphs (2011-09-25) http://arxiv.org/abs/1109.5398v3
+-     [1] On q-power cycles in cubic graphs (2016-10-05) https://doi.org/10.7151/dmgt.1926
+-     [1] On q-Power Cycles in Cubic Graphs (2017) https://doi.org/10.7151/dmgt.1926
+-     [1] MINIMAL UNAVOIDABLE SETS OF CYCLES IN PLANE GRAPHS Tomáš Madaras and Martina Tamášová Communicated (2018) 
+-     [1] Minimal unavoidable sets of cycles in plane graphs (2018-01-01) https://doi.org/10.7494/opmath.2018.38.6.859
+-     [1] Minimal unavoidable sets of cycles in plane graphs with restricted minimum degree and edge weight (2019) https://doi.org/10.7494/OPMATH.2018.38.6.859
+-     [1] Classes of cubic graphs containing cycles of integer-power lengths (2021) 
+-     [1] Integer partitions (2021-01-31) https://doi.org/10.1017/cbo9781139167239
+-     [1] Posets, Matchings, and Boolean Lattices (2021-07-22) https://doi.org/10.1017/9781108568708.013
+-     [1] Posets, Matchings, and Boolean Lattices (2021-07-22) https://doi.org/10.1017/9781108568708.013
+-     [1] Erdős-Gyárfás Conjecture for $P_8$-free graphs (2021-09-03) http://arxiv.org/abs/2109.01277v1
+-     [1] Erdős–Gyárfás conjecture for P8\documentclass[12pt]{minimal} \usepackage{amsmath} \usepackage{wasysym} \usepackage{amsfonts} \usepackage{amssymb} \use (2021-09-03) https://arxiv.org/abs/2109.01277
+-     [1] On 2-power unicyclic cubic graphs (2022-04-28) https://doi.org/10.5614/ejgta.2022.10.1.24
+-     [1] Erdős-Gyárfás problem for partially ordered sets (2026-04-11) http://arxiv.org/abs/2604.10229v2
+-     [1] On monochromatic path covers conjecture of Erdős--Gyárfás (2026-07-24) http://arxiv.org/abs/2607.21915v1
+-     [1] jtranq/erdos-gyarfas-cubic-bipartite: Code, full-range witness certificates, and reproducibility artifact for the 60-vertex lower bound on cubic bipar (2026-08-02) https://github.com/jtranq/erdos-gyarfas-cubic-bipartite
+-     [1] zacharydgoodman/erdos-gyarfas-ladders: Computational verification of Erdős–Gyárfás P_k-free ladders: k=14, cubic k=21, and the C4/C8 line at k=13 (2026-08-10) https://github.com/zacharydgoodman/erdos-gyarfas-ladders
+-     [1] ArjunBalaji79/erdos-gyarfas-min-degree-3: SAT verification of the Erdos-Gyarfas conjecture for minimum-degree-3 graphs: every such graph on <=30 verti (2026-08-10) https://github.com/ArjunBalaji79/erdos-gyarfas-min-degree-3
+-     [1] thebiggfamily-svg/eg-explorer: Erdős–Gyárfás, cubic case — a certified SAT search (2026-08-11) https://github.com/thebiggfamily-svg/eg-explorer
+-     [1] Validate submission d1a936f1-502d-49c6-a39d-ea948f72e6e8 (2026-08-14) https://github.com/Layr-Labs/lighter-prover-challenge/pull/5266
+-     [1] Validate submission 49ad998d-1089-4cf9-80b0-4f2dd6ed093e (2026-08-14) https://github.com/Layr-Labs/lighter-prover-challenge/pull/5258
+-     [1] Validate submission de0abf6b-7f3c-49de-972e-93acb2f2fa53 (2026-08-14) https://github.com/Layr-Labs/lighter-prover-challenge/pull/5245
+-     [1] Validate submission e0b156d1-61e8-4970-aed3-2f4eb6733cae (2026-08-14) https://github.com/Layr-Labs/lighter-prover-challenge/pull/5225
+-     [1] Validate submission 692fda10-4e6b-4b76-a3b7-61cbdba79480 (2026-08-14) https://github.com/Layr-Labs/lighter-prover-challenge/pull/5213
+-     [1] LearnChtholly/-erdos-gyarfas-reproducibility: Reproducibility code, certificates, and computer-assisted structural results for minimal counterexamples (2026-08-16) https://github.com/LearnChtholly/-erdos-gyarfas-reproducibility
+-     [1] qacqac2/erdos-gyarfas-cubic-bipartite-70-bound: Computer-assisted verification of a 70-vertex lower bound for cubic bipartite counterexamples to the E (2026-08-17) https://github.com/qacqac2/erdos-gyarfas-cubic-bipartite-70-bound
+-     [1] chriss1245/erdos-gyarfas-cubic-frontier: Calibrated SAT-modulo-symmetries verification: every connected cubic graph on <=40 vertices contains a C4, C8 (2026-08-18) https://github.com/chriss1245/erdos-gyarfas-cubic-frontier
+-     [1] @fkiene: Validate submission 365c661d-1062-4af7-a7e6-4bfef704d65c (2026-08-31) https://github.com/proximity-prize/proximity-prize/pull/381
+-     [1] jaredwilder/erdos-gyarfas-power-of-two-cycles: (2026-09-18) https://github.com/jaredwilder/erdos-gyarfas-power-of-two-cycles
+-     [1] derekszen/erdos-64: Lean-checked partial results toward the Erdos-Gyarfas conjecture; the full conjecture remains unproved. (2026-09-29) https://github.com/derekszen/erdos-64
+-     [1] Census of connected cubic graphs on up to 30 vertices by 4-, 8- and 16-cycles (2026-10-04) https://doi.org/10.5281/zenodo.23132537
+-     [1] TheDoctorHow/erdos-gyarfas-conjecture: Working archive of a long attack on the Erdos-Gyarfas conjecture (every graph of minimum degree >= 3 has a cycl (2026-10-04) https://github.com/TheDoctorHow/erdos-gyarfas-conjecture
+-     [1] Rich-neighbor 5-edge-colorings of subcubic graphs whose 3-vertices induce a matching (2026-10-15) https://doi.org/10.48550/arxiv.2610.21868
+-     [1] Erdős-Gyárfás Balanced Five-Colorings (2026-10-17) http://arxiv.org/abs/2610.24484v1
+-     [1] feat(formal): implement p126 erdos gyarfas cycles chromatic (2026-10-19) https://github.com/AlexandreZanata/EvoByte/pull/164
+-     [1] Boolean Combinations of Graphs (2026-10-23) https://doi.org/10.37236/14170
+-     [1] LEMNIS #47: uniform d≥8 twisted-voltage girth-14/C32 theorem candidate (2026-10-29) https://github.com/d3lefts/d3lefts/pull/204
+-     [1] [Package] FaltingsFinitenessAndIsogenyTheoremsPartII: submission (2026-10-29) https://github.com/TauCetiProject/TauCetiRoadmapJobs/pull/1273
+-     [1] Topological State Transfer through Effective Boundary-Mode Channels (2026-10-30) https://doi.org/10.1088/1674-1056/aebba8
+-     [1] Evolutionary genomics of ancient and endangered Achnatherum breviaristatum on the Qinghai-Tibet Plateau (2026-10-30) https://doi.org/10.1038/s42003-026-11258-w
+-     [1] The impact of gait pattern personalization on the perception of rigid robotic guidance: a pilot user experience evaluation (2026-10-30) https://doi.org/10.3389/frobt.2026.1937649
+-     [1] MEO: Mining Reliable Expert Signals for Offline Reinforcement Learning in Wireless Networks (2026-10-30) https://doi.org/10.1145/3842721.3849636
+-     [1] Detecting the onset and progression of spinodal decomposition using transient grating spectroscopy (2026-10-30) https://doi.org/10.1038/s41529-026-00909-2
+-     [1] VAPOLA -- A multiyear, multiband polarization survey of AGNs and Sgr A* at millimeter wavelengths with ALMA. II. Spectropolarimetric properties and th (2026-10-30) https://doi.org/10.1051/0004-6361/202662590
+-     [1] Sub-millisecond pulsars: missing or impossible? (2026-10-30) https://doi.org/10.1007/s41114-026-00065-8
+-     [1] Communication-Aware Model Distributed Inference via Latent Representation Compression (2026-10-30) https://doi.org/10.1145/3842721.3849644
+-     [1] Zero Divisors in Group Algebras of Torsion-Free Groups in Odd Characteristic (2026-10-30) https://doi.org/10.1142/s0218196726500670
+-     [1] Eight new triply eclipsing triple star systems (2026-10-30) https://doi.org/10.1051/0004-6361/202662981
+-     [1] Mechanical deterioration and damage evolution of coal specimens under drying–wetting cycles (2026-10-30) https://doi.org/10.1038/s41598-026-78299-3
+-     [1] Design and Simulation-Based Verification of an 1100‑kV AC Grid Substation Supplying a 10‑GW Load (2026-10-30) https://doi.org/10.21203/rs.3.rs-11549878/v1
+-     [1] LAND USE CHANGE PATHWAYS IN THE BARUMUN WATERSHED: ASSESSING THE ROLE OF OIL PALM EXPANSION (2026-10-30) https://doi.org/10.21894/jopr.2026.0045
+-     [1] Microstructural Characteristics and High-Temperature Compression Behavior of a Ni-Based ODS-Composition Alloy and Refractory Composite (2026-10-30) https://doi.org/10.4150/jpm.2026.00234
+-     [1] Orbital forcing and marine transgression controls on lacustrine organic matter enrichment during the Turonian: evidence from the lower Qingshankou For (2026-10-30) https://doi.org/10.3389/feart.2026.1938145
+-     [1] Heterogenous Aging of Local Tissues Is a Major Contributor to the Age-Related Decline in Glycosaminoglycans and Fracture Toughness of Cortical Bone (2026-10-30) https://doi.org/10.21203/rs.3.rs-11379365/v1
+-     [1] Earth rotation-aware burn longitude guidance for targeted atmospheric entry interface of CubeSat (2026-10-30) https://doi.org/10.3389/frspt.2026.1918293
+-     [1] Risk Analysis of CD-BIM Integration in Structural Jetty Schematic Design: Time Performance (2026-10-30) https://doi.org/10.21776/ub.rekayasasipil.2026.020.03.3
+-     [1] A real-time visual monitoring method for landslide creep using platform attitude self-calibration (2026-10-30) https://doi.org/10.3389/feart.2026.1962725
+-     [1] Bridging or widening the divide? Exploring the role of AI technology in Smart City Development Efficiency and Spatial-temporal Divergence in China (2026-10-30) https://doi.org/10.21203/rs.3.rs-11307016/v1
+-     [1] Time-Domain Jitter due to Random Telegraph Noise: An Analysis of the Charge Trapping Impact on the Variability of Oscillators (2026-10-30) https://doi.org/10.1007/s10836-026-06265-y
+-     [1] Case management-integrated supported employment for individuals with schizophrenia: a 3-year longitudinal study in China (2026-10-30) https://doi.org/10.3389/fpsyt.2026.2001172
+-     [1] Mining core genes for low-phosphorus tolerance in barley leaves based on WGCNA and analysis of the HPT gene family (2026-10-30) https://doi.org/10.3389/fpls.2026.1935451
+-     [1] Inter-nostril olfactory asymmetry in nasal septal deviation: a controlled cross-sectional study (2026-10-30) https://doi.org/10.3389/fsurg.2026.1961412
+-     [1] On the ethics of utilizing prediction markets for forecasting hydrological catastrophe (2026-10-30) https://doi.org/10.3389/frwa.2026.1923411
+-     [1] Embedded True Proportional Navigation Guidance for a High-Dynamic Flight Vehicle: Real-Time MIL--HIL Validation (2026-10-30) https://doi.org/10.21203/rs.3.rs-11304521/v1
+-     [1] Same Rules, Different Outcomes: Member-State Politics and EU Regulation of Chinese Investment (2026-10-30) https://doi.org/10.22158/ibes.v8n4p135
+-     [1] Analysis of pathogen distribution, clinical features and factors associated with lower respiratory tract multidrug-resistant organism isolation in pat (2026-10-30) https://doi.org/10.3389/fmed.2026.1960861
+-     [1] research: PQ WKEM compiler proofs, validation, and extraction gap (2026-10-31) https://github.com/syscoin/PVUGC/pull/1
+-     [1] feat(ErdosProblems/585): add Erdős Problem 585 (2026-10-31) https://github.com/google-deepmind/formal-conjectures/pull/6774
+-     [1] feat(ErdosProblems/741): link formal refutation of `variants.lower` (2026-10-31) https://github.com/google-deepmind/formal-conjectures/pull/7679
+-     [1] feat(ErdosProblems/551): record the full Ramsey formula (2026-10-31) https://github.com/google-deepmind/formal-conjectures/pull/6992
+-     [1] feat(ErdosProblems): Erdős 993 for trees and forests, with spider tie-balance variants (2026-10-31) https://github.com/google-deepmind/formal-conjectures/pull/4192
+-     [1] Erdős 123: mark `powers_2_3_5_snug` solved and link a formal proof (2026-10-31) https://github.com/google-deepmind/formal-conjectures/pull/7427
+-     [1] Add fixed-base geometric-moment Hankel asymptotic (2026-10-31) https://github.com/google-deepmind/formal-conjectures/pull/6780
+-     [1] feat(ErdosProblems/27): add Erdős Problem 27 (2026-10-31) https://github.com/google-deepmind/formal-conjectures/pull/6593
+-     [1] ErdosProblems/307: strengthen the barrier from 59 to 60 primes (2026-10-31) https://github.com/google-deepmind/formal-conjectures/pull/5236
+-     [1] formal-conjectures 64.lean: first snapshot (1192 chars) (2026-10-31) https://raw.githubusercontent.com/google-deepmind/formal-conjectures/main/FormalConjectures/ErdosProblems/64.lean
+-     [1] Pectinase-Based Bioprocesses for Circular Bioeconomy and Sustainable Industrial Development. (2026-11-01) https://doi.org/10.1002/bit.70312
+-     [1] Actigraphic Assessment of Psychomotor Patterns Associated with the Schizophrenia and Bipolar Spectra (2026-11-01) https://openalex.org/W7209488167
+-     [1] Before Qualia, Strategic Existence Begins (2026-11-01) https://doi.org/10.5281/zenodo.23247992
+-     [1] The Effectiveness of Self-Compassion Training on Body Image Concern and Difficulties in Emotion Regulation in Women with Overweight (2026-11-01) https://openalex.org/W7217300480
+-     [1] Predicting Tendency Toward Risky Behaviors Based on Emotion Regulation Difficulties and Mentalization in Children of Divorce: The Mediating Role of Po (2026-11-01) https://openalex.org/W7218332643
+-     [1] Updated Library Publishing Curriculum Policy Module: Policy Narrative (2026-11-01) https://openalex.org/W7224688623
+-     [1] The Effectiveness of Emotion-Focused Therapy in Improving Psychological Flexibility and Zest for Life Among University Students Who Have Experienced a (2026-11-10) https://openalex.org/W7217028802
+-     [1] The Impact of Actigraphic Data Processing on the Quantification and Pattern Analysis of Human Locomotor Activity (2026-11-17) https://openalex.org/W7172240721
+-     [1] English as a Foreign Language Instructors’ Professional Identity and Professional Development in Higher Education Institutions (2026-11-23) https://openalex.org/W7167439433
+-     [1] TinZr: A compact wireless ESP32-C3 platform for multi-modal physiological sensor integration and data acquisition. (2026-12-01) https://doi.org/10.1016/j.ohx.2026.e00833
+-     [1] Comparison of the effects of AI-generated music on emotional responses, aesthetic enjoyment, and perceived quality between musicians and non-musicians (2026-12-30) https://doi.org/10.5281/zenodo.21377743
+-     [1] Digital-Twin-Driven Predictive Maintenance and Fault-Tolerant Control for Electrified Agricultural Machinery: A Multiphysics and Deep Reinforcement Le (2026-12-31) https://doi.org/10.17613/765dw-e3t58
+-     [0] erdosproblems.com/64: first snapshot (2450 chars) (2026-10-31) https://www.erdosproblems.com/64
+-     [0] erdosproblems.com forum thread 64: first snapshot (9320 chars) (2026-10-31) https://www.erdosproblems.com/forum/thread/64
+-     [0] teorth/erdosproblems yaml: first snapshot (327 chars) (2026-10-31) https://raw.githubusercontent.com/teorth/erdosproblems/main/data/problems.yaml

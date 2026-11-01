@@ -103,43 +103,71 @@ def main():
     base_of=lambda s,e: f"{a.cache}/{''.join(map(str,s))}_{e[0]}_{e[1]}_L{a.maxl}"
     print(f"{len(cases)} cases, {len(uniq)} distinct clusters, {len(edges)} (cluster, edge) enumerations, {a.jobs} workers; "
           f"job time limit {a.jobtime}s, root split depth {a.split0}, re-split step {a.splitstep}",flush=True)
-    bad=set(); t0=time.time(); inflight={}; failed=set(); todo={}
+    
+    bad=set(); t0=time.time(); nsplit=0
     ex=cf.ProcessPoolExecutor(a.jobs)
-    def submit(s,e):
-        base=base_of(s,e)
-        if os.path.exists(base+".done"): return
-        if not os.path.exists(base+".spec"): mkpatch.write_spec(mkpatch.cluster(s),e,base+".spec",3)
-        for pre in pending(base,""):
-            if (base,pre) in inflight or (base,pre) in failed: continue
-            X="-" if pre=="" else pre
-            unsplit_root = (pre=="" and not os.path.exists(f"{base}.d/p_-.split"))
-            kind="split" if unsplit_root else "run"
-            tmo=a.jobtime if kind=="run" else max(a.jobtime,600)
-            inflight[(base,pre)]=ex.submit(run_task,(binp,base,kind,pre,a.split0,a.cap,tmo))
-            todo[(base,pre)]=(s,e,kind)
-    for s,e in edges: submit(s,e)
-    lastp=time.time(); nsplit=0
-    while inflight:
-        done,_=cf.wait(list(inflight.values()),timeout=60,return_when=cf.FIRST_COMPLETED)
-        for key in [k for k,f in inflight.items() if f in done]:
-            f=inflight.pop(key); base,pre,kind,st,info=f.result(); s,e,_=todo.pop(key)
-            if st=="TIMEOUT" and kind=="run":     # too big for one job: list its children two levels down and run those instead
-                plen=len(pre.split(".")) if pre else 0
-                inflight[(base,pre)]=ex.submit(run_task,(binp,base,"split",pre,a.splitstep,a.cap,max(a.jobtime,600)))
-                todo[(base,pre)]=(s,e,"split"); nsplit+=1; continue
-            if st!="ok": failed.add((base,pre)); print(f"  !! {s} edge {e} prefix '{pre}' {kind}: {st} {info}",flush=True); continue
-            submit(s,e)
-        if time.time()-lastp>=60:
-            lastp=time.time(); print(f"  [{lastp-t0:.0f}s] {len(inflight)} jobs in flight, {nsplit} re-splits, {len(failed)} failed",flush=True)
-    for s,e in edges:
-        base=base_of(s,e)
-        if os.path.exists(base+".done"): continue
-        if pending(base,""): bad.add((s,e)); print(f"  !! {s} edge {e}: INCOMPLETE ({len(pending(base,''))} prefixes unfinished) - rerun to resume",flush=True)
-        else: n,l=assemble(base); print(f"  enumerated {s} edge {e}: {n} nodes, {l} leaves",flush=True)
+
+    # Process each edge sequentially to avoid flooding the task queue
+    for s, e in edges:
+        base = base_of(s, e)
+        if os.path.exists(base + ".done"):
+            print(f"  [Cached] {s} edge {e} already done.", flush=True)
+            continue
+
+        print(f"\n--- Processing {s} edge {e} ---", flush=True)
+        if not os.path.exists(base + ".spec"):
+            mkpatch.write_spec(mkpatch.cluster(s), e, base + ".spec", 3)
+
+        edge_inflight = {}
+        edge_todo = {}
+
+        def submit_edge(pre):
+            if (base, pre) in edge_inflight: return
+            X = "-" if pre == "" else pre
+            unsplit_root = (pre == "" and not os.path.exists(f"{base}.d/p_-.split"))
+            kind = "split" if unsplit_root else "run"
+            tmo = a.jobtime if kind == "run" else max(a.jobtime, 600)
+            edge_inflight[(base, pre)] = ex.submit(run_task, (binp, base, kind, pre, a.split0, a.cap, tmo))
+            edge_todo[(base, pre)] = kind
+
+        for pre in pending(base, ""):
+            submit_edge(pre)
+
+        while edge_inflight:
+            done, _ = cf.wait(list(edge_inflight.values()), timeout=60, return_when=cf.FIRST_COMPLETED)
+            for key in [k for k, f in edge_inflight.items() if f in done]:
+                f = edge_inflight.pop(key)
+                b, pre = key
+                _, _, kind, st, info = f.result()
+                edge_todo.pop(key)
+                
+                if st == "TIMEOUT" and kind == "run":
+                    plen = len(pre.split(".")) if pre else 0
+                    edge_inflight[(b, pre)] = ex.submit(run_task, (binp, b, "split", pre, a.splitstep, a.cap, max(a.jobtime, 600)))
+                    edge_todo[(b, pre)] = "split"
+                    nsplit += 1
+                    continue
+                if st != "ok":
+                    bad.add((s, e))
+                    print(f"  !! {s} edge {e} prefix '{pre}' {kind}: {st} {info}", flush=True)
+                    continue
+                for p in pending(base, ""):
+                    submit_edge(p)
+
+        if pending(base, ""):
+            bad.add((s, e))
+            print(f"  !! {s} edge {e}: INCOMPLETE ({len(pending(base,''))} prefixes unfinished)", flush=True)
+        else:
+            n, l = assemble(base)
+            print(f"  -> enumerated {s} edge {e}: {n} nodes, {l} leaves", flush=True)
+
+    print(f"\nAll enumerations finished in {time.time()-t0:.0f}s. Starting scoring phase...")
+    
     if True:
         sj=[(k,s,e,a.maxl,a.cache) for k,s in cases for e in mkpatch.all_e0(mkpatch.cluster(s)) if (s,e) not in bad]
         rows={}
         for k,s,e,nl,em,res in ex.map(score_job,sj,chunksize=1): rows.setdefault((k,s),[]).append((e,nl,em,res))
+    
     summary=[]
     for (k,s),rs in sorted(rows.items()):
         print(f"\n=== k={k} cluster {s}  (strict = degraded caps everywhere; std3 = non-degraded caps for faces at depth>=3)")
@@ -152,8 +180,9 @@ def main():
         status="INCOMPLETE" if inc else ("CLOSED(strict)" if ns==0 else ("CLOSED(std3 only)" if n3==0 else "OPEN"))
         print(f"  -> worst strict {ws:.2f}, worst std3 {w3:.2f}; {status}"+(f"; {len(inc)} edge(s) unfinished" if inc else ""))
         summary.append(dict(k=k,cluster=list(s),worst_strict=ws,worst_std3=w3,open_strict=ns,open_std3=n3,incomplete=len(inc),status=status))
+    
     json.dump(summary,open("summary.json","w"),indent=1)
     print("\nSUMMARY"); 
     for r in summary: print(f"  k={r['k']:<3}{str(tuple(r['cluster'])):<20}{r['status']:<20} strict {r['worst_strict']:.2f}  std3 {r['worst_std3']:.2f}")
+
 if __name__=="__main__": main()
- 

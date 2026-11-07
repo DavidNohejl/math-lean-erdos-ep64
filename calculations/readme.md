@@ -53,3 +53,19 @@ e0         leaves eps_main  strict  >=8    std3  >=8
 (11, 12)        9      1/3    7.67    0    6.33    0
 (11, 13)       15        0    6.67    0    5.33    0
   -> worst strict 9.17, worst std3 7.17; CLOSED(std3 only)
+
+
+  TODO: check that grow_root didnt silently drop anything! Might have to rujn on top of L=2 if they did.
+  Nothing you’ve already computed is wrong, because raising MAXL only adds leaves and leaves the old ones untouched. The nL ≤ 2 leaves from your runs stay valid. The open question is whether the extra leaves with a fourth large face push the maximum zone score above what you already have.
+
+You can triage from the logs you already have. Each run prints leaves by #L2: 0:… 1:… 2:….
+
+A root with no nL=2 leaves, and where the search never reached nL=2: the cap probably never blocked a placement, so I’d treat it as clean. Your logs can’t show nodes that reached nL=2 but were all pruned, so this is a heuristic, not a proof.
+A root with nL=2 leaves: the cap almost certainly blocked placements below those nodes, because any node at nL=2 with a free run refuses the freeze. Those roots are the ones to rerun with --maxl 3.
+
+The nL=2 subtrees are usually much smaller than the nL=0 bulk, since a frozen run is never expanded. So the rerun may cost far less than the original several days. I can’t tell without timings from a few roots.
+
+Start with the two or three cheapest roots that have nL=2 leaves, and compare the maximum score against the MAXL=2 result.
+
+If the maximum is unchanged and the nL=3 leaves score no higher: that is decent evidence the cap isn’t hiding anything. It is evidence only, because it doesn’t prove that no configuration with four or more large faces matters.
+If the maximum rises: then the days of runs weren’t complete for those roots, and you’d rerun only those roots.

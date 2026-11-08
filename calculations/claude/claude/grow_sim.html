@@ -1,0 +1,1023 @@
+<title>Face-Growing Simulator</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one wide stage (patch drawing + prefix bar) beside a column of control cards; stacks on narrow screens.
+   Palette: cool neutral ground, teal-blue accent for "current", amber = L2 (frozen), red = L (root's large face), orange = e0. */
+:root{
+  --bg:#f3f6f6; --panel:#ffffff; --ink:#192225; --muted:#5a676c; --line:#d6dfe0; --soft:#e9f0f0;
+  --accent:#0f6f8e; --accent-soft:#d9eef5; --on-accent:#ffffff;
+  --ok:#2c7a50; --ok-soft:#dcf0e4; --warn:#a96a0a; --warn-soft:#f8e8c8; --bad:#b23d2b; --bad-soft:#f7ddd7; --e0:#e07a00;
+  --fa:#e8eef0; --fb:#d8e8f0; --fc:#d2eadf; --fd:#f3e1cf; --fe:#f0ccc3;
+  --edge-in:#8b999e; --edge-b:#27343a; --vtx:#192225; --vtx-open:#ffffff;
+  --font:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif; --mono:'IBM Plex Mono',ui-monospace,'SFMono-Regular',Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1416; --panel:#162023; --ink:#e3eaec; --muted:#8f9da3; --line:#2a373b; --soft:#1d2a2e;
+  --accent:#58b6d6; --accent-soft:#17323c; --on-accent:#08181d;
+  --ok:#6ac792; --ok-soft:#173326; --warn:#e2a94b; --warn-soft:#3a2d13; --bad:#ef8170; --bad-soft:#3d1f1a; --e0:#ff9a2e;
+  --fa:#222d31; --fb:#1f3641; --fc:#1e3a30; --fd:#443324; --fe:#4f2b25;
+  --edge-in:#5f6f75; --edge-b:#b9c7cc; --vtx:#e3eaec; --vtx-open:#162023; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1416; --panel:#162023; --ink:#e3eaec; --muted:#8f9da3; --line:#2a373b; --soft:#1d2a2e;
+  --accent:#58b6d6; --accent-soft:#17323c; --on-accent:#08181d;
+  --ok:#6ac792; --ok-soft:#173326; --warn:#e2a94b; --warn-soft:#3a2d13; --bad:#ef8170; --bad-soft:#3d1f1a; --e0:#ff9a2e;
+  --fa:#222d31; --fb:#1f3641; --fc:#1e3a30; --fd:#443324; --fe:#4f2b25;
+  --edge-in:#5f6f75; --edge-b:#b9c7cc; --vtx:#e3eaec; --vtx-open:#162023; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.5;
+  padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1280px;margin:0 auto}
+h1{font-size:22px;font-weight:600;margin:0 0 2px;letter-spacing:-.01em;text-wrap:balance}
+.sub{color:var(--muted);margin:0 0 16px;max-width:78ch}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:16px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+.side{display:flex;flex-direction:column;gap:12px;min-width:0}
+.card h2{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.stage{padding:0;overflow:hidden}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}
+.bar .sp{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-weight:500;font-size:13px;background:var(--soft);color:var(--ink)}
+.pill.go{background:var(--accent-soft);color:var(--accent)} .pill.leaf{background:var(--ok-soft);color:var(--ok)} .pill.dead{background:var(--bad-soft);color:var(--bad)}
+.dot{width:8px;height:8px;border-radius:50%;background:currentColor}
+button,select,input,textarea{font:inherit;color:var(--ink)}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:5px 11px;font-weight:500}
+button:hover:not(:disabled){border-color:var(--accent)}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+button.small{padding:3px 8px;font-size:12px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input[type=text],input[type=number],select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:5px 8px;width:100%;min-width:0}
+textarea{font-family:var(--mono);font-size:12px;resize:vertical}
+label.chk{display:inline-flex;gap:6px;align-items:center;font-size:13px;color:var(--muted);cursor:pointer}
+#cv{display:block;width:100%;height:clamp(340px,64vh,680px);touch-action:none;cursor:grab;background:var(--bg)}
+#cv.drag{cursor:grabbing}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;padding:8px 12px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:18px;height:0;border-top:3px solid}
+.sq{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid var(--line)}
+.pfx{padding:10px 12px;border-top:1px solid var(--line)}
+.pfx-row{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;min-height:34px;align-items:center}
+.pc{flex:none;font-family:var(--mono);font-size:12px;min-width:30px;text-align:center;padding:3px 6px;border-radius:6px;background:var(--soft);border:1px solid var(--line);cursor:pointer}
+.pc.fr{background:var(--warn-soft);border-color:var(--warn);color:var(--warn);font-weight:500}
+.pc.e{border-color:var(--e0)}
+.pc:hover{border-color:var(--accent)}
+.pfx-line{display:flex;gap:8px;align-items:center}
+.pfx-line code{flex:1;min-width:0;font-family:var(--mono);font-size:12px;color:var(--muted);overflow-x:auto;white-space:nowrap;padding:4px 0}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px}
+.chip{display:flex;flex-direction:column;align-items:center;gap:0;padding:6px 4px;line-height:1.2}
+.chip b{font-family:var(--mono);font-size:18px;font-weight:500}
+.chip small{font-size:11px;color:var(--muted)}
+.chip.ok{border-color:var(--accent);background:var(--accent-soft)}
+.chip.no{border-style:dashed;background:transparent;color:var(--muted)}
+.chip.no b{text-decoration:line-through;text-decoration-thickness:1px}
+.chip.fz{grid-column:1/-1;flex-direction:row;justify-content:center;gap:10px;border-color:var(--warn);background:var(--warn-soft);color:var(--warn)}
+.chip.fz.no{background:transparent;border-style:dashed;color:var(--muted)}
+.chip.fz small{color:inherit}
+.note{font-size:13px;color:var(--muted);margin:8px 0 0;min-height:20px}
+.note.err{color:var(--bad)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted);min-width:0}
+.kv{display:grid;grid-template-columns:1fr auto;gap:2px 12px;font-size:13px}
+.kv dt{color:var(--muted)} .kv dd{margin:0;font-family:var(--mono);text-align:right}
+details summary{cursor:pointer;color:var(--muted);font-size:13px;margin-top:8px}
+.warnbox{margin-top:8px;padding:6px 8px;border-radius:7px;background:var(--warn-soft);color:var(--warn);font-size:12px}
+.hist{width:100%;height:84px;display:block}
+.hist text{font-family:var(--mono);font-size:9px;fill:var(--muted)}
+.hist rect{fill:var(--accent)}
+/* drawing */
+.face{stroke:none} .fa{fill:var(--fa)} .fb{fill:var(--fb)} .fc{fill:var(--fc)} .fd{fill:var(--fd)} .fe{fill:var(--fe)}
+.flab{font-family:var(--mono);font-size:11px;fill:var(--ink);text-anchor:middle;dominant-baseline:central;opacity:.8;pointer-events:none}
+.ein{stroke:var(--edge-in);stroke-width:1.2;fill:none} .eb{stroke:var(--edge-b);stroke-width:1.8;fill:none}
+.e0{stroke:var(--e0);stroke-width:4.5;stroke-linecap:round;fill:none}
+.eL{stroke:var(--bad);stroke-width:4;stroke-linecap:round;fill:none} .eL2{stroke:var(--warn);stroke-width:4;stroke-linecap:round;fill:none}
+.run{stroke:var(--accent);stroke-width:8;stroke-linecap:round;stroke-linejoin:round;fill:none;opacity:.42}
+.vc{fill:var(--vtx)} .vo{fill:var(--vtx-open);stroke:var(--vtx);stroke-width:1.6}
+.vr{fill:none;stroke:var(--accent);stroke-width:2.2}
+.zl{fill:url(#hL);stroke:var(--bad);stroke-width:1;stroke-dasharray:4 3} .zl2{fill:url(#hL2);stroke:var(--warn);stroke-width:1;stroke-dasharray:4 3}
+.hl{stroke:var(--bad);stroke-width:1.6;opacity:.5} .hl2{stroke:var(--warn);stroke-width:1.6;opacity:.6}
+.tag{font-family:var(--mono);font-size:12px;font-weight:500;text-anchor:middle;dominant-baseline:central}
+.tagbg{stroke-width:1}
+.dlab{font-family:var(--mono);font-size:9px;fill:var(--muted);text-anchor:middle;dominant-baseline:central}
+.vid{font-family:var(--mono);font-size:8px;fill:var(--muted)}
+.hint{font-size:12px;color:var(--muted)}
+.card h2 .hint{text-transform:none;letter-spacing:0;font-weight:400}
+@media (prefers-reduced-motion:no-preference){.pill .dot.live{animation:pulse 1s ease-in-out infinite}@keyframes pulse{50%{opacity:.3}}}
+</style>
+ 
+<div class="wrap">
+  <h1>Face-growing simulator</h1>
+  <p class="sub">Place faces across the open runs of a patch exactly as <code>grow_root.cpp</code> does, with the same pruning and the FREEZE move for a second large face (L2). Step by hand, replay a prefix, or let the search run for any number of nodes.</p>
+  <div class="grid">
+    <section class="card stage" aria-label="Patch">
+      <div class="bar">
+        <span class="pill" id="status"><i class="dot"></i><span id="statusTxt">…</span></span>
+        <span class="hint" id="sizeInfo"></span>
+        <span class="sp"></span>
+        <label class="chk"><input type="checkbox" id="tidy" checked>Tidy layout</label>
+        <label class="chk"><input type="checkbox" id="showDepth">Depths</label>
+        <label class="chk"><input type="checkbox" id="showIds">Vertex ids</label>
+        <button class="small" id="zoomOut" aria-label="Zoom out">−</button>
+        <button class="small" id="zoomIn" aria-label="Zoom in">+</button>
+        <button class="small" id="fit">Fit</button>
+      </div>
+      <svg id="cv" role="img" aria-label="Current patch with open runs, e0, and the large faces L and L2"></svg>
+      <div class="legend">
+        <span><i class="sw" style="border-color:var(--e0)"></i>e0</span>
+        <span><i class="sw" style="border-color:var(--bad)"></i>L: large face of the root</span>
+        <span><i class="sw" style="border-color:var(--warn)"></i>L2: frozen by a FREEZE move</span>
+        <span><i class="sw" style="border-color:var(--accent);opacity:.5"></i>next run to fill</span>
+        <span><svg width="12" height="12"><circle cx="6" cy="6" r="4.2" class="vo"/></svg>open vertex</span>
+        <span><svg width="12" height="12"><circle cx="6" cy="6" r="4" class="vc"/></svg>closed vertex</span>
+        <span><i class="sq" style="background:var(--fb)"></i>5–6<i class="sq" style="background:var(--fc)"></i>7–9<i class="sq" style="background:var(--fd)"></i>10–12<i class="sq" style="background:var(--fe)"></i>13+</span>
+      </div>
+      <div class="pfx">
+        <div class="pfx-row" id="pfxRow" aria-label="Choices made so far"></div>
+        <div class="pfx-line"><code id="pfxText"></code><button class="small" id="copyPfx">Copy prefix</button></div>
+      </div>
+    </section>
+ 
+    <aside class="side">
+      <section class="card" id="cardMove">
+        <h2>Next move <span class="hint" id="runInfo"></span></h2>
+        <div class="chips" id="chips"></div>
+        <p class="note" id="note"></p>
+        <div class="row" style="margin-top:8px">
+          <button id="undo">Undo</button><button id="reset">Back to root</button>
+        </div>
+      </section>
+ 
+      <section class="card">
+        <h2>Explore</h2>
+        <div class="row g2">
+          <label class="f">Nodes to visit<input type="number" id="nodesN" value="2000" min="1" max="100000000"></label>
+          <label class="f">Child order
+            <select id="order">
+              <option value="natural">Natural (as in the C++)</option>
+              <option value="random">Random</option>
+              <option value="big">Largest faces first, FREEZE first</option>
+              <option value="freeze">FREEZE first, then natural</option>
+            </select></label>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <label class="chk"><input type="checkbox" id="stopLeaf">Pause at each complete leaf</label>
+          <label class="chk"><input type="checkbox" id="slow">Slow (watch each node)</label>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button class="primary" id="run">Run</button><button id="pause" disabled>Pause</button><button id="stepNode">One node</button>
+        </div>
+        <p class="note" id="expNote">Runs the depth-first search below the current node. Moves you make by hand restart it from there.</p>
+      </section>
+ 
+      <section class="card">
+        <h2>Replay a prefix</h2>
+        <input type="text" id="pfxIn" placeholder="e.g. 4.9.6.6.8" spellcheck="false" autocomplete="off">
+        <div class="row" style="margin-top:8px"><button id="replay">Replay from root</button></div>
+        <p class="note" id="replayNote">Each number is a position in the size list; the number after the last size is FREEZE. On the run that holds e0, three more positions mean a 4-, 8- or 16-face.</p>
+      </section>
+ 
+      <section class="card">
+        <h2>Root and limits</h2>
+        <div class="row g2">
+          <label class="f">Cluster faces along L<input type="text" id="sizesIn" value="5,6,5" spellcheck="false"></label>
+          <label class="f">e0 edge<select id="e0Sel"></select></label>
+          <label class="f">R (dual depth)<input type="number" id="Rin" value="2" min="0" max="8"></label>
+          <label class="f">MAXL (L2 faces allowed)<input type="number" id="Lin" value="2" min="0" max="8"></label>
+        </div>
+        <label class="f" style="margin-top:8px">Size list<input type="text" id="szList" value="3,5,6,7,9,10,11,12,13" spellcheck="false"></label>
+        <div class="row" style="margin-top:8px"><button id="apply" class="primary">Apply</button></div>
+        <details><summary>Use an exact spec file instead</summary>
+          <textarea id="specTa" rows="6" placeholder="Paste the spec text written by write_spec in mkpatch.py"></textarea>
+          <label class="chk" style="margin-top:6px"><input type="checkbox" id="useSpec">Use this spec (ignores cluster and e0 above)</label>
+        </details>
+        <p class="note" id="setupNote"></p>
+      </section>
+ 
+      <section class="card">
+        <h2>Counters <span class="hint" id="cntSince"></span></h2>
+        <dl class="kv" id="kv"></dl>
+        <svg class="hist" id="hist" role="img" aria-label="Nodes visited by number of faces placed below the start"></svg>
+        <div class="hint">Bar height is log of the node count at each depth.</div>
+        <div id="warn"></div>
+      </section>
+    </aside>
+  </div>
+</div>
+ 
+<script>
+/* Face-growing engine: a port of grow_root.cpp (patch, place/undo, classify, dyadic and small-cut checks, FREEZE = L2). */
+(function (root) {
+'use strict';
+const DY = [4, 8, 16, 32, 64];
+const MAXV = 2000;
+ 
+/* ---------- cluster spec: port of mkpatch.py ---------- */
+function cluster(sizes) {
+  const m = sizes.length, par = new Map();
+  const find = a => { if (!par.has(a)) par.set(a, a); while (par.get(a) !== a) { par.set(a, par.get(par.get(a))); a = par.get(a); } return a; };
+  const union = (a, b) => { const rb = find(b); par.set(find(a), rb); };
+  const X = [], Y = [];
+  for (let i = 0; i <= m; i++) { X.push('x' + i); Y.push('y' + i); }
+  const inner = [];
+  sizes.forEach((s, i) => {
+    if (s === 3) { union(Y[i], Y[i + 1]); inner[i] = []; }
+    else { inner[i] = []; for (let j = 0; j < s - 4; j++) inner[i].push('q' + i + '_' + j); }
+  });
+  sizes.forEach((s, i) => {
+    if (s === 3 && i > 0 && i < m - 1) {
+      const a = inner[i - 1][inner[i - 1].length - 1], b = inner[i + 1][0];
+      if (a === undefined || b === undefined) throw new Error('a triangle needs 5-faces or larger on both sides');
+      union(a, b);
+    }
+  });
+  const ids = new Map();
+  const vid = v => { const r = find(v); if (!ids.has(r)) ids.set(r, ids.size); return ids.get(r); };
+  const faces = [];
+  sizes.forEach((s, i) => {
+    let cyc;
+    if (s === 3) cyc = [vid(X[i]), vid(X[i + 1]), vid(Y[i])];
+    else {
+      cyc = [vid(X[i]), vid(X[i + 1]), vid(Y[i + 1])];
+      for (const q of inner[i].slice().reverse()) cyc.push(vid(q));
+      cyc.push(vid(Y[i]));
+    }
+    if (cyc.length !== s || new Set(cyc).size !== s) throw new Error('face ' + i + ' of size ' + s + ' collapses');
+    faces.push(cyc);
+  });
+  const key = (a, b) => Math.min(a, b) + ',' + Math.max(a, b);
+  const edgeFaces = new Map();
+  faces.forEach((cyc, fi) => { for (let k = 0; k < cyc.length; k++) { const a = cyc[k], b = cyc[(k + 1) % cyc.length], kk = key(a, b); if (!edgeFaces.has(kk)) edgeFaces.set(kk, []); edgeFaces.get(kk).push(fi); } });
+  const n = ids.size;
+  const edges = [...edgeFaces.keys()].map(k => k.split(',').map(Number)).sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+  const adj = Array.from({ length: n }, () => []);
+  for (const [a, b] of edges) { adj[a].push(b); adj[b].push(a); }
+  for (let v = 0; v < n; v++) if (adj[v].length < 2 || adj[v].length > 3) throw new Error('vertex ' + v + ' has degree ' + adj[v].length);
+  const bedges = new Set([...edgeFaces].filter(([k, fs]) => fs.length === 1).map(([k]) => k));
+  const P = X.map(vid);
+  const B = [P[0]]; let prev = null, cur = P[0], nxt = P[1];
+  for (;;) {
+    B.push(nxt); prev = cur; cur = nxt;
+    if (cur === P[0]) break;
+    const c = adj[cur].filter(w => bedges.has(key(cur, w)) && w !== prev);
+    if (c.length !== 1) throw new Error('boundary is not a simple cycle');
+    nxt = c[0];
+    if (B.length > 4 * n + 10) throw new Error('boundary walk does not close');
+  }
+  B.pop();
+  if (B.length !== bedges.size) throw new Error('boundary size mismatch');
+  const Bin = B.map((a, i) => edgeFaces.get(key(a, B[(i + 1) % B.length]))[0]);
+  const fadj = faces.map(() => new Set());
+  for (const [k, fs] of edgeFaces) if (fs.length === 2) { fadj[fs[0]].add(fs[1]); fadj[fs[1]].add(fs[0]); }
+  return { n, edges, faces, P, B, Bin, fadj, edgeFaces, sizes: sizes.slice(), key };
+}
+function e0Candidates(cl) {
+  const Pset = new Set(); for (let i = 0; i + 1 < cl.P.length; i++) Pset.add(cl.key(cl.P[i], cl.P[i + 1]));
+  return cl.edges.filter(e => !Pset.has(cl.key(e[0], e[1])));
+}
+function dualDepths(cl, e0) {
+  const m = cl.sizes.length, fadj = cl.fadj.map(s => new Set(s)); fadj.push(new Set());
+  for (let i = 0; i < m; i++) { fadj[i].add(m); fadj[m].add(i); }
+  const d = new Map(), q = [];
+  for (const s of cl.edgeFaces.get(cl.key(e0[0], e0[1]))) { d.set(s, 0); q.push(s); }
+  while (q.length) { const f = q.shift(); for (const g of fadj[f]) if (!d.has(g)) { d.set(g, d.get(f) + 1); q.push(g); } }
+  return d;
+}
+function makeSpec(cl, e0, R) {
+  const d = dualDepths(cl, e0), INF = 1000, nb = cl.B.length;
+  const Pset = new Set(); for (let i = 0; i + 1 < cl.P.length; i++) Pset.add(cl.key(cl.P[i], cl.P[i + 1]));
+  const dep = [], fl = [];
+  for (let i = 0; i < nb; i++) {
+    const isP = Pset.has(cl.key(cl.B[i], cl.B[(i + 1) % nb]));
+    fl.push(isP ? 1 : 0); dep.push(isP ? INF : d.get(cl.Bin[i]));
+  }
+  return { n: cl.n, edges: cl.edges.map(e => e.slice()), R, B: cl.B.slice(), dep, fl, e0: e0.slice(),
+    faces: cl.faces.map((c, i) => ({ size: c.length, depth: d.get(i), cyc: c.slice() })) };
+}
+/* spec file text, same layout as write_spec in mkpatch.py */
+function specToText(s) {
+  const L = [s.n + ' ' + s.edges.length + ' ' + s.R];
+  for (const [a, b] of s.edges) L.push(a + ' ' + b);
+  L.push(String(s.B.length), s.B.join(' '), s.dep.join(' '), s.fl.join(' '), s.e0[0] + ' ' + s.e0[1], String(s.faces.length));
+  for (const f of s.faces) L.push(f.size + ' ' + f.depth + ' ' + f.cyc.join(' '));
+  return L.join('\n') + '\n';
+}
+function parseSpecText(txt) {
+  const t = txt.split(/\s+/).filter(x => x.length).map(Number);
+  if (t.some(x => !Number.isFinite(x))) throw new Error('spec contains a non-number');
+  let k = 0; const nx = () => { if (k >= t.length) throw new Error('spec ends early'); return t[k++]; };
+  const n = nx(), ne = nx(), R = nx(), edges = [];
+  for (let e = 0; e < ne; e++) edges.push([nx(), nx()]);
+  const nb = nx(), B = [], dep = [], fl = [];
+  for (let i = 0; i < nb; i++) B.push(nx()); for (let i = 0; i < nb; i++) dep.push(nx()); for (let i = 0; i < nb; i++) fl.push(nx());
+  const e0 = [nx(), nx()], nf = nx(), faces = [];
+  for (let f = 0; f < nf; f++) { const size = nx(), depth = nx(), cyc = []; for (let i = 0; i < size; i++) cyc.push(nx()); faces.push({ size, depth, cyc }); }
+  return { n, edges, R, B, dep, fl, e0, faces };
+}
+ 
+/* ---------- scratch buffers for the max-flow check ---------- */
+const F_head = new Int32Array(MAXV + 2), F_nxt = new Int32Array(6 * MAXV + 8), F_to = new Int32Array(6 * MAXV + 8),
+  F_cap = new Int32Array(6 * MAXV + 8), F_cap0 = new Int32Array(6 * MAXV + 8), F_par = new Int32Array(MAXV + 2), F_q = new Int32Array(MAXV + 2);
+class BudgetHit extends Error {}
+ 
+class Engine {
+  constructor(spec, opts) {
+    opts = opts || {};
+    this.R = opts.R != null ? opts.R : spec.R;
+    this.MAXL = opts.MAXL || 0;
+    this.sizes = (opts.sizes || [3, 5, 6, 7, 9, 10, 11, 12, 13]).slice();
+    this.cycBudget = opts.cycBudget || 400000;
+    this.spec = spec;
+    this.E0A = spec.e0[0]; this.E0B = spec.e0[1];
+    this.n = spec.n; this.deg = new Int32Array(MAXV); this.adj = new Array(MAXV);
+    for (let i = 0; i < MAXV; i++) this.adj[i] = new Int32Array(3);
+    for (const [a, b] of spec.edges) this.addEdge(a, b);
+    this.B = spec.B.slice(); this.dep = spec.dep.slice(); this.fl = spec.fl.slice();
+    this.nfaces = spec.faces.length; this.nL = 0;
+    this.faces = spec.faces.map(f => ({ size: f.size, depth: f.depth, cyc: f.cyc.slice() }));
+    this.hist = []; this.CUR = []; this.budgetHits = 0; this.overflow = false;
+    this.rootBadCycle = this.anyDyadicCycle();
+  }
+  isE0(u, v) { return (u === this.E0A && v === this.E0B) || (u === this.E0B && v === this.E0A); }
+  addEdge(u, v) { this.adj[u][this.deg[u]++] = v; this.adj[v][this.deg[v]++] = u; }
+  removeEdge(u, v) {
+    const { adj, deg } = this;
+    for (let i = 0; i < deg[u]; i++) if (adj[u][i] === v) { adj[u][i] = adj[u][--deg[u]]; break; }
+    for (let i = 0; i < deg[v]; i++) if (adj[v][i] === u) { adj[v][i] = adj[v][--deg[v]]; break; }
+  }
+  hasEdge(u, v) { for (let i = 0; i < this.deg[u]; i++) if (this.adj[u][i] === v) return true; return false; }
+ 
+  anyDyadicCycle() {
+    const n = this.n, { adj, deg } = this;
+    for (let s = 0; s < n; s++) {
+      const vis = new Uint8Array(n); vis[s] = 1; const st = [[s, 0]];
+      while (st.length) {
+        const tp = st[st.length - 1], v = tp[0];
+        if (tp[1] >= deg[v]) { vis[v] = 0; st.pop(); continue; }
+        const w = adj[v][tp[1]++];
+        if (this.isE0(v, w)) continue;
+        if (w === s && st.length >= 3) { if (DY.includes(st.length)) return true; continue; }
+        if (w <= s || vis[w]) continue;
+        if (st.length >= 64) continue;
+        vis[w] = 1; st.push([w, 0]);
+      }
+    }
+    return false;
+  }
+  bfsAvoidE0(src) {
+    const dist = new Int32Array(this.n).fill(-1), q = [src]; dist[src] = 0;
+    for (let h = 0; h < q.length; h++) { const v = q[h]; for (let i = 0; i < this.deg[v]; i++) { const w = this.adj[v][i]; if (this.isE0(v, w)) continue; if (dist[w] === -1) { dist[w] = dist[v] + 1; q.push(w); } } }
+    return dist;
+  }
+  bfsXY(src, x, y) {
+    const dist = new Int32Array(this.n).fill(-1), q = [src]; dist[src] = 0;
+    for (let h = 0; h < q.length; h++) {
+      const v = q[h];
+      for (let i = 0; i < this.deg[v]; i++) { const w = this.adj[v][i]; if (this.isE0(v, w) || (v === x && w === y) || (v === y && w === x)) continue; if (dist[w] === -1) { dist[w] = dist[v] + 1; q.push(w); } }
+    }
+    return dist;
+  }
+  cycDfs(v, rem, target, dist, vis) {
+    if (--this._bud < 0) throw new BudgetHit();
+    const { adj, deg } = this;
+    if (rem === 1) { for (let i = 0; i < deg[v]; i++) { const w = adj[v][i]; if (w === target && !this.isE0(v, w)) return true; } return false; }
+    for (let i = 0; i < deg[v]; i++) {
+      const w = adj[v][i];
+      if (w === target || vis[w] || this.isE0(v, w)) continue;
+      const d = dist[w]; if (d < 0 || d > rem - 1) continue;
+      vis[w] = 1; const r = this.cycDfs(w, rem - 1, target, dist, vis); vis[w] = 0; if (r) return true;
+    }
+    return false;
+  }
+  /* true iff the edge x-y closes no dyadic cycle avoiding e0 (returns the cycle length found otherwise via this.lastCycle) */
+  cycFree(x, y) {
+    this.lastCycle = 0;
+    const dist = this.bfsXY(y, x, y);
+    if (dist[x] === -1) return true;
+    const vis = new Uint8Array(this.n); vis[x] = 1; vis[y] = 1;
+    for (const L of DY) {
+      if (L > this.n || L - 1 < dist[x]) continue;
+      if (L - 1 === dist[x]) { this.lastCycle = L; return false; }
+      this._bud = this.cycBudget; let res;
+      try { res = this.cycDfs(x, L - 1, y, dist, vis); } catch (e) { if (e instanceof BudgetHit) { this.budgetHits++; vis.fill(0); vis[x] = 1; vis[y] = 1; res = false; } else throw e; }
+      if (res) { this.lastCycle = L; return false; }
+    }
+    return true;
+  }
+ 
+  /* ---- small cut check (cut3.h) ---- */
+  _build(mergeOpen) {
+    const n = this.n, { deg, adj } = this;
+    for (let v = 0; v <= n; v++) F_head[v] = -1;
+    let na = 0;
+    for (let u = 0; u < n; u++) for (let i = 0; i < deg[u]; i++) {
+      const w = adj[u][i]; if (u > w) continue;
+      const U = (mergeOpen && deg[u] === 2) ? n : u, V = (mergeOpen && deg[w] === 2) ? n : w;
+      if (U === V) continue;
+      F_to[na] = V; F_cap[na] = 1; F_nxt[na] = F_head[U]; F_head[U] = na++;
+      F_to[na] = U; F_cap[na] = 1; F_nxt[na] = F_head[V]; F_head[V] = na++;
+    }
+    return na;
+  }
+  _flowCut(src, T) {
+    const n = this.n;
+    for (let f = 0; f < 3; f++) {
+      for (let v = 0; v <= n; v++) F_par[v] = -2;
+      let qh = 0, qt = 0; F_q[qt++] = src; F_par[src] = -1;
+      while (qh < qt && F_par[T] === -2) {
+        const v = F_q[qh++];
+        for (let a = F_head[v]; a !== -1; a = F_nxt[a]) if (F_cap[a] > 0 && F_par[F_to[a]] === -2) { F_par[F_to[a]] = a; F_q[qt++] = F_to[a]; }
+      }
+      if (F_par[T] === -2) return true;
+      for (let v = T; v !== src; v = F_to[F_par[v] ^ 1]) { F_cap[F_par[v]]--; F_cap[F_par[v] ^ 1]++; }
+    }
+    return false;
+  }
+  smallCut(a, b) {
+    const n = this.n, deg = this.deg; let anyOpen = false;
+    for (let u = 0; u < n; u++) if (deg[u] === 2) { anyOpen = true; break; }
+    if (!anyOpen) {
+      if (deg[a] !== 3 || b < 0 || b === a || deg[b] !== 3) return false;
+      this._build(false); return this._flowCut(a, b);
+    }
+    const da = deg[a] === 3, db = deg[b] === 3;
+    if (!da && !db) return false;
+    const na = this._build(true);
+    if (da && db) F_cap0.set(F_cap.subarray(0, na));
+    if (da && this._flowCut(a, n)) return true;
+    if (!db) return false;
+    if (da) F_cap.set(F_cap0.subarray(0, na));
+    return this._flowCut(b, n);
+  }
+ 
+  /* ---- classification of the current patch ---- */
+  runsInfo() {
+    const { B, dep, fl, deg } = this, m = B.length, opens = [];
+    for (let i = 0; i < m; i++) if (deg[B[i]] === 2) opens.push(i);
+    const out = [], no = opens.length;
+    if (no < 2) return out;
+    for (let k = 0; k < no; k++) {
+      const i = opens[k], j = opens[(k + 1) % no]; let l = (j - i) % m; if (l <= 0) l += m;
+      let md = Infinity, e0 = false, flag = 0, i1 = i;
+      for (let t = 0; t < l; t++) { const i2 = i1 + 1 === m ? 0 : i1 + 1; md = Math.min(md, dep[i1]); if (fl[i1]) flag = Math.max(flag, fl[i1]); if (this.isE0(B[i1], B[i2])) e0 = true; i1 = i2; }
+      out.push({ d: md + 1, i, j, l, contains_e0: e0, flag });
+    }
+    return out;
+  }
+  /* c: 0 dead end, 1 complete leaf, 2 expandable (run = chosen run) */
+  classify() {
+    const { B, deg } = this, m = B.length; let no = 0;
+    for (let i = 0; i < m; i++) if (deg[B[i]] === 2) no++;
+    if (no === 0) return { c: 1, why: 'no open vertex left' };
+    if (no === 1) return { c: 0, why: 'only one open vertex' };
+    let best = null;
+    for (const r of this.runsInfo()) { if (r.flag) continue; if (!best || r.d < best.d) best = r; }
+    if (!best) return { c: 1, why: 'every open run touches L or L2' };
+    if (best.d > this.R) return { c: 1, why: 'next run is deeper than R', run: best };
+    return { c: 2, run: best };
+  }
+ 
+  /* ---- placement ---- */
+  choiceSizes(run) { const ch = this.sizes.slice(); if (run.contains_e0) ch.push(4, 8, 16); return ch; }
+  nodeCtx(run) {
+    const a = this.B[run.i], b = this.B[run.j];
+    const bd = this.bfsAvoidE0(b);
+    return { dab: bd[a], a, b };
+  }
+  _place(run, s) {
+    const { B, dep, fl, deg } = this, m = B.length, i = run.i, j = run.j, l = run.l, a = B[i], b = B[j], jn = s - l;
+    if (jn < 1) return null;
+    const newv = [];
+    if (jn === 1) { if (a === b || this.hasEdge(a, b)) return null; }
+    else { if (this.n + jn - 1 > MAXV) { this.overflow = true; return null; } for (let v = this.n; v < this.n + jn - 1; v++) newv.push(v); }
+    let span = (i - j) % m; if (span < 0) span += m;
+    const seq = [], ed = [], fg = [];
+    for (let t = 0; t <= span; t++) seq.push(B[(j + t) % m]);
+    for (let t = 0; t < span; t++) { ed.push(dep[(j + t) % m]); fg.push(fl[(j + t) % m]); }
+    for (const v of newv) seq.push(v);
+    const ad = run.contains_e0 ? 0 : run.d;
+    const prevflag = span > 0 ? fl[(j + span - 1) % m] : 0, nextflag = fl[j % m];
+    for (let t = 0; t < jn; t++) {
+      ed.push(ad); let f = 0;
+      if (jn === 1) f = Math.max(prevflag, nextflag); else if (t === 0) f = prevflag; else if (t === jn - 1) f = nextflag;
+      fg.push(f);
+    }
+    if (seq.length < 3) return null;
+    const U = { kind: 'face', oB: B, odep: dep, ofl: fl, on: this.n, newv, added: [], a, b, jn, size: s, run: Object.assign({}, run), oldBoundaryRun: [] };
+    for (let t = 0; t <= l; t++) U.oldBoundaryRun.push(B[(i + t) % m]);
+    let prev = a; for (const v of newv) { this.addEdge(prev, v); U.added.push([prev, v]); prev = v; }
+    this.addEdge(prev, b); U.added.push([prev, b]);
+    this.n += newv.length; this.nfaces++; this.B = seq; this.dep = ed; this.fl = fg;
+    const cyc = U.oldBoundaryRun.slice(); for (let t = newv.length - 1; t >= 0; t--) cyc.push(newv[t]);
+    this.faces.push({ size: s, depth: ad, cyc });
+    const mm = seq.length, op = [];
+    for (let t = 0; t < mm; t++) if (deg[seq[t]] === 2) op.push(t);
+    for (let k = 0; k < op.length; k++) {
+      const s0 = op[k], e1 = op[(k + 1) % op.length]; let len = (e1 - s0) % mm; if (len <= 0) len += mm;
+      let any = 0, t0 = s0; for (let t = 0; t < len; t++) { any = Math.max(any, this.fl[t0]); t0 = t0 + 1 === mm ? 0 : t0 + 1; }
+      if (any) { t0 = s0; for (let t = 0; t < len; t++) { this.fl[t0] = any; t0 = t0 + 1 === mm ? 0 : t0 + 1; } }
+    }
+    return U;
+  }
+  _unplace(U) {
+    for (let t = U.added.length; t-- > 0;) this.removeEdge(U.added[t][0], U.added[t][1]);
+    for (const v of U.newv) this.deg[v] = 0;
+    this.B = U.oB; this.dep = U.odep; this.fl = U.ofl; this.n = U.on; this.nfaces--; this.faces.pop();
+  }
+  /* try choice ci (index into choiceSizes(run), or choiceSizes(run).length = FREEZE). On success the move stays applied. */
+  tryMove(run, ci, ctx) {
+    const ch = this.choiceSizes(run);
+    if (ci === ch.length) {
+      if (run.contains_e0) return { ok: false, code: 'freeze-e0', reason: 'the run containing e0 cannot be frozen' };
+      if (this.nL >= this.MAXL) return { ok: false, code: 'freeze-max', reason: 'already ' + this.nL + ' of MAXL=' + this.MAXL + ' large faces used' };
+      const saved = [], m = this.B.length; let idx = run.i;
+      for (let t = 0; t < run.l; t++) { saved.push(this.fl[idx]); this.fl[idx] = 10 + run.d; idx = idx + 1 === m ? 0 : idx + 1; }
+      this.nL++; this.CUR.push(ci);
+      this.hist.push({ kind: 'freeze', ci, run: Object.assign({}, run), saved });
+      return { ok: true, code: 'ok' };
+    }
+    const s = ch[ci], jn = s - run.l;
+    if (jn < 1) return { ok: false, code: 'short', reason: 'a ' + s + '-face needs a run shorter than ' + s + ' (run has ' + run.l + ' edges)' };
+    ctx = ctx || this.nodeCtx(run);
+    if (ctx.dab >= 0 && DY.includes(ctx.dab + jn)) return { ok: false, code: 'dyad-pre', reason: 'closes a ' + (ctx.dab + jn) + '-cycle (shortest path avoiding e0 is ' + ctx.dab + ' + ' + jn + ' new edges)' };
+    const U = this._place(run, s);
+    if (!U) return { ok: false, code: 'invalid', reason: this.overflow ? 'vertex limit reached' : (jn === 1 ? 'the two ends are already adjacent or equal' : 'degenerate face') };
+    const a = U.added[0][0], b = U.added[U.added.length - 1][1];
+    if (this.smallCut(a, b)) { this._unplace(U); return { ok: false, code: 'cut', reason: 'forces a cut of 2 or fewer edges' }; }
+    if (!this.cycFree(U.added[0][0], U.added[0][1])) { const L = this.lastCycle; this._unplace(U); return { ok: false, code: 'cycle', reason: 'closes a ' + L + '-cycle avoiding e0' }; }
+    this.CUR.push(ci); this.hist.push(U);
+    return { ok: true, code: 'ok' };
+  }
+  undoMove() {
+    const h = this.hist.pop(); if (!h) return false;
+    this.CUR.pop();
+    if (h.kind === 'freeze') {
+      const m = this.B.length; let idx = h.run.i;
+      for (let t = 0; t < h.run.l; t++) { this.fl[idx] = h.saved[t]; idx = idx + 1 === m ? 0 : idx + 1; }
+      this.nL--;
+    } else this._unplace(h);
+    return true;
+  }
+  /* evaluate every choice at the current node without keeping any */
+  evaluate() {
+    const cl = this.classify(); if (cl.c !== 2) return { cl, choices: [] };
+    const run = cl.run, ch = this.choiceSizes(run), ctx = this.nodeCtx(run), out = [];
+    for (let ci = 0; ci <= ch.length; ci++) {
+      const isF = ci === ch.length, r = this.tryMove(run, ci, ctx);
+      if (r.ok) this.undoMove();
+      out.push({ ci, freeze: isF, size: isF ? null : ch[ci], jn: isF ? null : ch[ci] - run.l, ok: r.ok, code: r.code, reason: r.reason || '' });
+    }
+    return { cl, choices: out };
+  }
+}
+ 
+/* ---------- explorer: the DFS of grow_root.cpp as a resumable state machine ---------- */
+class Explorer {
+  constructor(engine, opt) {
+    this.E = engine; this.opt = Object.assign({ order: 'natural', stopAtLeaf: false }, opt || {});
+    this.reset();
+  }
+  reset() {
+    this.stack = []; this.mode = 'enter'; this.done = false;
+    this.base = this.E.CUR.length; this.nf0 = this.E.nfaces;
+    this.st = { nodes: 0, leaves: 0, dead: 0, byNL: {}, depthHist: {}, pruned: { 'dyad-pre': 0, invalid: 0, cut: 0, cycle: 0, short: 0 }, moves: 0, freezes: 0, maxPrefix: 0, maxFaces: 0, leafWhy: {} };
+    this.rng = this.opt.seed != null ? this.opt.seed : 12345;
+  }
+  rand() { this.rng = (this.rng * 1664525 + 1013904223) >>> 0; return this.rng / 4294967296; }
+  orderFor(len, frozenOk) {
+    const idx = []; for (let i = 0; i <= len; i++) idx.push(i);
+    const o = this.opt.order;
+    if (o === 'random') { for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(this.rand() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; } }
+    else if (o === 'big') idx.reverse();           // freeze first, then the largest sizes
+    else if (o === 'freeze') { idx.unshift(idx.pop()); }
+    return idx;
+  }
+  /* one micro-step; returns 'moved' | 'enter' | 'leaf' | 'dead' | 'done' */
+  step() {
+    const E = this.E, st = this.st;
+    if (this.done) return 'done';
+    if (this.mode === 'enter') {
+      st.nodes++;
+      const prefLen = E.CUR.length - this.base; if (prefLen > st.maxPrefix) st.maxPrefix = prefLen;
+      if (E.nfaces - this.nf0 > st.maxFaces) st.maxFaces = E.nfaces - this.nf0;
+      const cl = E.classify();
+      if (cl.c === 1) { st.leaves++; st.byNL[E.nL] = (st.byNL[E.nL] || 0) + 1; st.leafWhy[cl.why] = (st.leafWhy[cl.why] || 0) + 1; this.mode = 'return'; return 'leaf'; }
+      if (cl.c === 0) { st.dead++; this.mode = 'return'; return 'dead'; }
+      const run = cl.run, ch = E.choiceSizes(run);
+      const k = E.nfaces - this.nf0; st.depthHist[k] = (st.depthHist[k] || 0) + 1;
+      this.stack.push({ run, ctx: E.nodeCtx(run), order: this.orderFor(ch.length), k: 0, placed: false });
+      this.mode = 'next'; return 'enter';
+    }
+    if (this.mode === 'next') {
+      const fr = this.stack[this.stack.length - 1];
+      while (fr.k < fr.order.length) {
+        const ci = fr.order[fr.k++], r = E.tryMove(fr.run, ci, fr.ctx);
+        if (r.ok) { fr.placed = true; st.moves++; if (ci === E.choiceSizes(fr.run).length) st.freezes++; this.mode = 'enter'; return 'moved'; }
+        if (st.pruned[r.code] !== undefined) st.pruned[r.code]++;
+      }
+      this.stack.pop(); this.mode = 'return';
+      if (!this.stack.length) { this.done = true; return 'done'; }
+      return 'enter';
+    }
+    /* return: undo the move of the parent frame, then continue with its next choice */
+    if (!this.stack.length) { this.done = true; return 'done'; }
+    E.undoMove(); this.stack[this.stack.length - 1].placed = false; this.mode = 'next';
+    return 'enter';
+  }
+  /* run until maxNodes nodes were entered, or ms elapsed; stops early at a leaf when stopAtLeaf */
+  run(maxNodes, ms) {
+    const t0 = Date.now(), n0 = this.st.nodes; let last = 'enter';
+    while (!this.done && this.st.nodes - n0 < maxNodes) {
+      last = this.step();
+      if (last === 'leaf' && this.opt.stopAtLeaf) return 'leaf';
+      if (ms && Date.now() - t0 > ms) return 'time';
+    }
+    return this.done ? 'done' : 'budget';
+  }
+}
+ 
+const API = { Engine, Explorer, cluster, e0Candidates, makeSpec, specToText, parseSpecText, DY, MAXV };
+if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.GrowSim = API;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+ 
+</script>
+<script>
+(function () {
+'use strict';
+const { Engine, Explorer, cluster, e0Candidates, makeSpec, parseSpecText } = GrowSim;
+const UE = 34;
+const $ = id => document.getElementById(id);
+const S = { E: null, exp: null, expOK: false, running: false, remaining: 0, view: null, autoFit: true, rootPos: null, pos: null, cl: null, evalRes: null, cl0: null, cands: [], cache: null, timer: 0, startedAt: 0 };
+const f1 = x => (Math.round(x * 10) / 10).toString();
+const binCls = s => s <= 4 ? 'fa' : s <= 6 ? 'fb' : s <= 9 ? 'fc' : s <= 12 ? 'fd' : 'fe';
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+ 
+/* ---------------- layout ---------------- */
+function rootLayout(spec) {
+  const n = spec.n, nb = spec.B.length, pos = new Float64Array(2 * n).fill(NaN), r = Math.max(nb * UE / (2 * Math.PI), UE);
+  let sx = 0, sy = 0, c = 0;
+  spec.fl.forEach((f, k) => { if (f) { const a = 2 * Math.PI * (k + .5) / nb; sx += Math.cos(a); sy += Math.sin(a); c++; } });
+  const th0 = -Math.PI / 2 - (c ? Math.atan2(sy, sx) : 0);
+  spec.B.forEach((v, k) => { const th = th0 + 2 * Math.PI * k / nb; pos[2 * v] = r * Math.cos(th); pos[2 * v + 1] = r * Math.sin(th); });
+  const inner = []; for (let v = 0; v < n; v++) if (Number.isNaN(pos[2 * v])) { inner.push(v); pos[2 * v] = 0; pos[2 * v + 1] = 0; }
+  if (inner.length) {
+    const nbr = Array.from({ length: n }, () => []); for (const [a, b] of spec.edges) { nbr[a].push(b); nbr[b].push(a); }
+    for (let it = 0; it < 300; it++) for (const v of inner) { let x = 0, y = 0; for (const w of nbr[v]) { x += pos[2 * w]; y += pos[2 * w + 1]; } pos[2 * v] = x / nbr[v].length; pos[2 * v + 1] = y / nbr[v].length; }
+  }
+  return pos;
+}
+function placeArc(pos, a, b, newv, jn) {
+  if (!newv.length) return;
+  const ax = pos[2 * a], ay = pos[2 * a + 1], bx = pos[2 * b], by = pos[2 * b + 1], dx = bx - ax, dy = by - ay, c = Math.hypot(dx, dy);
+  let nx, ny;
+  if (c > 1e-6) { nx = dy / c; ny = -dx / c; } else { nx = ax; ny = ay; const h = Math.hypot(nx, ny) || 1; nx /= h; ny /= h; }
+  const L = Math.max(jn * UE, c * 1.12), ratio = Math.min(c / L, 0.99999);
+  let lo = 1e-6, hi = 2 * Math.PI - 1e-6;
+  for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2, f = Math.sin(m / 2) / (m / 2); if (f > ratio) lo = m; else hi = m; }
+  const th = (lo + hi) / 2, R = L / th, mx = (ax + bx) / 2, my = (ay + by) / 2, k = R * Math.cos(th / 2);
+  const cx = mx - nx * k, cy = my - ny * k, pa = Math.atan2(ay - cy, ax - cx), pm = Math.atan2(cy + ny * R - cy, cx + nx * R - cx);
+  let diff = pm - pa; while (diff > Math.PI) diff -= 2 * Math.PI; while (diff <= -Math.PI) diff += 2 * Math.PI;
+  const sg = diff >= 0 ? 1 : -1;
+  newv.forEach((v, i) => { const p = pa + sg * th * (i + 1) / jn; pos[2 * v] = cx + R * Math.cos(p); pos[2 * v + 1] = cy + R * Math.sin(p); });
+}
+function relax(pos, E) {
+  const n = E.n, fx = new Float64Array(n), fy = new Float64Array(n), edges = [];
+  for (let u = 0; u < n; u++) for (let i = 0; i < E.deg[u]; i++) { const w = E.adj[u][i]; if (u < w) edges.push([u, w]); }
+  const isAdj = new Set(edges.map(e => e[0] * 4096 + e[1])), R2 = (2.4 * UE) ** 2;
+  for (let it = 0; it < 70; it++) {
+    fx.fill(0); fy.fill(0);
+    for (const [u, w] of edges) { const dx = pos[2 * w] - pos[2 * u], dy = pos[2 * w + 1] - pos[2 * u + 1], d = Math.hypot(dx, dy) || 1e-6, f = 0.18 * (d - UE) / d; fx[u] += f * dx; fy[u] += f * dy; fx[w] -= f * dx; fy[w] -= f * dy; }
+    for (let u = 0; u < n; u++) for (let w = u + 1; w < n; w++) {
+      const dx = pos[2 * w] - pos[2 * u], dy = pos[2 * w + 1] - pos[2 * u + 1], d2 = dx * dx + dy * dy;
+      if (d2 > R2 || isAdj.has(u * 4096 + w)) continue;
+      const d = Math.sqrt(d2) || 1e-6, f = 0.5 * (2.4 * UE - d) / d * 0.35; fx[u] -= f * dx; fy[u] -= f * dy; fx[w] += f * dx; fy[w] += f * dy;
+    }
+    for (let v = 0; v < n; v++) { pos[2 * v] += Math.max(-6, Math.min(6, fx[v])); pos[2 * v + 1] += Math.max(-6, Math.min(6, fy[v])); }
+  }
+}
+function computeLayout(E, tidy) {
+  const pos = new Float64Array(2 * Math.max(E.n, 1)); pos.set(S.rootPos);
+  for (const h of E.hist) if (h.kind === 'face') placeArc(pos, h.a, h.b, h.newv, h.jn);
+  if (tidy && E.n <= 360) relax(pos, E);
+  return pos;
+}
+ 
+/* ---------------- drawing ---------------- */
+function outward(pts, closed) {
+  const n = pts.length, out = [];
+  for (let i = 0; i < n; i++) {
+    const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[Math.min(n - 1, i + 1)];
+    let dx = p2[0] - p0[0], dy = p2[1] - p0[1]; const d = Math.hypot(dx, dy) || 1; out.push([dy / d, -dx / d]);
+  }
+  return out;
+}
+function drawCanvas() {
+  const E = S.E, pos = S.pos, B = E.B, m = B.length, P = v => [pos[2 * v], pos[2 * v + 1]];
+  let o = '<defs><pattern id="hL" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" class="hl"/></pattern><pattern id="hL2" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" class="hl2"/></pattern></defs>';
+  for (const f of E.faces) {
+    o += '<polygon class="face ' + binCls(f.size) + '" points="' + f.cyc.map(v => f1(pos[2 * v]) + ',' + f1(pos[2 * v + 1])).join(' ') + '"/>';
+  }
+  /* zones of L and L2 outside the flagged boundary stretches */
+  const cls = k => { const f = E.fl[((k % m) + m) % m]; return f >= 10 ? 2 : f > 0 ? 1 : 0; };
+  let start = -1; for (let k = 0; k < m; k++) if (cls(k) !== cls(k - 1)) { start = k; break; }
+  const tags = []; let zones = '';
+  if (start >= 0) {
+    let k = start, cnt = 0;
+    while (cnt < m) {
+      const c = cls(k); let len = 0; while (len < m - cnt && cls(k + len) === c) len++;
+      if (c) {
+        const vs = []; for (let t = 0; t <= len; t++) vs.push(B[(k + t) % m]);
+        const pts = vs.map(P), nrm = outward(pts), off = 20, up = pts.map((p, i) => [p[0] + nrm[i][0] * off, p[1] + nrm[i][1] * off]);
+        const poly = pts.concat(up.slice().reverse()).map(p => f1(p[0]) + ',' + f1(p[1])).join(' ');
+        zones += '<polygon class="' + (c === 2 ? 'zl2' : 'zl') + '" points="' + poly + '"/>';
+        const mid = Math.floor(vs.length / 2), mp = pts[mid], mn = nrm[mid];
+        tags.push({ x: mp[0] + mn[0] * 34, y: mp[1] + mn[1] * 34, c, d: E.fl[(k) % m] - 10 });
+      }
+      k += len; cnt += len;
+    }
+  } else if (cls(0)) { /* whole boundary flagged */ }
+  o += zones;
+  /* edges */
+  const bmap = new Map(); for (let k = 0; k < m; k++) { const a = B[k], b = B[(k + 1) % m]; bmap.set(Math.min(a, b) * 4096 + Math.max(a, b), k); }
+  let ein = '', eb = '', e0 = '', eL = '', eL2 = '';
+  for (let u = 0; u < E.n; u++) for (let i = 0; i < E.deg[u]; i++) {
+    const w = E.adj[u][i]; if (u > w) continue;
+    const seg = 'M' + f1(pos[2 * u]) + ' ' + f1(pos[2 * u + 1]) + 'L' + f1(pos[2 * w]) + ' ' + f1(pos[2 * w + 1]);
+    const bk = bmap.get(u * 4096 + w);
+    if (E.isE0(u, w)) e0 += seg;
+    else if (bk !== undefined) { const f = E.fl[bk]; if (f >= 10) eL2 += seg; else if (f > 0) eL += seg; else eb += seg; }
+    else ein += seg;
+  }
+  o += '<path class="ein" d="' + ein + '"/><path class="eb" d="' + eb + '"/><path class="eL" d="' + eL + '"/><path class="eL2" d="' + eL2 + '"/><path class="e0" d="' + e0 + '"/>';
+  /* next run */
+  const cl = S.cl;
+  if (cl && cl.run && cl.c === 2) {
+    const r = cl.run; let d = '', ends = [];
+    for (let t = 0; t <= r.l; t++) { const v = B[(r.i + t) % m]; d += (t ? 'L' : 'M') + f1(pos[2 * v]) + ' ' + f1(pos[2 * v + 1]); }
+    o += '<path class="run" d="' + d + '"/>';
+    for (const v of [B[r.i], B[r.j]]) o += '<circle class="vr" cx="' + f1(pos[2 * v]) + '" cy="' + f1(pos[2 * v + 1]) + '" r="8"/>';
+  }
+  /* labels */
+  for (const f of E.faces) {
+    let x = 0, y = 0; for (const v of f.cyc) { x += pos[2 * v]; y += pos[2 * v + 1]; } x /= f.cyc.length; y /= f.cyc.length;
+    o += '<text class="flab" x="' + f1(x) + '" y="' + f1(y) + '">' + f.size + '</text>';
+  }
+  for (const t of tags) {
+    const txt = t.c === 2 ? 'L2' : 'L', w = txt.length * 8 + 14, col = t.c === 2 ? 'var(--warn)' : 'var(--bad)', bg = t.c === 2 ? 'var(--warn-soft)' : 'var(--bad-soft)';
+    o += '<rect class="tagbg" x="' + f1(t.x - w / 2) + '" y="' + f1(t.y - 10) + '" width="' + w + '" height="20" rx="10" fill="' + bg + '" stroke="' + col + '"/><text class="tag" x="' + f1(t.x) + '" y="' + f1(t.y) + '" fill="' + col + '">' + txt + '</text>';
+  }
+  if ($('showDepth').checked) {
+    for (let k = 0; k < m; k++) {
+      const a = P(B[k]), b = P(B[(k + 1) % m]), dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1;
+      const dv = E.dep[k] >= 1000 ? '∞' : E.dep[k];
+      o += '<text class="dlab" x="' + f1((a[0] + b[0]) / 2 + dy / d * -9) + '" y="' + f1((a[1] + b[1]) / 2 + dx / d * 9) + '">' + dv + '</text>';
+    }
+  }
+  /* vertices */
+  const ids = $('showIds').checked;
+  for (let v = 0; v < E.n; v++) {
+    const x = f1(pos[2 * v]), y = f1(pos[2 * v + 1]);
+    o += E.deg[v] === 2 ? '<circle class="vo" cx="' + x + '" cy="' + y + '" r="4.2"/>' : '<circle class="vc" cx="' + x + '" cy="' + y + '" r="3.4"/>';
+    if (ids) o += '<text class="vid" x="' + f1(pos[2 * v] + 5) + '" y="' + f1(pos[2 * v + 1] - 5) + '">' + v + '</text>';
+  }
+  $('cv').innerHTML = o;
+  applyView();
+}
+function bbox() {
+  const E = S.E, pos = S.pos; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (let v = 0; v < E.n; v++) { const x = pos[2 * v], y = pos[2 * v + 1]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const pad = 70; return { x: x0 - pad, y: y0 - pad, w: Math.max(x1 - x0 + 2 * pad, 200), h: Math.max(y1 - y0 + 2 * pad, 200) };
+}
+function applyView() {
+  const svg = $('cv');
+  if (S.autoFit || !S.view) S.view = bbox();
+  const r = svg.getBoundingClientRect(), W = r.width || 600, H = r.height || 400, v = S.view, asp = W / H;
+  let vw = v.w, vh = v.h; if (vw / vh < asp) vw = vh * asp; else vh = vw / asp;
+  const vx = v.x + v.w / 2 - vw / 2, vy = v.y + v.h / 2 - vh / 2;
+  svg.setAttribute('viewBox', f1(vx) + ' ' + f1(vy) + ' ' + f1(vw) + ' ' + f1(vh));
+  S.vb = { x: vx, y: vy, w: vw, h: vh };
+}
+function zoom(k, cx, cy) {
+  if (S.autoFit) { applyView(); S.view = Object.assign({}, S.vb); }
+  S.autoFit = false; const b = S.vb; if (cx == null) { cx = b.x + b.w / 2; cy = b.y + b.h / 2; }
+  S.view = { x: cx - (cx - b.x) * k, y: cy - (cy - b.y) * k, w: b.w * k, h: b.h * k }; applyView();
+}
+(function wirePan() {
+  const svg = $('cv'); let drag = null;
+  svg.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY }; svg.setPointerCapture(e.pointerId); svg.classList.add('drag'); if (S.autoFit) { applyView(); S.view = Object.assign({}, S.vb); S.autoFit = false; } });
+  svg.addEventListener('pointermove', e => {
+    if (!drag) return; const r = svg.getBoundingClientRect(), b = S.vb, k = b.w / r.width;
+    S.view = { x: S.view.x - (e.clientX - drag.x) * k, y: S.view.y - (e.clientY - drag.y) * k, w: S.view.w, h: S.view.h };
+    drag = { x: e.clientX, y: e.clientY }; applyView();
+  });
+  const end = () => { drag = null; svg.classList.remove('drag'); }; svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
+  svg.addEventListener('wheel', e => {
+    e.preventDefault(); const r = svg.getBoundingClientRect(), b = S.vb;
+    zoom(e.deltaY > 0 ? 1.15 : 1 / 1.15, b.x + (e.clientX - r.left) / r.width * b.w, b.y + (e.clientY - r.top) / r.height * b.h);
+  }, { passive: false });
+  window.addEventListener('resize', () => { if (S.E) applyView(); });
+})();
+ 
+/* ---------------- panels ---------------- */
+function statusText() {
+  const E = S.E, c = S.cl; let cls = 'pill', txt;
+  if (c.c === 2) { cls += ' go'; const r = c.run; txt = 'Next run: depth ' + r.d + ', ' + r.l + ' edge' + (r.l > 1 ? 's' : '') + (r.contains_e0 ? ', holds e0' : ''); }
+  else if (c.c === 1) { cls += ' leaf'; txt = 'Complete leaf: ' + c.why; }
+  else { cls += ' dead'; txt = 'Dead end: ' + c.why; }
+  const el = $('status'); el.className = cls + ''; $('statusTxt').textContent = txt;
+  el.querySelector('.dot').className = 'dot' + (S.running ? ' live' : '');
+  $('sizeInfo').textContent = E.nfaces + ' faces · ' + E.n + ' vertices · L2 used ' + E.nL + '/' + E.MAXL;
+}
+function renderChoices() {
+  const box = $('chips'), E = S.E, ev = S.evalRes;
+  if (S.running || !ev || ev.cl.c !== 2) {
+    box.innerHTML = ''; $('runInfo').textContent = '';
+    $('note').className = 'note';
+    $('note').textContent = S.running ? 'Search running.' : (S.cl.c === 2 ? '' : 'Nothing left to place here. Undo, or go back to the root.');
+    return;
+  }
+  const r = ev.cl.run; $('runInfo').textContent = r.l + '-edge run · new face depth ' + (r.contains_e0 ? 0 : r.d);
+  let h = '';
+  for (const c of ev.choices) {
+    if (c.freeze) {
+      h += '<button class="chip fz' + (c.ok ? '' : ' no') + '" data-ci="' + c.ci + '"' + (c.ok ? '' : ' data-why="' + esc(c.reason) + '"') + '><b>L2</b><span>freeze this run <small>#' + c.ci + ' · ' + E.nL + '/' + E.MAXL + ' used</small></span></button>';
+      continue;
+    }
+    const tag = c.ok ? '+' + c.jn + ' edges' : ({ short: 'too small', 'dyad-pre': 'dyadic', invalid: 'invalid', cut: '2-cut', cycle: 'dyadic' }[c.code] || c.code);
+    h += '<button class="chip ' + (c.ok ? 'ok' : 'no') + '" data-ci="' + c.ci + '"' + (c.ok ? '' : ' data-why="' + esc(c.size + '-face: ' + c.reason) + '"') + '><b>' + c.size + '</b><small>#' + c.ci + ' · ' + tag + '</small></button>';
+  }
+  box.innerHTML = h;
+  const n = $('note'); n.className = 'note'; n.textContent = S.note || 'Click a size to place that face across the highlighted run. Dashed sizes are pruned; click one to see why.';
+}
+function renderPrefix() {
+  const E = S.E; let h = '';
+  E.hist.forEach((x, k) => {
+    const isF = x.kind === 'freeze', lab = isF ? 'L2' : x.size;
+    h += '<button class="pc' + (isF ? ' fr' : '') + (x.run && x.run.contains_e0 ? ' e' : '') + '" data-k="' + (k + 1) + '" title="step ' + (k + 1) + ': index ' + x.ci + (isF ? ', freeze' : ', ' + x.size + '-face') + '">' + lab + '</button>';
+  });
+  if (!h) h = '<span class="hint">No faces placed yet: this is the root.</span>';
+  const row = $('pfxRow'); const atEnd = row.scrollLeft + row.clientWidth >= row.scrollWidth - 8;
+  row.innerHTML = h; if (atEnd) row.scrollLeft = row.scrollWidth;
+  $('pfxText').textContent = E.CUR.join('.') || '(root)';
+}
+function renderStats() {
+  const x = S.exp, st = x ? x.st : null, E = S.E;
+  $('cntSince').textContent = x ? (x.done ? 'subtree finished' : 'since Run') : 'press Run';
+  const nl = st ? Object.keys(st.byNL).sort().map(k => 'L2×' + k + ': ' + st.byNL[k]).join('  ') || '—' : '—';
+  const rows = st ? [
+    ['nodes visited', st.nodes], ['complete leaves', st.leaves], ['dead ends', st.dead], ['leaves by L2 used', nl],
+    ['pruned: dyadic precheck', st.pruned['dyad-pre']], ['pruned: dyadic cycle', st.pruned.cycle], ['pruned: 2-edge cut', st.pruned.cut], ['pruned: invalid', st.pruned.invalid],
+    ['FREEZE moves tried', st.freezes], ['deepest prefix', st.maxPrefix], ['most faces added', st.maxFaces]
+  ] : [['prefix length now', E.CUR.length], ['faces added now', E.nfaces - E.spec.faces.length], ['L2 used now', E.nL + ' of ' + E.MAXL]];
+  $('kv').innerHTML = rows.map(r => '<dt>' + r[0] + '</dt><dd>' + r[1] + '</dd>').join('');
+  const hs = $('hist'); hs.setAttribute('viewBox', '0 0 300 84');
+  if (st && Object.keys(st.depthHist).length) {
+    const ks = Object.keys(st.depthHist).map(Number), mx = Math.max(...ks), top = Math.max(...Object.values(st.depthHist)), bw = 300 / (mx + 1); let o = '';
+    for (let k = 0; k <= mx; k++) { const c = st.depthHist[k] || 0, hh = c ? 56 * Math.log10(1 + c) / Math.log10(1 + top) : 0; o += '<rect x="' + f1(k * bw + 1) + '" y="' + f1(62 - hh) + '" width="' + f1(Math.max(bw - 2, 1)) + '" height="' + f1(hh) + '"><title>' + k + ' faces: ' + c + ' nodes</title></rect>'; }
+    o += '<text x="0" y="78">0</text><text x="300" y="78" text-anchor="end">' + mx + ' faces</text>'; hs.innerHTML = o;
+  } else hs.innerHTML = '<text x="0" y="40">The depth histogram appears after a run.</text>';
+  const w = []; if (E.budgetHits) w.push('The cycle search hit its work limit ' + E.budgetHits + ' time' + (E.budgetHits > 1 ? 's' : '') + '. Those branches were kept instead of pruned, so counts can be higher than in the C++.');
+  if (E.overflow) w.push('A face would exceed the 2000-vertex limit; the C++ exits with an error here.');
+  $('warn').innerHTML = w.map(t => '<div class="warnbox">' + t + '</div>').join('');
+}
+function refresh(full) {
+  const E = S.E; S.cl = E.classify();
+  S.evalRes = (!S.running && full !== false) ? E.evaluate() : null;
+  S.pos = computeLayout(E, $('tidy').checked && !S.running);
+  drawCanvas(); statusText(); renderChoices(); renderPrefix(); renderStats();
+  $('undo').disabled = S.running || !E.hist.length; $('reset').disabled = S.running || !E.hist.length;
+  $('run').disabled = S.running; $('pause').disabled = !S.running; $('stepNode').disabled = S.running;
+}
+ 
+/* ---------------- setup ---------------- */
+function parseList(str, what, min) {
+  const a = str.split(/[\s,]+/).filter(Boolean).map(Number);
+  if (!a.length || a.some(x => !Number.isInteger(x) || x < min)) throw new Error(what + ' must be whole numbers ≥ ' + min + ', separated by commas');
+  return a;
+}
+function rebuildE0(keep) {
+  const sel = $('e0Sel'); let cl;
+  try { cl = cluster(parseList($('sizesIn').value, 'Cluster sizes', 3)); } catch (e) { sel.innerHTML = ''; throw e; }
+  S.cl0 = cl; S.cands = e0Candidates(cl);
+  sel.innerHTML = S.cands.map((e, i) => { const fs = cl.edgeFaces.get(cl.key(e[0], e[1])); return '<option value="' + i + '">#' + i + '  ' + e[0] + '–' + e[1] + '  (' + fs.map(f => 'F' + f + ':' + cl.sizes[f]).join(' | ') + ')</option>'; }).join('');
+  sel.value = String(Math.min(keep || 0, S.cands.length - 1));
+}
+function applySetup(quiet) {
+  stopRun();
+  const note = $('setupNote'); note.className = 'note'; note.textContent = '';
+  try {
+    const R = parseInt($('Rin').value, 10), MAXL = parseInt($('Lin').value, 10);
+    if (!(R >= 0) || !(MAXL >= 0)) throw new Error('R and MAXL must be 0 or more');
+    const sizes = parseList($('szList').value, 'Size list', 3);
+    let spec;
+    if ($('useSpec').checked && $('specTa').value.trim()) { spec = parseSpecText($('specTa').value); $('Rin').value = spec.R; }
+    else { rebuildE0(+$('e0Sel').value || 0); spec = makeSpec(S.cl0, S.cands[+$('e0Sel').value], R); }
+    S.E = new Engine(spec, { R: $('useSpec').checked && $('specTa').value.trim() ? spec.R : R, MAXL, sizes, cycBudget: 400000 });
+    S.rootPos = rootLayout(spec);
+    if (S.E.rootBadCycle) { note.className = 'note err'; note.textContent = 'This root already contains a 4-, 8-, 16-, 32- or 64-cycle avoiding e0, so the configuration is impossible (the C++ prints the same).'; }
+  } catch (e) { note.className = 'note err'; note.textContent = e.message; if (!S.E) return; return; }
+  S.exp = null; S.expOK = false; S.autoFit = true; S.note = '';
+  $('expNote').textContent = 'Runs the depth-first search below the current node. Moves you make by hand restart it from there.';
+  refresh();
+}
+ 
+/* ---------------- manual moves ---------------- */
+function invalidateExp() { S.expOK = false; }
+function manualMove(ci) {
+  const E = S.E, cl = E.classify(); if (cl.c !== 2) return;
+  const r = E.tryMove(cl.run, ci);
+  if (!r.ok) { S.note = r.reason; refresh(); $('note').className = 'note err'; return; }
+  S.note = ''; invalidateExp(); refresh();
+}
+function undoTo(k) { const E = S.E; while (E.hist.length > k) E.undoMove(); S.note = ''; invalidateExp(); refresh(); }
+function replay() {
+  stopRun(); const note = $('replayNote'), txt = $('pfxIn').value.trim();
+  const toks = txt.split(/[^0-9]+/).filter(Boolean).map(Number);
+  if (!toks.length) { note.className = 'note err'; note.textContent = 'Enter a prefix such as 4.9.6.6.'; return; }
+  const E = S.E; while (E.hist.length) E.undoMove();
+  let k = 0, msg = '', bad = false;
+  for (; k < toks.length; k++) {
+    const cl = E.classify();
+    if (cl.c !== 2) { msg = 'Stopped before step ' + (k + 1) + ': the patch is already a ' + (cl.c === 1 ? 'complete leaf (' + cl.why + ')' : 'dead end (' + cl.why + ')') + '.'; bad = true; break; }
+    const len = E.choiceSizes(cl.run).length;
+    if (toks[k] > len) { msg = 'Step ' + (k + 1) + ': index ' + toks[k] + ' does not exist here (valid range 0–' + len + ').'; bad = true; break; }
+    const r = E.tryMove(cl.run, toks[k]);
+    if (!r.ok) { const sz = toks[k] === len ? 'FREEZE' : E.choiceSizes(cl.run)[toks[k]] + '-face'; msg = 'Step ' + (k + 1) + ' (index ' + toks[k] + ', ' + sz + ') is not allowed: ' + r.reason + '.'; bad = true; break; }
+  }
+  note.className = 'note' + (bad ? ' err' : ''); note.textContent = bad ? msg + ' Showing the state before it. This root may differ from the one the prefix came from.' : 'Replayed all ' + toks.length + ' choices.';
+  S.note = ''; invalidateExp(); S.autoFit = true; refresh();
+}
+ 
+/* ---------------- explorer ---------------- */
+function mkExp() {
+  S.exp = new Explorer(S.E, { order: $('order').value, stopAtLeaf: $('stopLeaf').checked, seed: 12345 });
+  S.expOK = true;
+}
+function startRun() {
+  if (!S.E || S.running) return;
+  if (!S.exp || !S.expOK || S.exp.done) mkExp();
+  S.exp.opt.order = $('order').value; S.exp.opt.stopAtLeaf = $('stopLeaf').checked;
+  S.remaining = Math.max(1, parseInt($('nodesN').value, 10) || 1); S.running = true; S.note = '';
+  $('expNote').textContent = 'Running…'; refresh(false); loop();
+}
+function stopRun(msg) {
+  if (S.timer) { clearTimeout(S.timer); cancelAnimationFrame(S.timer); S.timer = 0; }
+  const was = S.running; S.running = false;
+  if (msg) $('expNote').textContent = msg;
+  if (was && S.E) refresh();
+}
+function loop() {
+  if (!S.running) return;
+  const x = S.exp, slow = $('slow').checked, chunk = slow ? 1 : Math.min(S.remaining, 200000), n0 = x.st.nodes;
+  const res = x.run(chunk, slow ? 0 : 28);
+  S.remaining -= x.st.nodes - n0;
+  S.pos = computeLayout(S.E, false); S.cl = S.E.classify(); drawCanvas(); statusText(); renderPrefix(); renderStats();
+  if (res === 'done') return stopRun('Finished the whole subtree: ' + x.st.nodes + ' nodes, ' + x.st.leaves + ' complete leaves.');
+  if (res === 'leaf') return stopRun('Paused at a complete leaf after ' + x.st.nodes + ' nodes. Run continues from here.');
+  if (S.remaining <= 0) return stopRun('Stopped after ' + x.st.nodes + ' nodes. Run continues from here.');
+  S.timer = slow ? setTimeout(loop, 160) : requestAnimationFrame(loop);
+}
+ 
+/* ---------------- wiring ---------------- */
+$('chips').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || S.running) return;
+  if (b.classList.contains('no')) { S.note = b.dataset.why || ''; $('note').textContent = S.note; $('note').className = 'note'; return; }
+  manualMove(+b.dataset.ci);
+});
+$('pfxRow').addEventListener('click', e => { const b = e.target.closest('button'); if (b && !S.running) undoTo(+b.dataset.k); });
+$('undo').onclick = () => undoTo(S.E.hist.length - 1);
+$('reset').onclick = () => { undoTo(0); S.autoFit = true; refresh(); };
+$('run').onclick = startRun;
+$('pause').onclick = () => stopRun('Paused. Run continues from here.');
+$('stepNode').onclick = () => { if (!S.exp || !S.expOK || S.exp.done) mkExp(); S.exp.opt.order = $('order').value; S.exp.run(1, 0); S.note = ''; refresh(); };
+$('apply').onclick = () => { try { rebuildE0(+$('e0Sel').value || 0); } catch (e) { } applySetup(); };
+$('sizesIn').addEventListener('change', () => { try { rebuildE0(0); $('setupNote').textContent = ''; } catch (e) { $('setupNote').className = 'note err'; $('setupNote').textContent = e.message; return; } applySetup(); });
+$('e0Sel').addEventListener('change', () => applySetup());
+$('replay').onclick = replay;
+$('pfxIn').addEventListener('keydown', e => { if (e.key === 'Enter') replay(); });
+for (const id of ['showDepth', 'showIds', 'tidy']) $(id).addEventListener('change', () => { if (S.E) { S.pos = computeLayout(S.E, $('tidy').checked && !S.running); drawCanvas(); } });
+$('fit').onclick = () => { S.autoFit = true; applyView(); };
+$('zoomIn').onclick = () => zoom(1 / 1.3); $('zoomOut').onclick = () => zoom(1.3);
+$('copyPfx').onclick = () => {
+  const t = S.E.CUR.join('.'); const b = $('copyPfx');
+  const ok = () => { b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy prefix', 1200); };
+  try { navigator.clipboard.writeText(t).then(ok, () => { const r = document.createRange(); r.selectNodeContents($('pfxText')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }); }
+  catch (e) { const r = document.createRange(); r.selectNodeContents($('pfxText')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+};
+ 
+/* start: a working example, a few nodes into a random depth-first search so something is on screen */
+try { rebuildE0(4); } catch (e) { }
+applySetup();
+if (S.E && !S.E.rootBadCycle) {
+  mkExp(); S.exp.opt.order = 'random'; S.exp.opt.seed = 7;
+  for (let i = 0; i < 600 && !S.exp.done; i++) {
+    S.exp.run(1, 0); const E = S.E;
+    if (E.hist.length >= 5 && E.nL <= 1 && E.classify().c === 2 && E.evaluate().choices.filter(c => c.ok && !c.freeze).length >= 3) break;
+  }
+  S.expOK = false; S.exp = null; S.autoFit = true; refresh();
+}
+window.GrowUI = { S, applySetup, replay, startRun, stopRun };
+})();
+</script>

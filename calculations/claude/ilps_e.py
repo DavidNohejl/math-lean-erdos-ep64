@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-r"""
-Exact, Audited Solver for Heckman-Krakovski (HK) Section 5 Integer Linear Programs
+"""
+ilps_e.py - Exact, Audited Solver for Heckman-Krakovski (HK) Section 5 Integer Linear Programs
 and the Edge-Exempt Variant for Erdős-Gyárfás (EP64).
 
 Every constraint is cited directly to Heckman & Krakovski (2013), Sections 4, 5, and Appendix 7.

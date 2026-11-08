@@ -1,3 +1,7 @@
+"""
+l2info.py - ???
+"""
+
 from collections import Counter
 def runs(lf):
     deg=Counter()

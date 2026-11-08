@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-r"""
+"""
 Exact, Audited Solver for Heckman-Krakovski (HK) Section 5 Integer Linear Programs
 for Erdős-Gyárfás (EP64).
 

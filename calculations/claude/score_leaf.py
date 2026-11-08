@@ -1,3 +1,7 @@
+"""
+score_leaf.py - Score a single leaf (or a list of leaves) using the Heckman-Krakovski (HK) rules.
+"""
+
 import os
 import sys, re
 sys.path.insert(0,'../hk')

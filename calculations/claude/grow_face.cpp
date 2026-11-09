@@ -2,6 +2,9 @@
 // File: grow_face.cpp
 // Pipeline: Erdős–Gyárfás via exempt-edge Hypothesis E (Audit Zone Z)
 //
+// Purpose: Enumerate all possible placements of faces of allowed sizes on a patch
+//         (planar graph with a single boundary cycle) while avoiding forbidden dyadic cycles
+//          (lengths 4, 8, 16, 32, 64) in the graph G \ {e0} (the current patch minus the exempt edge).
 //   1. Hoisted Per-Run BFS Pre-Filter (cycle-extension prune):
 //      Before iterating over candidate face sizes `s` for the chosen run `r`
 //      (with endpoints a = B[r.i], b = B[r.j]), we run a single BFS from `b`

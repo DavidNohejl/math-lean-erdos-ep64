@@ -1,96 +1,43 @@
-# Scoop check 2026-11-07 13:45
-445 hits total, 140 new since last run, 93 shown (min score 1, alert >= 4)
+# Scoop check 2026-11-09 20:19
+445 hits total, 73 new since last run, 40 shown (min score 1, alert >= 4)
 
-- !!! [6] doublegate/Erdos_64: Chebyshev-Hashimoto Discharging Closure, Lean 4 Formal Proofs, and Verification Suite for Erdős Problem #64 (2026-11-03) https://github.com/doublegate/Erdos_64
-- !!! [4] Phase Equilibria of CO2, CH4, N2, H2, C2H6, C3H8, and Mixtures in Multisalt Brines: Robust Stability and Flash Computations with an Ion-Specific Elect (2026-11-02) https://doi.org/10.1021/acs.energyfuels.6c04569
-- !!! [4] Roadmap: coboundary expansion with group coefficients (2026-11-04) https://github.com/TauCetiProject/TauCetiRoadmap/pull/1752
--     [3] Large deviations principle for sub-Riemannian random walks (2026-11-01) https://doi.org/10.1214/25-aihp1606
--     [3] A Wild Sheep Chase Through an Orchard (2026-11-01) https://doi.org/10.1016/j.jcss.2026.103879
--     [3] Neural Graph Simulator for Complex Systems (2026-11-01) https://doi.org/10.1016/j.jcp.2026.115557
--     [3] RIGHTS LOST AT SEA? SOCIAL SECURITY FAILURES AND EMPLOYMENT TERMINATION INJUSTICES UNDER INDONESIAN LAW (2026-11-01) https://doi.org/10.22373/petita.v11i2.1374
--     [3] Tensor Contraction with ZX Calculus, a Graph-Theoretic Approach (2026-11-01) https://doi.org/10.48550/arxiv.2611.01890
--     [3] When Does Triadic Balance Reduce to Pairwise Order? (2026-11-01) https://doi.org/10.48550/arxiv.2611.02117
--     [3] Near-Quadratic Error-Free Graph Matching above Otter's Threshold via Approximate Local Tree Correlation Testing (2026-11-01) https://doi.org/10.48550/arxiv.2611.02281
--     [3] An $L\log L$ theory of sparse graph convergence (2026-11-01) https://doi.org/10.48550/arxiv.2611.02187
--     [3] Superscalar Loop Processors (2026-11-01) https://doi.org/10.48550/arxiv.2611.01904
--     [3] The equality $s(G)=η(G)+\exp(G)-1$ fails for $G=C_2^7\oplus C_6$ (2026-11-01) https://doi.org/10.48550/arxiv.2611.01972
--     [3] Differentially Private Distributed Optimization via the Intrinsic Randomness of Zeroth-Order Estimators: Sampling Geometry, Convergence, and Privacy G (2026-11-01) https://doi.org/10.48550/arxiv.2611.01373
--     [3] Infinite Generalized Sidon Sets with a Negative Answer to a Problem of Szemerédi (2026-11-01) https://doi.org/10.48550/arxiv.2611.01871
--     [3] From Ghost SICs to SIC-POVMs: A Galois Reduction of Zauner's Conjecture (2026-11-01) https://doi.org/10.48550/arxiv.2611.01524
--     [3] Three-phase time minimization transportation problem with non-idle phases: a polynomial two-witness algorithm (2026-11-01) https://doi.org/10.48550/arxiv.2611.01387
--     [3] Whole‐body glucose tolerance is impaired in male and female congenic mice lacking nicotinamide nucleotide transhydrogenase ( NNT ) (2026-11-01) https://doi.org/10.14814/phy2.71167
--     [3] Efficient Classical Simulation of Low-Rank-Width Quantum Circuits Using ZX-Calculus (2026-11-02) https://doi.org/10.4204/eptcs.456.9
--     [3] A federated many-to-one Hopfield model for associative neural networks (2026-11-02) https://doi.org/10.1016/j.neunet.2026.109830
--     [3] The general position problem: a survey (2026-11-02) https://doi.org/10.26493/1855-3974.3625.8ef
--     [3] Utility-Gated Personalized Federated Forecasting for Peak-Constrained Building Energy Management (2026-11-02) https://doi.org/10.21203/rs.3.rs-11065747/v1
--     [3] Rate-selective synchronization in switching networks: when timing meets structure (2026-11-02) https://doi.org/10.48550/arxiv.2611.03355
--     [3] The proof of the Harary--Hill conjecture: a detailed exposition and an extension to rotation systems (2026-11-02) https://doi.org/10.48550/arxiv.2611.03515
--     [3] Optimal Configurations for Mordell's Problem (2026-11-02) https://doi.org/10.48550/arxiv.2611.03088
--     [3] Periodic KPP equations in hyperbolic space (2026-11-02) https://doi.org/10.48550/arxiv.2611.02923
--     [3] The geometric case of the Erdős Similarity Conjecture. A human exposition of the OpenAI proof (2026-11-02) https://doi.org/10.48550/arxiv.2611.02454
--     [3] The Optimizer's Windfall: Bounding Hindsight Gain under Random Restrictions (2026-11-02) https://doi.org/10.48550/arxiv.2611.03468
--     [3] Dynamics of Transversal Matroids (2026-11-02) https://doi.org/10.48550/arxiv.2611.02586
--     [3] Studentized inference in randomized experiments when a few units dominate the outcome variation (2026-11-02) https://doi.org/10.48550/arxiv.2611.03561
--     [3] Synthetic data generation in smart manufacturing applications: A systematic review and outlook (2026-11-03) https://doi.org/10.1016/j.jmsy.2026.10.014
--     [3] What Limits Does Quantization Place on Dense Top- k Retrieval- A Theoretical Study (2026-11-03) https://doi.org/10.1145/3799682.3839922
--     [3] Compact Representations of Geometric Bipartite Graphs via Weighted Biclique Covers (2026-11-03) https://doi.org/10.1145/3799682.3841049
--     [3] Total Positive Influence Domination in Graphs: Bounds, Exact Optimization, and Heuristics (2026-11-03) https://doi.org/10.21203/rs.3.rs-11284976/v1
--     [3] Glass-jawed governance: fragile charisma and academic freedom in comparative context (2026-11-03) https://doi.org/10.1093/socpro/spag071
--     [3] A Map of the Impossible (2026-11-03) https://doi.org/10.67291/hyfx1502
--     [3] Low-complexity approximations for sets defined by generalizations of affine conditions (2026-11-04) https://doi.org/10.1017/s0963548326100571
--     [3] Synchronized Hearts, Desynchronized Brains: A Nonlinear Dynamics Perspective for Function and Failure (2026-11-04) https://doi.org/10.48550/arxiv.2611.06618
--     [3] content: 2026-11-04 AI4Math Radar curated milestones (11) (2026-11-05) https://github.com/Charlie-Wang-03/ai4math-radar/pull/160
--     [3] Erdős 354(i): external Lean proof and proposed status update (2026-11-05) https://github.com/google-deepmind/formal-conjectures/issues/6431
--     [3] feat(ErdosProblems/354): record affirmative answer to part (i) (2026-11-05) https://github.com/google-deepmind/formal-conjectures/pull/6433
--     [3] Evolutionary dynamics of collective behavior across the tree of ray-finned fishes (2026-11-06) https://doi.org/10.1073/pnas.2611720123
--     [3] solve(ErdosProblems): link formal refutation of 488 (2026-11-07) https://github.com/google-deepmind/formal-conjectures/pull/5297
--     [3] Simple is better? HPC-enabled neural architecture search for energy demand forecasting (2026-12-04) https://openalex.org/W7224733541
--     [2] A 60-Vertex Lower Bound for Cubic Bipartite Counterexamples to the Erdős-Gyárfás Conjecture (2026-07-29) https://doi.org/10.48550/arxiv.2608.02675
--     [2] Small graphs without power-of-two cycles: a lower bound of 24, a correction to a construction of Exoo, and explicit bounds for f(k) (2026-08-30) https://doi.org/10.48550/arxiv.2609.04686
--     [2] Improved cubic graph constructions avoiding power-of-two cycle lengths (2026-11-03) https://doi.org/10.5281/zenodo.23886385
--     [2] burkh4rt/Cayley-Erdos-Gyarfas-Formalized: (2026-11-04) https://github.com/burkh4rt/Cayley-Erdos-Gyarfas-Formalized
--     [2] Formalize problems from the Scottish Book (2026-11-05) https://github.com/google-deepmind/formal-conjectures/issues/3735
--     [2] feat(ErdosProblems/963): prove the greedy bound (2026-11-05) https://github.com/google-deepmind/formal-conjectures/pull/7786
--     [2] erdosproblems.com/64: CHANGED since last run (2026-11-07) https://www.erdosproblems.com/64
--     [2] erdosproblems.com forum thread 64: CHANGED since last run (2026-11-07) https://www.erdosproblems.com/forum/thread/64
--     [1] Odd-ordered Cayley graphs satisfy Erdős--Gyárfás (2026-11-03) http://arxiv.org/abs/2611.05060v1
--     [1] Odd-ordered Cayley graphs satisfy Erd\H{o}s--Gy\'arf\'as (2026-11-03) https://arxiv.org/abs/2611.05060
--     [1] feat: add discrete-geometry conjectures (k-holes, big-line-big-clique, higher-dimensional holes) (2026-11-05) https://github.com/google-deepmind/formal-conjectures/pull/5282
--     [1] feat(ErdosProblems/654): link a Palomar entry for the formal proofs (2026-11-05) https://github.com/google-deepmind/formal-conjectures/pull/7781
--     [1] Large pension funds do not invest more effectively than smaller pension funds (2026-11-06) https://doi.org/10.1017/s1474747226100249
--     [1] Occurrence of PCDD/Fs and PCBs in Parks of the Porto Metropolitan Area (2026-11-06) https://doi.org/10.3390/jop1040015
--     [1] A Sharp Hyperbolic Volume Bound for Hypersurfaces in M3 × 𝕊1 (2026-11-06) https://doi.org/10.1142/s1793525326500573
--     [1] Sustained macroscopic coherence in a superradiant diamond maser under ambient conditions (2026-11-06) https://doi.org/10.21203/rs.3.rs-11363517/v1
--     [1] Discovery of a 62 minute Long-period Transient with Near-orthogonal Rotator Geometry (2026-11-06) https://doi.org/10.3847/1538-4357/aeb002
--     [1] Pine straw raking increases evaporative flux from forest floor (2026-11-06) https://doi.org/10.1016/j.foreco.2026.124399
--     [1] Industrial Waste Valorization and Sustainable Material Design: A Data-Driven Statistical Approach (2026-11-06) https://doi.org/10.21203/rs.3.rs-11633484/v1
--     [1] Reference values for sperm motility and morphology using computer-assisted sperm analysis; insight in four inbred mouse strains (2026-11-06) https://doi.org/10.21203/rs.3.rs-10510856/v1
--     [1] Legal Ethics of Generative Artificial Intelligence Training Data Usage in Large Language Models: Copyright and Personal Data Perspective (2026-11-06) https://doi.org/10.14710/jphi.v8i2.393-425
--     [1] Case-Based Learning, Class Attendance, And Academic Achievement of Master of Management Students In A Human Resource Performance Planning and Appraisa (2026-11-06) https://doi.org/10.46729/ijstm.v6i3.1452
--     [1] Low-carbon alkali-activated concrete production using multi-waste materials (2026-11-06) https://doi.org/10.1038/s41598-026-79296-2
--     [1] Multi-Source Geotechnical Characterization and Axial Bearing Capacity of Cast-in-Place Bored Piles in Alluvial Soils (2026-11-06) https://doi.org/10.21203/rs.3.rs-11391374/v1
--     [1] A Carbon-Aware IoT Scheduling Framework for Sustainable Smart Homes Using Predictive Energy Models (2026-11-06) https://doi.org/10.47852/bonviewjdsis620210310
--     [1] Climate justice, fossil fuel lock-ins and opportunities (2026-11-06) https://doi.org/10.1007/s10784-026-09740-1
--     [1] Testing detailed balance in daily cryptocurrency markets: irreversibility in range–volume dynamics, and none detectable in candlestick shape (2026-11-06) https://doi.org/10.3389/fphy.2026.1977979
--     [1] Introducing labour (and work) in translation and interpreting (2026-11-06) https://doi.org/10.1075/target.00042.zwi
--     [1] A vision-guided robotic platform for mechanical loading, ultrasound-visible tissue deformation assessment, local and systemic tolerability evaluation  (2026-11-06) https://doi.org/10.3389/fbioe.2026.2005997
--     [1] Relationships among perfectionism, self-compassion, teacher support, and academic burnout among university students (2026-11-06) https://doi.org/10.3389/fpsyg.2026.1967794
--     [1] Urban traffic fines: disciplining dangerous or vulnerable road users? (2026-11-06) https://doi.org/10.55329/uqvx5982
--     [1] Coalition differentiation at scale: measuring intra-coalition rhetorical distinctiveness with supervised classification (2026-11-06) https://doi.org/10.1017/psrm.2026.10138
--     [1] Solar Wind and PUI Proton Heating Rates and Turbulence Effects on Energetic Particles in the Heliosphere (2026-11-06) https://doi.org/10.3847/1538-4357/aeacc4
--     [1] Longitudinal development of self-assessed nursing competence following high-fidelity simulation among undergraduate nursing students: a mixed-methods  (2026-11-06) https://doi.org/10.3389/fmed.2026.1973536
--     [1] DNA damage omics: concepts, genome-wide mapping technologies, and research perspectives (2026-11-06) https://doi.org/10.1007/s44272-026-00080-4
--     [1] Microgrid for the mitigation of load shedding in South Africa commercial buildings (2026-11-06) https://doi.org/10.1016/j.nxsust.2026.100573
--     [1] DNA barcoding of freshwater fish species from Upper Lake: A Ramsar site, Bhopal, India: Implications for species authentication and reference barcode  (2026-11-06) https://doi.org/10.4038/cjs.v55i4.9568
--     [1] Erdős Problem 651: status mismatch (repo=solved, erdosproblems.com=formally solved) (2026-11-06) https://github.com/google-deepmind/formal-conjectures/issues/7830
--     [1] feat(ErdosProblems/19): add n ≤ 12 variant [RoAl14], PBD arithmetic lemmas, and projective plane witnesses (2026-11-06) https://github.com/google-deepmind/formal-conjectures/pull/7641
--     [1] feat(ErdosProblems/1191): add dyadic, Legendre-Fenchel, and Haar sawtooth arithmetic lemmas and Sidon witnesses (2026-11-06) https://github.com/google-deepmind/formal-conjectures/pull/7640
--     [1] Effects of an intensive firefighter training program on a simulated fire-escape staircase climb (2026-11-07) https://doi.org/10.1038/s41598-026-78868-6
--     [1] Legislation Is Hot: Reforming the Troubled Teen Industry in California (2026-12-01) https://openalex.org/W7167859711
--     [1] Pieces Solving a Puzzle: Emerging Roles and Cross-Field Analogies During a Distributed Epistemic Game (2026-12-01) https://openalex.org/W7204216792
--     [1] Wildfire and Fuel Treatments in Utah: A Practical Guide and Outcomes From an Oak-Maple Ecosystem (2026-12-01) https://openalex.org/W7204975185
--     [1] Integrating Student-Mined Data In Youth Computer Science Learning: An Investigation Of Learning Outcomes And Educational Strategies (2026-12-01) https://openalex.org/W7220264977
--     [1] Instructional Coaching and Teacher Self-Efficacy (2026-12-01) https://openalex.org/W7222768413
--     [1] Efficacy and Engagement in Digital Acceptance and Commitment Therapy: A Meta-Analysis and Investigation of Mechanisms (2026-12-01) https://openalex.org/W7222775984
--     [1] Intersectional Realities and Adaptive Leadership: A Phenomenological Study of Black Women Administrators in Higher Education (2026-12-01) https://openalex.org/W7225212262
--     [1] Screen use in children and adolescents: Developmental risks, benefits, and educational implications (2026-12-30) https://doi.org/10.5281/zenodo.23879615
+- !!! [4] The CNF Encoding Complexity of Boolean Functions (2026-11-03) https://doi.org/10.48550/arxiv.2611.05614
+-     [3] Transfer of Weisfeiler-Leman equivalence under graph operations (2026-11-03) https://doi.org/10.48550/arxiv.2611.05366
+-     [3] A Random Matrix Analysis of Symmetric Tensor Unfolding (2026-11-03) https://doi.org/10.48550/arxiv.2611.05137
+-     [3] Uniform asymptotics for the Kleitman-West problem (2026-11-03) https://doi.org/10.48550/arxiv.2611.05162
+-     [3] Short permutation pattern waves: The complete length-five classification (2026-11-03) https://doi.org/10.48550/arxiv.2611.04184
+-     [3] Mitigating small gaps in quantum annealing through recursive $XX-$catalyst construction (2026-11-03) https://doi.org/10.48550/arxiv.2611.04840
+-     [3] Almost All 3-uniform Hypergraphs are Class 1 (2026-11-03) https://doi.org/10.48550/arxiv.2611.05622
+-     [3] Generalised Killing Spinors and Euclidean Hypersurfaces (2026-11-04) https://doi.org/10.48550/arxiv.2611.06766
+-     [3] Computing Forest Degree Realizations with Minimum Cardinality Domination (2026-11-04) https://doi.org/10.48550/arxiv.2611.06482
+-     [3] SwarmEvolve: Latent Agent Swarms for Evolutionary Discovery and Optimization (2026-11-05) https://doi.org/10.48550/arxiv.2611.08483
+-     [3] On a problem due to Erdős concerning $w_1(n)$ (2026-11-05) https://doi.org/10.48550/arxiv.2611.07617
+-     [3] Efficiently Estimating Cycle Statistics on Graphs via Spanning Trees (2026-11-05) https://doi.org/10.48550/arxiv.2611.07925
+-     [3] Discrete quadrature spectrum of composite bosons: Weyl relation, intensity correlations, and binned homodyne detection (2026-11-05) https://doi.org/10.48550/arxiv.2611.07776
+-     [3] TCSExam: Evaluating Frontier LLMs on the Full Range of TCS Research (2026-11-05) https://doi.org/10.48550/arxiv.2611.07962
+-     [3] Probability model of connectedness for graphs with logarithmical degree (2026-11-05) https://doi.org/10.48550/arxiv.2611.07581
+-     [3] Some results in spectral and extremal graph theory (2026-11-05) https://openalex.org/W7225607399
+-     [3] Representing Lesbian Lives in Hungary (2026-11-06) https://doi.org/10.4324/9781003740193
+-     [3] chore: migrate obsolete AW delivery entrypoints (2026-11-09) https://github.com/faberline/defer/pull/64
+-     [3] feat(ErdosProblems/835): link formal proofs of the composite case (Ma–Tang) (2026-11-09) https://github.com/google-deepmind/formal-conjectures/pull/7659
+-     [3] feat(Wikipedia/ErdosUlamProblem): formal proof link for the Anning–Erdős theorem (2026-11-09) https://github.com/google-deepmind/formal-conjectures/pull/7861
+-     [2] feat(ErdosProblems): add Erdős Problem 791 (2026-11-09) https://github.com/google-deepmind/formal-conjectures/pull/7862
+-     [2] erdosproblems.com/64: CHANGED since last run (2026-11-09) https://www.erdosproblems.com/64
+-     [2] erdosproblems.com forum thread 64: CHANGED since last run (2026-11-09) https://www.erdosproblems.com/forum/thread/64
+-     [1] Plant invasion alters rhizosphere microbial communities across temperate ecosystems (2026-11-07) https://doi.org/10.1016/j.apsoil.2026.107573
+-     [1] A dual branch deep learning framework with trend gating for nonstationary monthly runoff prediction (2026-11-07) https://doi.org/10.1016/j.ejrh.2026.104185
+-     [1] Coordination Geometry Reconstruction Mitigates α‑Dihedral Angle Restriction of Polyanionic‐Type Cathodes for Ultrafast Sodium Storage (2026-11-07) https://doi.org/10.1002/adfm.79398
+-     [1] Latency reduction and real-time monitoring through 5G: Implications for global supply chain and business management (2026-11-07) https://doi.org/10.1016/j.rtbm.2026.101931
+-     [1] Institutional Embeddedness and Collaborative ESG Governance: Configurational Mechanisms of Green Transformation Among Heavily Polluting Firms in China (2026-11-07) https://doi.org/10.1111/ajes.70070
+-     [1] Physics Without Choice: The Derivation of Physical Structure from One Distinction Needs No Axiom of Choice (2026-11-07) https://doi.org/10.67347/pith.preprint.2026.000047
+-     [1] Algorithmic power and human dignity: AI surveillance and the international human rights framework (2026-11-07) https://doi.org/10.1080/23311886.2026.2757902
+-     [1] Advanced semiconductor materials for future electronic systems: from conventional to quantum devices (2026-11-07) https://doi.org/10.1080/23746149.2026.2727992
+-     [1] Graph convolutional network with dynamic gating LSTM improves corporate credit default prediction (2026-11-07) https://doi.org/10.1038/s41598-026-79402-4
+-     [1] A deep learning-driven adaptive edge intelligence framework for real-time Internet of Things applications (2026-11-08) https://doi.org/10.55670/fpll.futech.5.4.26
+-     [1] Playing to Teach: SPED Teachers' Experiences in Using Physical and Traditional Games in Teaching Learners with Special Needs (2026-11-08) https://doi.org/10.60027/jelr.2026.e3776
+-     [1] Students’ Perceptions of Homework as a Support for Improving Learning and Knowledge Retention in Vocational Engineering Education: An Action Research  (2026-11-08) https://doi.org/10.60027/jelr.2026.e3563
+-     [1] W8 robustness: thread list, stranded import proposals, proxy errors (2026-11-09) https://github.com/qamran/Sagaloom/issues/64
+-     [1] Fix numpy-before-interface import order in local_test_run.py (2026-11-09) https://github.com/apayne185/qatabasis/pull/64
+-     [1] Speed up OpenClaw source preparation and parallelize integration suites (2026-11-09) https://github.com/rein-protocol-foundation/nori-agent/pull/64
+-     [1] Remove retired ollama and temporary-classifier from service registry (2026-11-09) https://github.com/randstadrisesmart/rsr-ds-gcp/pull/64
+-     [1] solve(ErdosProblems): link formal refutation of 786(i) (2026-11-09) https://github.com/google-deepmind/formal-conjectures/pull/5299

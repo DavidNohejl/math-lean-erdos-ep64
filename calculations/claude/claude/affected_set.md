@@ -6,13 +6,18 @@ Status: derived by reading HK (EJC 2013) Sections 2-5; NOT machine-checked. Item
 HK prove ch*(f) <= 0 for every face f from the hypothesis "G has no 2^m-cycle". For Lemma E the hypothesis is "G - e0 has no 2^m-cycle".
 A proof of ch*(f) <= 0 survives unchanged if every cycle it uses avoids e0. Each such proof builds its cycles inside a union U(f) of faces.
 Since e0 lies on exactly two faces (fa, fb), the proof for f is *unaffected* unless fa or fb belongs to U(f) (as a face whose boundary is used).
-So: f is possibly affected  <=>  some face of U(f) is fa or fb.   (A face of size > 32 is never a helper in a Section 2/3 lemma, because those
+
+So: f is possibly affected  <=>  some face of U(f) is fa or fb.
+
+(A face of size > 32 is never a helper in a Section 2/3 lemma, because those
 only forbid cycles of length 4, 8, 16, 32 -- a helper face's boundary has to fit inside such a cycle.)
 Faces that contain e0 (fa, fb) are affected by definition: the ILPs assume e0 not in E(f), which is why fa, fb >= 6 are handled by initial charge.
  
 ## Radius table: U(f) lies within dual distance rho(f) of f
-| |f| | proofs used | helper faces | rho | confidence |
-|---|---|---|---|---|
+
+
+|     f    | proofs used | helper faces | rho | confidence |
+|----------|-------------|--------------|-----|------------|
 | 4, 8, 16 | such a face is itself a 2^m-cycle | only possible if it contains e0 (seed) | seed | high |
 | 3 | 5.2 with 2.2-2.11, 2.3, Rules 1-8,12-14 | f_i (dist 1); g_i and f* touching S (dist 2); Rule 4(b)/5(b) g adjacent to f_1 (dist 2) | 2 | medium |
 | 5 | 5.2 with 2.12-2.15, Rules 9-11, 14 | f_i, y-faces, semi-adjacent g_j (dist 2) | 2 | medium |

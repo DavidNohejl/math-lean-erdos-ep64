@@ -85,12 +85,28 @@ The following topological lemma will be useful.
  
 **Lemma 2.1.** Let $C$ be a cycle of $G$ and let $v_1, u_1, v_2$ and $u_2$ be four vertices of $C$ appearing in order in a clockwise (or anti-clockwise) traversal of $C$ starting from $v_1$. Then there do not exist two disjoint paths $P$ and $Q$, internally disjoint from $C$, such that $P$ is a $(v_1, v_2)$-path, $Q$ is a $(u_1, u_2)$-path, and $V(P), V(Q) \subseteq V(f)$ for some $f \in F(G)$.
  
+ *Proof.* Assume for a contradiction that such $P, Q$, and $f \in F(G)$ exist.
+
+1. Because $v_1, u_1, v_2, u_2$ appear in cyclic order on $C$, they are distinct and $v_1 v_2, u_1 u_2 \notin E(C)$. Since $P$ and $Q$ are internally disjoint from $C$, their open interiors $P^\circ := P \setminus \{v_1, v_2\}$ and $Q^\circ := Q \setminus \{u_1, u_2\}$ are non-empty, connected, and disjoint from $C$. Let $C_1, C_2$ be the two internally disjoint $(v_1, v_2)$-arcs of $C$, with $u_1 \in C_1 \setminus \{v_1, v_2\}$ and $u_2 \in C_2 \setminus \{v_1, v_2\}$.
+2. By the Jordan Curve Theorem, $S^2 \setminus C$ has two open components, $D_{\text{in}}$ and $D_{\text{out}}$. Since $f$ is a connected open component of $S^2 \setminus G$ and $C \subseteq G$, it lies in one of them; without loss of generality, $f \subseteq D_{\text{in}}$.
+3. Since $P^\circ$ is connected and disjoint from $C$, either $P^\circ \subseteq D_{\text{in}}$ or $P^\circ \subseteq D_{\text{out}}$. If $P^\circ \subseteq D_{\text{in}}$, then $P^\circ$ partitions $D_{\text{in}} \setminus P^\circ$ into two disjoint open regions $R_1, R_2$ with $\partial R_i = P \cup C_i$. Because $f \subseteq D_{\text{in}}$ is connected and disjoint from $P \subseteq G$, it lies in one of them, say $f \subseteq R_1$. Then $u_2 \notin R_1 \cup P \cup C_1 = \overline{R_1} \supseteq \overline{f} \supseteq V(f)$, contradicting $u_2 \in V(Q) \subseteq V(f)$. Hence $P^\circ \subseteq D_{\text{out}}$, and by symmetry $Q^\circ \subseteq D_{\text{out}}$.
+4. Now $P^\circ$ partitions $D_{\text{out}} \setminus P^\circ$ into two disjoint open regions $E_1, E_2$ with $\partial E_i = P \cup C_i$. Since $Q^\circ \subseteq D_{\text{out}}$ is connected and disjoint from $P^\circ$, it lies in one of them, say $Q^\circ \subseteq E_1$. Then $u_2 \in \overline{Q^\circ} \subseteq \overline{E_1} = E_1 \cup P \cup C_1$, contradicting $u_2 \in C_2 \setminus \{v_1, v_2\}$. $\square$
+
 The following lemma is straightforward.
  
 **Lemma 2.2.** For $m = 2, \dots, 7$, the following holds in $G$:
 1. Let $f_1, \dots, f_k \in F(G)$ be distinct such that the subgraph of the dual graph of $G$, induced by the vertices corresponding to $f_1, \dots, f_k$ is a tree (i.e., a connected acyclic graph). Then $\sum_{i=1}^k |f_i| \ne 2(k - 1) + 2^m$.
 2. If $v \in V(G)$ is a $(p, q, r)$-vertex ($p, q, r \in \mathbb{N}$), then $p + q + r \ne 6 + 2^m$.
 3. Let $f_1, f_2 \in F(G)$ be adjacent. Let $g_1, g_2, g_3 \in F(G) \setminus \{f_1, f_2\}$ be distinct 3-faces, and suppose that for $i = 1, 2$, $g_i$ is adjacent to $f_1$ and $f_2$. Then $g_3$ is disjoint from at least one of $f_1$ and $f_2$.
+
+*Proof.* Since $G$ is a 3-connected cubic plane graph, every face boundary $\partial f$ is a simple cycle, any two distinct faces share at most one edge (Lemma 1.3), and two distinct faces sharing a vertex must share an edge (since $\deg_G(x) = 3$ for all $x \in V(G)$).
+
+1. Let $T = G^*[\{f_1, \dots, f_k\}]$. We show by induction on $k \ge 1$ that the symmetric difference $C := \partial f_1 \triangle \dots \triangle \partial f_k$ is a simple cycle of length $\sum_{i=1}^k |f_i| - 2(k - 1)$. For $k = 1$, $C = \partial f_1$ has length $|f_1|$. For $k \ge 2$, let $f_k$ be a leaf of $T$ adjacent to a unique $f_j$ ($j < k$). By Lemma 1.3, $E(f_k) \cap E(f_j) = \{e\}$ for a single edge $e = xy$, and $f_k$ shares no edge (hence no vertex) with any $f_i$ for $i \in \{1, \dots, k-1\} \setminus \{j\}$. By induction, $C' := \partial f_1 \triangle \dots \triangle \partial f_{k-1}$ is a simple cycle of length $\sum_{i=1}^{k-1} |f_i| - 2(k - 2)$ containing $e$. Since $V(C') \cap V(\partial f_k) = \{x, y\}$ and $E(C') \cap E(\partial f_k) = \{e\}$, $C = (C' \setminus \{e\}) \cup (\partial f_k \setminus \{e\})$ is a simple cycle of length $|C'| + |f_k| - 2 = \sum_{i=1}^k |f_i| - 2(k - 1)$. As $G$ has no $2^m$-cycles ($m = 2, \dots, 7$), $\sum_{i=1}^k |f_i| \ne 2(k - 1) + 2^m$.
+
+2. Let $e_1 = v u_1$, $e_2 = v u_2$, $e_3 = v u_3$ be the edges incident to $v$, and let $f_1, f_2, f_3$ be the incident faces of sizes $p, q, r$ such that $f_1$ is incident to $e_2, e_3$, $f_2$ to $e_3, e_1$, and $f_3$ to $e_1, e_2$. By 3-connectivity, $f_1, f_2, f_3$ are distinct, and by Lemma 1.3 their pairwise intersections are $V(f_1) \cap V(f_2) = \{v, u_3\}$, $V(f_2) \cap V(f_3) = \{v, u_1\}$, and $V(f_3) \cap V(f_1) = \{v, u_2\}$. Thus the paths $P_1 := \partial f_1 - v$, $P_2 := \partial f_2 - v$, and $P_3 := \partial f_3 - v$ (of lengths $p - 2$, $q - 2$, and $r - 2$) are pairwise internally disjoint and meet only at $u_1, u_2, u_3$. Their union $P_1 \cup P_2 \cup P_3$ is a simple cycle of length $p + q + r - 6$. Since $G$ has no $2^m$-cycles ($m = 2, \dots, 7$), $p + q + r \ne 6 + 2^m$.
+
+3. By Lemma 1.3, $E(f_1) \cap E(f_2) = \{uv\}$ for a unique edge $uv$. Suppose a 3-face $g \in F(G) \setminus \{f_1, f_2\}$ intersects both $f_1$ and $f_2$. Since $G$ is cubic, $g$ shares an edge $e_1$ with $f_1$ and an edge $e_2$ with $f_2$; these edges are distinct because each edge lies on only two faces. As $|g| = 3$, $e_1$ and $e_2$ meet at a vertex $w \in V(g)$. The three faces incident to $w$ are $g, f_1, f_2$, so the third edge at $w$ belongs to $E(f_1) \cap E(f_2) = \{uv\}$, forcing $w \in \{u, v\}$. Since each of $u$ and $v$ is incident to only one face other than $f_1$ and $f_2$, at most two distinct 3-faces in $F(G) \setminus \{f_1, f_2\}$ can intersect both $f_1$ and $f_2$. As $g_1$ and $g_2$ already do, $g_3$ must be disjoint from at least one of $f_1$ and $f_2$. $\square$
+
 The following corollary will be used frequently.
  
 **Corollary 2.3.** The following holds for $G$:
@@ -113,7 +129,22 @@ Two disjoint faces $f', f'' \in F(G)$ are called semi-adjacent if there exist $v
 Assume that $|f_i| = 6$ for $i = 1, 2, 3$. The following claim follows merely from 2.3(0).
  
 **Claim 2.4.** Let $1 \le i \le 3$, $1 \le j \le 2$ and let $Q$ be a $(p_j^i, p_j^{i+1})$-path internally disjoint from $S$ (where $p_j^4 := p_j^1$). Then $|Q| = 5$ or $|Q| \ge 13$.
- 
+ *Proof.* In §2.1.1, $S = f_1 \cup f_2 \cup f_3$ consists of three 6-faces $f_i = x_i y_i p_1^i p_2^i y_{i+1} x_{i+1}$ around the 3-face $f = x_1 x_2 x_3$, and by Lemma 1.3 and Corollary 2.3(0) all 12 vertices of $S$ are distinct. By rotational symmetry of $S$ and reflection across $x_2 y_2$ (which swaps $f_1 \leftrightarrow f_2$ and $(p_1^1, p_1^2) \leftrightarrow (p_2^2, p_2^1)$), we may assume $i = 1$ and $j = 1$, so $Q$ is a $(p_1^1, p_1^2)$-path with $\vert{}Q\vert{} \ge 2$ vertices ($\vert{}Q\vert{} - 1$ edges).
+
+Because $Q$ is internally disjoint from $S$ and $p_1^1 p_1^2 \notin E(S)$, combining $Q$ with any $(p_1^1, p_1^2)$-path $R_k \subseteq S$ of $k$ edges yields a simple cycle of length $k + \vert{}Q\vert{} - 1$. The following paths in $S$ rule out every value $\vert{}Q\vert{} \in [2, 12] \setminus \{5\}$ via Corollary 2.3(0) (no 4-, 8-, or 16-cycles):
+
+| Edges $k$ | Path $R_k \subseteq S$ | Cycle length $k + \vert{}Q\vert{} - 1$ | Excluded $\Vert{}Q\Vert{}$ |
+| --- | --- | --- | --- |
+| $3$ | $p_1^1 p_2^1 y_2 p_1^2$ | $\Vert{}Q\Vert{} + 2$ | $2, 6$ |
+| $5$ | $p_1^1 y_1 x_1 x_2 y_2 p_1^2$ | $\Vert{}Q\Vert{} + 4$ | $4, 12$ |
+| $6$ | $p_1^1 y_1 x_1 x_3 x_2 y_2 p_1^2$ | $\Vert{}Q\Vert{} + 5$ | $3, 11$ |
+| $7$ | $p_1^1 y_1 x_1 x_2 x_3 y_3 p_2^2 p_1^2$ | $\Vert{}Q\Vert{} + 6$ | $10$ |
+| $8$ | $p_1^1 y_1 p_2^3 p_1^3 y_3 x_3 x_2 y_2 p_1^2$ | $\Vert{}Q\Vert{} + 7$ | $9$ |
+| $9$ | $p_1^1 y_1 p_2^3 p_1^3 y_3 x_3 x_1 x_2 y_2 p_1^2$ | $\Vert{}Q\Vert{} + 8$ | $8$ |
+| $10$ | $p_1^1 p_2^1 y_2 x_2 x_1 y_1 p_2^3 p_1^3 y_3 p_2^2 p_1^2$ | $\Vert{}Q\Vert{} + 9$ | $7$ |
+
+Hence $\vert{}Q\vert{} = 5$ or $\vert{}Q\vert{} \ge 13$. $\square$
+
 **Lemma 2.5.** Let $f^\ast \in F(G) \setminus \{f, f_1, f_2, f_3\}$ and suppose $V(f^\ast) \cap V(S) \ne \emptyset$.
 1. If $f^\ast = g_i$ (for some $1 \le i \le 3$) and $|f^\ast| \le 18$, then $|V(S) \cap V(g_i)| = 3$.
 2. If $|f^\ast| \le 9$ and $f^\ast \ne g_i$ (for some $i = 1, 2, 3$) then $|V(S) \cap V(f^\ast)| = 2$.
@@ -130,7 +161,24 @@ Suppose to the contrary that $Q$ and $S$ are not disjoint. By 1.3, $y_2, y_3, p_
 There exist $1 \le l \le k-1$ and $1 \le l' \le k'-1$ such that $q_l = u_{l'+1}$ and $q_{l+1} = u_{l'}$. Then the length of the path $P_1 = p_2^3, q_1, \dots, q_l = u_{l'+1}, u_{l'+2}, \dots, p_1^2$ is at least 6 (for otherwise there is an 8-cycle in $G$). Similarly, the length of the path $P_2 = p_2^1, u_1, \dots, u_{l'} = q_{l+1}, q_{l+2}, \dots, p_1^1$ is at least five. Then $|g_1| + |g_2| = |P_1| + |P_2| + 4 \ge 15$ (where the $+4$ comes from the fact that $y_1, y_2 \notin V(P_1 \cup P_2)$ and that each of $q_l$ and $u_{l'}$ is contained in exactly one of $V(P_1)$ and $V(P_2)$ and in both of $V(g_1)$ and $V(g_2)$), but this is a contradiction since $|g_1|, |g_2| \le 7$. $\square$
  
 **Corollary 2.7.** If $5 \le |g_i| \le 7$ ($1 \le i \le 3$) then $|g_{i-1}|, |g_{i+1}| \ge 10$.
- 
+ *Proof.* By symmetry, assume $i = 1$ (so $5 \le |g_1| \le 7$) and suppose for a contradiction that $|g_2| \le 9$ (the case $|g_3| \le 9$ is symmetric). Since $G$ has no 4- or 8-cycles (Corollary 2.3(0)), $|g_2| \notin \{4, 8\}$. Since $g_2$ is adjacent to the 6-face $f_1$, which is already adjacent to the 3-face $f$, Corollary 2.3(3) gives $|g_2| \ne 3$. Hence $|g_2| \in \{5, 6, 7, 9\}$.
+
+By Lemma 2.5(1) (as $|g_1|, |g_2| \le 18$), $V(g_1) \cap V(S) = \{p_2^3, y_1, p_1^1\}$ and $V(g_2) \cap V(S) = \{p_2^1, y_2, p_1^2\}$ (in particular $g_1 \ne g_2$). Thus $P_1 := g_1 - y_1$ is a $(p_2^3, p_1^1)$-path of $|g_1| - 2$ edges and $P_2 := g_2 - y_2$ is a $(p_2^1, p_1^2)$-path of $|g_2| - 2$ edges, each internally disjoint from $S$.
+
+* **Case 1: $|g_2| = 9$.** Then $P_2$ has $7$ edges, and combining it with the $9$-edge path $p_2^1 p_1^1 y_1 p_2^3 p_1^3 y_3 x_3 x_2 y_2 p_1^2 \subseteq S$ yields a 16-cycle, contradicting Corollary 2.3(0).
+
+* **Case 2: $5 \le |g_2| \le 7$.** By Lemma 2.6, $g_1$ and $g_2$ are disjoint, so $P_1$ and $P_2$ are vertex-disjoint. Let $s := |g_1| + |g_2| \in \{10, 11, 12, 13, 14\}$. For each $s$, the following vertex-disjoint $(p_1^1, p_2^1)$-path $A \subseteq S$ and $(p_1^2, p_2^3)$-path $B \subseteq S$ satisfy $|E(A)| + |E(B)| = 20 - s$, so $P_1 \cup A \cup P_2 \cup B$ is a simple cycle of length $(s - 4) + (20 - s) = 16$, contradicting Corollary 2.3(0):
+
+| $s = |g_1| + |g_2|$ | Path $A \subseteq S$ ($p_1^1 \to p_2^1$) | Path $B \subseteq S$ ($p_1^2 \to p_2^3$) | $|E(A)| + |E(B)|$ |
+| :---: | :--- | :--- | :---: |
+| $10$ | $p_1^1 y_1 x_1 x_3 x_2 y_2 p_2^1$ | $p_1^2 p_2^2 y_3 p_1^3 p_2^3$ | $6 + 4 = 10$ |
+| $11$ | $p_1^1 y_1 x_1 x_2 y_2 p_2^1$ | $p_1^2 p_2^2 y_3 p_1^3 p_2^3$ | $5 + 4 = 9$ |
+| $12$ | $p_1^1 p_2^1$ | $p_1^2 p_2^2 y_3 x_3 x_2 x_1 y_1 p_2^3$ | $1 + 7 = 8$ |
+| $13$ | $p_1^1 p_2^1$ | $p_1^2 y_2 x_2 x_3 x_1 y_1 p_2^3$ | $1 + 6 = 7$ |
+| $14$ | $p_1^1 p_2^1$ | $p_1^2 y_2 x_2 x_1 y_1 p_2^3$ | $1 + 5 = 6$ |
+
+Hence $|g_2| \ge 10$ (and symmetrically $|g_3| \ge 10$). $\square$
+
 **Lemma 2.8.** Let $f^\ast \in F(G) \setminus \{f, f_1, f_2, f_3\}$ and suppose $|f^\ast| \in \{3, 9\}$. Then $f^\ast$ and $S$ are disjoint.
  
 *Proof.* Suppose not. By 2.3(3) and the assumption that $f^\ast \ne f$, we may assume that $|f^\ast| = 9$. We may also assume that $f^\ast \ne g_i$ for $i = 1, 2, 3$. For if $f^\ast = g_1$, say, then by 2.5, $|V(g_1) \cap V(S)| = 3$. Hence, $V(g_1) \cap V(S) = \{p_2^3, y_1, p_1^1\}$, and $C := (S \cup f^\ast) \setminus \{p_2^1, x_2\}$ is a 16-cycle, a contradiction.
@@ -146,7 +194,14 @@ By 2.5, $|V(f^\ast) \cap V(S)| = 2$, and by symmetry we may assume that $E(f^\as
  
 *Case 2.* Suppose that $f_1^\ast \ne g_i$, for $i = 1, 2, 3$. By the same arguments as in Case (1), we conclude that $f_2^\ast \ne g_i$, for $i = 1, 2, 3$. By symmetry, we may assume that $E(f_1^\ast) \cap E(S) = \{p_1^1 p_2^1\}$ and $E(f_2^\ast) \cap E(S) = \{p_1^2 p_2^2\}$. Let $f_1^\ast := p_1^1 u_1 u_2 u_3 p_2^1$ and $Q_1 := f_1^\ast \setminus \{p_1^1, p_2^1\}$, $f_2^\ast := p_1^2 v_1 v_2 v_3 v_4 p_2^2$ and $Q_2 := f_2^\ast \setminus \{p_1^2, p_2^2\}$. As in Case (1), we see that $f_1^\ast$ and $f_2^\ast$ must be adjacent. By 2.1, we have that $u_1 \in \{v_2, v_3, v_4\}$ or $u_3 \in \{v_1, v_2, v_3\}$. But then, in all cases, we can easily find an 8-cycle in $S \cup f_2^\ast \subseteq G$, a contradiction.
  
-**(2)** The proof follows by the similar argument as the proof of (1). $\square$
+**(2)** Assume for a contradiction that $S \cap f_1^\ast \ne \emptyset$ and $S \cap f_2^\ast \ne \emptyset$. By 1.3, $f_1^\ast$ and $f_2^\ast$ share a unique edge $e$. Let $C := y_1 p_1^1 p_2^1 y_2 p_1^2 p_2^2 y_3 p_1^3 p_2^3 y_1$ be the outer 9-cycle of $S$; both $f_1^\ast$ and $f_2^\ast$ lie in the same component of $S^2 \setminus C$.
+
+*Case 1.* Suppose $f_1^\ast$ or $f_2^\ast$ belongs to $\{g_1, g_2, g_3\}$. By symmetry assume $f_1^\ast = g_1$. By 2.7, $f_2^\ast \notin \{g_2, g_3\}$. By 2.5(1), $V(f_1^\ast) \cap V(S) = \{p_2^3, y_1, p_1^1\}$, so write $f_1^\ast = p_2^3 y_1 p_1^1 w_1 w_2 w_3$ with $w_1, w_2, w_3 \notin V(S)$. By 2.5(2), $E(f_2^\ast) \cap E(S) = \{p_1^j p_2^j\}$ for a unique $j \in \{1, 2, 3\}$.
+
+* If $j \in \{1, 3\}$, assume by symmetry $j = 1$. Since $p_1^1$ is cubic, $e = p_1^1 w_1$. By 1.3 and 2.5(2), write $f_2^\ast = p_2^1 p_1^1 w_1 z_1 z_2 z_3$ with $z_1, z_2, z_3 \notin V(S) \cup V(f_1^\ast)$. Then $p_2^3 w_3 w_2 w_1 z_1 z_2 z_3 p_2^1 y_2 p_1^2 p_2^2 y_3 x_3 x_2 x_1 y_1 p_2^3$ is a 16-cycle, contradicting 2.3(0).
+* If $j = 2$, write $f_2^\ast = p_1^2 u_1 u_2 u_3 u_4 p_2^2$ with $u_1, \dots, u_4 \notin V(S)$. Then $V(e) \cap V(S) = \emptyset$, so $e = w_a w_{a+1} = u_b u_{b+1}$ for some $a \in \{1, 2\}$ and $b \in \{1, 2, 3\}$. Since $p_1^1, p_1^2, p_2^2, p_2^3$ appear in cyclic order on $C$, planarity (the Jordan Curve Theorem) forbids $w_a = u_{b+1}$ and $w_{a+1} = u_b$, forcing $w_a = u_b$ and $w_{a+1} = u_{b+1}$. Then $P_1 := p_1^1 \dots w_a (= u_b) \dots p_1^2$ and $P_2 := p_2^2 \dots u_{b+1} (= w_{a+1}) \dots p_2^3$ are internally disjoint from $S$ with $|P_1| = a + b + 1$ and $|P_2| = 8 - a - b$. By 2.4, $|P_1|, |P_2| \ge 5$, contradicting $|P_1| + |P_2| = 9$.
+
+*Case 2.* Suppose $f_1^\ast, f_2^\ast \notin \{g_1, g_2, g_3\}$. By 2.5(2), $f_1^\ast$ and $f_2^\ast$ share distinct edges of $\{p_1^1 p_2^1, p_1^2 p_2^2, p_1^3 p_2^3\}$ with $S$; by symmetry assume $E(f_1^\ast) \cap E(S) = \{p_1^1 p_2^1\}$ and $E(f_2^\ast) \cap E(S) = \{p_1^2 p_2^2\}$. Write $f_1^\ast = p_1^1 u_1 u_2 u_3 u_4 p_2^1$ and $f_2^\ast = p_1^2 v_1 v_2 v_3 v_4 p_2^2$ with $u_i, v_i \notin V(S)$. Then $e = u_a u_{a+1} = v_b v_{b+1}$ for some $a, b \in \{1, 2, 3\}$. Since $p_1^1, p_2^1, p_1^2, p_2^2$ appear in cyclic order on $C$, planarity forces $u_a = v_{b+1}$ and $u_{a+1} = v_b$. By 1.3, $Q_1 := p_1^1 \dots u_a u_{a+1} (= v_b) \dots p_1^2$ and $Q_2 := p_2^1 \dots u_{a+1} u_a (= v_{b+1}) \dots p_2^2$ are simple paths internally disjoint from $S$, with $|Q_1| = a + b + 2$ and $|Q_2| = 10 - a - b$. By 2.4, $|Q_1|, |Q_2| \in \{5\} \cup [13, \infty)$, so $|Q_1| + |Q_2| \in \{10\} \cup [18, \infty)$, contradicting $|Q_1| + |Q_2| = 12$. $\square$
  
 **Lemma 2.10.** Suppose $|g_i| \in \{17, 18\}$ (for some $1 \le i \le 3$). Suppose also that there exist $f', f'' \in F(G) \setminus \{f, f_1, f_2, f_3\}$ such that $|f'| \in \{5, 6\}$, $|f''| = 3$, $f', f''$ and $g_i$ are pairwise adjacent. If $(S \cap g_i) \cap (f' \cup f'') = \emptyset$, then $S \cap (f' \cup f'') = \emptyset$.
  
@@ -226,8 +281,40 @@ Now, suppose $c := \{f_1, \dots, f_l\}$ is a set of consecutive faces on $f$. We
 5. $l = 6$ and $(|f_1|, |f_2|, |f_3|, |f_4|, |f_5|, |f_6|) \overleftrightarrow{\in} \{(6, 3, 6, 6, 3, 6)\}$.
 *(The notation $A \overleftrightarrow{\in} B$ means that either $A$ is in $B$, or the reversal of $A$ is in $B$, so that $(1, 2) \overleftrightarrow{\in} \{(2, 1)\}$.)*
  
-*Proof.* We shall prove (1)–(2). Correctness of (3)–(5) follows by similar arguments. As in the proof of 3.1, we may assume, without loss of generality, that $E(f_i) \cap E(f) = \{x_i x_{i+1}\}$ for $1 \le i \le l$. Item (1) follows immediately from 1.3.
- 
+*Proof.* By symmetry (reversing the order if necessary), assume each tuple appears in the listed order and $E(f_i) \cap E(f) = \{x_i x_{i+1}\}$ for $1 \le i \le l$. Since $l \le k - 1$, the vertices $x_1, \dots, x_{l+1}$ are distinct. Orient each face boundary $\partial f_i$ so that $f_i$ lies on its left; since $f$ lies to the right of $x_1 \to \dots \to x_{l+1}$, each $\partial f_i$ traverses $x_i \to x_{i+1}$ forward, and any shared edge $e \in E(f_i) \cap E(f_j)$ ($i \ne j$) is traversed in opposite directions by $\partial f_i$ and $\partial f_j$. By Lemma 1.3, two distinct faces intersecting at a vertex share a unique edge, and every contradiction below violates Corollary 2.3(0) (no 4- or 8-cycles).
+
+**(1)** Vacuous for $l \le 2$ (no pair $1 \le i < j \le l$ satisfies $j \ne i + 1$).
+
+**(2)** It suffices to show $f_1 \cap f_3 = \emptyset$. Suppose $E(f_1) \cap E(f_3) = \{e\}$. Write $\partial f_1 = x_1 x_2 u_4 u_3 u_2 u_1 x_1$. Since $x_1, x_2 \in V(f) \setminus \{x_3, x_4\}$ and $u_4 \in V(f_2) \setminus V(f_3)$, Lemma 1.3 forces $e \in \{u_1 u_2, u_2 u_3\}$, traversed $u_1 \to u_2$ or $u_2 \to u_3$ along $\partial f_3$.
+* **$(6, 6, 5)$:** Let $\partial f_2 = x_2 x_3 u_7 u_6 u_5 u_4 x_2$. Since $|f_3| = 5$, $\partial f_3$ has no other vertices:
+  * $e = u_2 u_3 \implies x_4 u_2 \in E(f_3)$, giving 8-cycle $x_4 x_3 u_7 u_6 u_5 u_4 u_3 u_2 x_4$.
+  * $e = u_1 u_2 \implies u_2 u_7 \in E(f_3)$, giving 8-cycle $u_7 u_6 u_5 u_4 x_2 x_1 u_1 u_2 u_7$.
+* **$(6, 5, 6)$:** Let $\partial f_2 = x_2 x_3 u_6 u_5 u_4 x_2$ and $\partial f_3 = x_3 x_4 w_1 w_2 w_3 u_6 x_3$. Then $e \in \{w_1 w_2, w_2 w_3\}$:
+  * $e = u_2 u_3 = w_2 w_3 \implies u_3 u_6 \in E(f_3)$, giving 4-cycle $u_6 u_5 u_4 u_3 u_6$.
+  * $e = u_1 u_2 = w_2 w_3 \implies x_4 w_1, w_1 u_1 \in E(f_3)$, giving 8-cycle $x_4 x_3 x_2 u_4 u_3 u_2 u_1 w_1 x_4$.
+  * $e = u_2 u_3 = w_1 w_2 \implies u_3 w_3, w_3 u_6 \in E(f_3)$, giving 8-cycle $x_1 x_2 x_3 u_6 w_3 u_3 u_2 u_1 x_1$.
+  * $e = u_1 u_2 = w_1 w_2 \implies x_4 u_1 \in E(f_3)$, giving 8-cycle $x_4 x_3 u_6 u_5 u_4 x_2 x_1 u_1 x_4$.
+
+**(3) $(6, 3, 6, 5)$ and $(6, 3, 6, 6)$.** Since $|f_2| = 3$, $f_1$ and $f_3$ share an edge; by (1) and Lemma 3.1, $\{f_2, f_3, f_4\}$ is a chain, so $f_2 \cap f_4 = \emptyset$. Only $f_1 \cap f_4 = \emptyset$ remains. Write $\partial f_1 = x_1 x_2 y u_3 u_2 u_1 x_1$, $\partial f_2 = x_2 x_3 y x_2$, and $\partial f_3 = x_3 x_4 v_2 v_1 u_3 y x_3$. Suppose $E(f_1) \cap E(f_4) = \{e\}$. Since $x_1, x_2 \notin V(f_4)$ and $y, u_3 \in V(f_3) \setminus \{x_4, v_2\}$, the only option is $e = u_1 u_2$, traversed $u_1 \to u_2$ on $\partial f_4$:
+* If $u_2 v_2 \in E(f_4)$ (forced when $|f_4| = 5$, and one of two placements when $|f_4| = 6$), $v_2 v_1 u_3 u_2 v_2$ is a 4-cycle.
+* Otherwise $|f_4| = 6$ with $\partial f_4 = x_4 x_5 u_1 u_2 w v_2 x_4$, giving 8-cycle $v_2 w u_2 u_1 x_1 x_2 x_3 x_4 v_2$.
+
+**(4)** In every case, $\{f_1, f_2, f_3, f_4\}$ and $\{f_2, f_3, f_4, f_5\}$ are chains by (2), (3), and Lemma 3.1 (for $(3, 6, 5, 6)$ in $(6, 3, 6, 5, 6)$). Thus only $f_1 \cap f_5 = \emptyset$ remains. Suppose $E(f_1) \cap E(f_5) = \{e\}$:
+* **$(5, 6, 3, 6, 5)$:** Impossible by Corollary 2.3(2) (no two 5-faces are adjacent).
+* **$(5, 6, 3, 6, 6)$:** Write $\partial f_1 = x_1 x_2 a_2 a_1 a_0 x_1$, $\partial f_3 = x_3 x_4 y x_3$, and $\partial f_5 = x_5 x_6 c_1 c_2 c_3 b_1 x_5$. Since $x_1, x_2 \notin V(f_5)$ and $a_2 \in V(f_2)$ ($f_2 \cap f_5 = \emptyset$), $e = a_0 a_1 \in \{c_1 c_2, c_2 c_3\}$:
+  * $e = c_1 c_2 \implies x_6 a_0 \in E(f_5)$, giving 8-cycle $x_1 x_2 x_3 y x_4 x_5 x_6 a_0 x_1$.
+  * $e = c_2 c_3 \implies x_6 c_1, c_1 a_0 \in E(f_5)$, giving 8-cycle $x_1 x_2 x_3 x_4 x_5 x_6 c_1 a_0 x_1$.
+* **$(6, 3, 6, 5, 6)$:** Write $\partial f_1 = x_1 x_2 y u a_2 a_1 x_1$, $\partial f_2 = x_2 x_3 y x_2$, and $\partial f_5 = x_5 x_6 d_1 d_2 d_3 c_2 x_5$. Since $x_1, x_2 \notin V(f_5)$ and $y, u \in V(f_3)$ ($f_3 \cap f_5 = \emptyset$), $e = a_1 a_2 \in \{d_1 d_2, d_2 d_3\}$:
+  * $e = d_1 d_2 \implies x_6 a_1 \in E(f_5)$, giving 8-cycle $x_1 x_2 y x_3 x_4 x_5 x_6 a_1 x_1$.
+  * $e = d_2 d_3 \implies x_6 d_1, d_1 a_1 \in E(f_5)$, giving 8-cycle $x_1 x_2 x_3 x_4 x_5 x_6 d_1 a_1 x_1$.
+* **$(6, 6, 3, 6, 6)$:** Write $\partial f_1 = x_1 x_2 a_4 a_3 a_2 a_1 x_1$, $\partial f_2 = x_2 x_3 y u a_5 a_4 x_2$, $\partial f_3 = x_3 x_4 y x_3$, $\partial f_4 = x_4 x_5 b_1 b_2 u y x_4$, and $\partial f_5 = x_5 x_6 c_1 c_2 c_3 b_1 x_5$. Since $x_1, x_2, a_4 \notin V(f_5)$, $e \in \{a_1 a_2, a_2 a_3\}$ and $e \in \{c_1 c_2, c_2 c_3\}$:
+  * $e = a_1 a_2 = c_1 c_2$: 8-cycle $x_1 x_2 x_3 y x_4 x_5 x_6 a_1 x_1$.
+  * $e = a_1 a_2 = c_2 c_3$: 8-cycle $x_1 x_2 x_3 x_4 x_5 x_6 c_1 a_1 x_1$.
+  * $e = a_2 a_3 = c_1 c_2$: 8-cycle $x_1 x_2 x_3 x_4 x_5 x_6 a_2 a_1 x_1$.
+  * $e = a_2 a_3 = c_2 c_3 \implies a_3 b_1 \in E(f_5)$: 8-cycle $a_3 a_4 x_2 x_3 y u b_2 b_1 a_3$.
+
+**(5) $(6, 3, 6, 6, 3, 6)$.** By (3) and Lemma 3.1, both $\{f_1, \dots, f_5\}$ and $\{f_2, \dots, f_6\}$ are chains, so only $f_1 \cap f_6 = \emptyset$ remains. Write $\partial f_1 = x_1 x_2 y_1 u_1 a_2 a_1 x_1$ and $\partial f_6 = x_6 x_7 b_1 b_2 u_2 y_2 x_6$. Suppose $E(f_1) \cap E(f_6) = \{e\}$. Since $x_1, x_2 \notin V(f_6)$ and $y_1, u_1 \in V(f_3)$ ($f_3 \cap f_6 = \emptyset$), $e = a_1 a_2$; symmetrically $e = b_1 b_2$. Opposite orientation forces $b_1 = a_1$, so $x_7 a_1 \in E(f_6)$, giving 8-cycle $x_1 x_2 x_3 x_4 x_5 x_6 x_7 a_1 x_1$. $\square$
+
 For the proof of (2), assume that $(|f_1|, |f_2|, |f_3|) = (6, 6, 5)$ (if $(|f_1|, |f_2|, |f_3|) = (6, 5, 6)$ then the proof follows similar arguments). Let $x_1, u_1, u_2, u_3, u_4, x_2 \in V(f_1)$ be the vertices of $f_1$ in a cyclic clockwise order. Similarly, let $x_2, u_4, u_5, u_6, u_7, x_3$ be the vertices of $f_2$ in a cyclic clockwise order. We need to show that $f_1$ and $f_3$ are disjoint. Suppose not. By 1.3, either $E(f_1) \cap E(f_3) = u_1 u_2$ or $E(f_1) \cap E(f_3) = u_2 u_3$. If $f_1$ and $f_3$ are both incident to $u_2 u_3$, then $u_2 x_4 \in E(G)$; but then $x_4 x_3 u_7 u_6 u_5 u_4 u_3 u_2 x_4$ is an 8-cycle. If $f_1$ and $f_3$ are both incident to $u_1 u_2$, then $u_2 u_7 \in E(G)$; but then $u_7 u_6 u_5 u_4 x_2 x_1 u_1 u_2 u_7$ is an 8-cycle. Both cases lead to a contradiction. Hence, $f_1$ and $f_3$ are disjoint as required. $\square$
  
 **Corollary 3.3.** Let $f_1, \dots, f_l$, $1 \le l \le k - 1$, $f_1 <_f \dots <_f f_l$, be a set of consecutive faces on $f$. Then,
@@ -349,6 +436,7 @@ Clearly, $\Pi_f$ is well-defined.
 3. If $t(c_1), t(c_2) \in \mathfrak{S}_P$, then $c_1$ and $c_2$ are disjoint, unless $t(c_1) = t(c_2) = (6, 3, 6)$ or $t(c_i) = (5, 9, 3, 5^3)$, for some $1 \le i \le 2$. In the latter cases $c_{3-i}$ is disjoint from $c_i'$, where $c_i' \subseteq c_i$ is the sub-cluster of $c_i$ of type $(9, 3, 5^3)$.
 4. If $t(c_1) \in \{(6^{\underline{3}}6), (6^{\underline{3}}6, 5), (6^{\underline{9}}6)\}$, then $\operatorname{Chain}(c_1)$ and $c_2$ are disjoint.
 5. Suppose $c_1, c_2, \dots, c_m \in \Pi_f$ and $t(c_i) = (6, 3, 6)$ ($i = 1, \dots, m$). Then each $c_i$ ($i = 1, \dots, m$) contains a sub-cluster $\hat{c}_i$ of type $(3, 6)$ such that for distinct $1 \le j, r \le m$, $\hat{c}_j$ and $\hat{c}_r$ are disjoint.
+
 **Lemma 3.5.** Under Hypothesis A, let $c_1, c_2 \in \Pi_f$ be distinct and suppose $P(c_1)$ and $P(c_2)$ are disjoint. Then, $c_1$ and $c_2$ are disjoint provided that one of the following holds:
 1. $t(c_1) = (3, 6)$ and $t(c_2) = (3, 5)$, or $k \in \{9, 10, 17, 18\}$ and $t(c_1) = t(c_2) = (3, 6)$.
 2. $k \in \{9, 10, 17, 18\}$, $t(c_1) = (3, 6)$, and $t(c_2) = (3, 6, 5)$.
@@ -368,7 +456,40 @@ Suppose then that $|f_2| = 6$ and $k \in \{9, 10, 17, 18\}$. Let $S = f \cup g_1
  
 *Case 2.* Assume that $E(f_2) \cap E(g_2) = \{u_3 u_4\}$. As in Case (1), we first show that $v u_4 \notin E(G)$. Indeed, if $v u_4 \in E(G)$, then let $C = u_4 x_3 x_4 \dots x_j v$. If $Q_1$ is empty, then $x_j = x_4$ and $C$ is a 4-cycle. If $|Q_1| \ge 1$ then $\{x_3, x_{j+1}\}$ is a 2-cut. Hence, $v u_4 \notin E(G)$. By 1.3 and as $|f_2| = 6$, it follows that $u_3 x_{j+2} \in E(G)$ and there is $z \in V(f_2)$ such that $z \notin V(S)$, and $z u_4, z v \in E(G)$. As $k \in \{9, 10, 17, 18\}$, $|Q_1| + |Q_2| \in \{3, 4, 11, 12\}$. By 2.3(0), it is easily seen that $|Q_1| \in \{4, 12\}$. Hence, as $|Q_1| \in \{4, 12\}$, $|Q_2| \in \{0, 7, 8\}$, and again it is easy to find an 8- or a 16-cycle in $G$; a contradiction.
  
-**(2)** This part follows similar arguments as the proof of (1). $\square$
+**(2)** Assume for a contradiction that $V(c_1) \cap V(c_2) \ne \emptyset$. Let $F(c_2) = \{f_1, f_2, f_3\}$ with $|f_1| = 3$, $|f_2| = 6$, and $|f_3| = 5$, and write $P(c_2) = x_j x_{j+1} x_{j+2} x_{j+3}$ for some $4 \le j \le k - 3$. Let $q_2 := j - 3 \ge 1$ and $q_1 := k - j - 2 \ge 1$ be the edge lengths of the paths $x_3 \dots x_j$ and $x_{j+3} \dots x_1$ along $f$; since $k \in \{9, 10, 17, 18\}$, we have $q_1 + q_2 = k - 5 \in \{4, 5, 12, 13\}$.
+
+Because the proof of (1) for two $(3, 6)$-clusters uses only $P(c_1) \cap P(c_2) = \emptyset$, $k \in \{9, 10, 17, 18\}$, 1.3, 3-connectivity, and 2.3(0), it applies verbatim to $c_1$ and the sub-cluster $f_1 \cup f_2$, giving $c_1 \cap (f_1 \cup f_2) = \emptyset$. Hence $V(c_1) \cap V(c_2) = V(c_1) \cap V(f_3)$. Since $P(c_1) \cap P(c_2) = \emptyset$ and $g_1$ is a 3-face, $f_3 \cap g_1 = \emptyset$. By 1.3, $E(g_2) \cap E(f_3) = \{e\}$ for a unique edge $e \in \{u_2 u_3, u_3 u_4\}$.
+
+Orient $\partial f$ clockwise so that each face in $c_1 \cup c_2$ is oriented counter-clockwise along $f$; then $\partial g_2 = x_2 x_3 u_4 u_3 u_2 u_1 x_2$, so $\partial f_3$ traverses $e$ as $u_2 \to u_3$ or $u_3 \to u_4$. Let $w$ be the unique vertex in $(V(f_2) \cap V(f_3)) \setminus V(f)$, let $v$ be the vertex in $V(f_1) \setminus V(f)$, and write the remaining two vertices of $f_2$ as $z_1, z_2$ (with $w z_1, z_1 z_2, z_2 v \in E(f_2)$). Because $|f_3| = 5$ and $V(e) \cap (V(f) \cup V(f_2)) = \emptyset$, $V(f_3)$ consists solely of its two vertices on $f$, $w$, and $V(e)$. Two orientations of $c_2$ are possible:
+
+*Case A.* $E(f) \cap E(f_1) = \{x_j x_{j+1}\}$, $E(f) \cap E(f_2) = \{x_{j+1} x_{j+2}\}$, and $E(f) \cap E(f_3) = \{x_{j+2} x_{j+3}\}$. Then $\partial f_3 = x_{j+2} x_{j+3} a b w x_{j+2}$ where $(a, b) \in \{(u_2, u_3), (u_3, u_4)\}$.
+
+* *Subcase A.1:* $e = u_2 u_3$, so $x_{j+3} u_2 \in E(G)$. If $q_1 = 1$, then $x_{j+3} x_1 u_1 u_2 x_{j+3}$ is a 4-cycle, contradicting 2.3(0). If $q_1 \ge 2$, then $u_1$ and $u_2$ have all three incident edges on or on the $f$-side of the cycle $x_{j+3} \dots x_1 u_1 u_2 x_{j+3}$, so $\{x_{j+3}, x_1\}$ is a 2-cut separating $x_{j+4}$ from $x_2$, contradicting 3-connectivity.
+* *Subcase A.2:* $e = u_3 u_4$, so $x_{j+3} u_3, u_4 w \in E(G)$. Combining the $q_2$-edge path $x_3 \dots x_j$ along $f$ with the following $(x_j, x_3)$-paths yields simple cycles of lengths $q_2 + d$ for every $d \in \{5, \dots, 12\}$:
+  * $d = 5$: $x_j x_{j+1} x_{j+2} w u_4 x_3$ (excludes $q_2 \in \{3, 11\}$),
+  * $d = 6$: $x_j v x_{j+1} x_{j+2} w u_4 x_3$ (excludes $q_2 \in \{2, 10\}$),
+  * $d = 7$: $x_j x_{j+1} v z_2 z_1 w u_4 x_3$ (excludes $q_2 \in \{1, 9\}$),
+  * $d = 8$: $x_j x_{j+1} x_{j+2} x_{j+3} u_3 u_2 u_1 x_2 x_3$ (excludes $q_2 = 8$),
+  * $d = 9$: $x_j x_{j+1} x_{j+2} w u_4 u_3 u_2 u_1 x_2 x_3$ (excludes $q_2 = 7$),
+  * $d = 10$: $x_j v x_{j+1} x_{j+2} w u_4 u_3 u_2 u_1 x_2 x_3$ (excludes $q_2 = 6$),
+  * $d = 11$: $x_j x_{j+1} v z_2 z_1 w u_4 u_3 u_2 u_1 x_2 x_3$ (excludes $q_2 = 5$),
+  * $d = 12$: $x_j x_{j+1} v z_2 z_1 w x_{j+2} x_{j+3} u_3 u_2 u_1 x_2 x_3$ (excludes $q_2 = 4$).
+
+  Since $q_2 \le 12$, this forces $q_2 = 12$ and hence $q_1 = 1$ ($x_{j+3} x_1 \in E(f)$). Then $x_1 x_{j+3} x_{j+2} w u_4 u_3 u_2 u_1 x_1$ is an 8-cycle, contradicting 2.3(0).
+
+*Case B.* $E(f) \cap E(f_3) = \{x_j x_{j+1}\}$, $E(f) \cap E(f_2) = \{x_{j+1} x_{j+2}\}$, and $E(f) \cap E(f_1) = \{x_{j+2} x_{j+3}\}$. Then $\partial f_3 = x_j x_{j+1} w a b x_j$ where $(a, b) \in \{(u_2, u_3), (u_3, u_4)\}$.
+
+* *Subcase B.1:* $e = u_3 u_4$, so $u_4 x_j \in E(G)$. Since $u_4$ is cubic with third neighbor $u_3$ on the $f$-side of the cycle $C' := x_3 \dots x_j u_4 x_3$, if $q_2 \ge 2$ then $\{x_3, x_j\}$ is a 2-cut separating $x_4$ from $x_2$, contradicting 3-connectivity. If $q_2 = 1$, then $C' = x_3 x_j u_4 x_3$ has empty interior (else $\{x_3, x_j\}$ is a 2-cut), making $C'$ a 3-face adjacent to the 6-face $g_2$, contradicting 2.3(3) since $g_2$ is already adjacent to $g_1$.
+* *Subcase B.2:* $e = u_2 u_3$, so $w u_2, u_3 x_j \in E(G)$. Combining the $q_1$-edge path $x_{j+3} \dots x_1$ along $f$ with the following $(x_{j+3}, x_1)$-paths yields simple cycles of lengths $q_1 + d$ for every $d \in \{6, \dots, 12\}$:
+  * $d = 6$: $x_{j+3} x_{j+2} x_{j+1} w u_2 u_1 x_1$ (excludes $q_1 \in \{2, 10\}$),
+  * $d = 7$: $x_{j+3} x_{j+2} x_{j+1} w u_2 u_1 x_2 x_1$ (excludes $q_1 \in \{1, 9\}$),
+  * $d = 8$: $x_{j+3} v z_2 z_1 w u_2 u_1 x_2 x_1$ (excludes $q_1 = 8$),
+  * $d = 9$: $x_{j+3} x_{j+2} v z_2 z_1 w u_2 u_1 x_2 x_1$ (excludes $q_1 = 7$),
+  * $d = 10$: $x_{j+3} x_{j+2} x_{j+1} w u_2 u_3 u_4 x_3 x_2 u_1 x_1$ (excludes $q_1 = 6$),
+  * $d = 11$: $x_{j+3} v z_2 z_1 w u_2 u_3 u_4 x_3 x_2 u_1 x_1$ (excludes $q_1 = 5$),
+  * $d = 12$: $x_{j+3} x_{j+2} v z_2 z_1 w u_2 u_3 u_4 x_3 x_2 u_1 x_1$ (excludes $q_1 = 4$).
+
+  Hence $q_1 \in \{3, 11, 12\}$. Since $q_1 + q_2 \in \{4, 5, 12, 13\}$ and $q_2 \ge 1$, this forces $q_2 \in \{1, 2, 9, 10\}$. Combining $x_3 \dots x_j$ along $f$ with $x_j u_3 u_4 x_3$ (length $q_2 + 3 = 4$ when $q_2 = 1$), $x_j u_3 u_2 u_1 x_1 x_2 x_3$ (length $q_2 + 6 \in \{8, 16\}$ when $q_2 \in \{2, 10\}$), or $x_j x_{j+1} w u_2 u_1 x_1 x_2 x_3$ (length $q_2 + 7 = 16$ when $q_2 = 9$) yields a 4-, 8-, or 16-cycle, contradicting 2.3(0). $\square$
  
 **3.6.** Under Hypothesis A, let $c_1, c_2 \in \Pi_f$ be distinct, and suppose that $P(c_1)$ and $P(c_2)$ are disjoint. Then $c_1$ and $c_2$ are disjoint provided that one of the following conditions holds:
 1. $t(c_1)=(6,3,6,5)$ and $t(c_2)\in\{(3,6),(3,6,5)\}$
@@ -481,6 +602,43 @@ We conclude this section with following lemma, which can be verified using 1.3 a
 **3.14.** Let $c_1, c_2$ be distinct clusters of $f$ such that $c_2\in\Pi_f$ and $F(c_1)\not\subseteq F(c_2)$.
 1. Suppose $t(c_1)=(3,9)$ and $t(c_2)\in\{(3,5^3), (3,5,6,3), (6,3,6), (3,9,3,5^3)\}$. Then $c_1$ and $c_2$ are disjoint.
 2. Suppose $t(c_1)=(3,10)$ and $t(c_2)=(6,3,6)$. Then $c_1$ and $c_2$ are disjoint.
+
+*Proof.* Write $F(c_1) = \{t_1, g\}$ with $|t_1| = 3$ and $|g| \in \{9, 10\}$ consecutive on $f$. Assume for a contradiction that $V(c_1) \cap V(c_2) \ne \emptyset$. By Lemma 1.3, any two distinct intersecting faces share a unique edge, and every cycle contradiction below violates Corollary 2.3(0) (no 4-, 8-, or 16-cycles).
+
+**(2) $t(c_1) = (3, 10)$ and $t(c_2) = (6, 3, 6)$.** Let $F(c_2) = \{h_1, h_2, h_3\}$ with $|h_1| = |h_3| = 6$ and $|h_2| = 3$.
+1. $F(c_1) \cap F(c_2) = \emptyset$: $|g| = 10 \notin \{3, 6\}$, and $h_2$'s only three adjacent faces are $f, h_1, h_3$, so $t_1 \ne h_2$.
+2. $t_1 \cap c_2 = \emptyset$: $t_1$ cannot touch $h_2$ (Corollary 2.3(1)) or $h_1, h_3$ (Corollary 2.3(3), since $h_1, h_3$ already touch $h_2$).
+3. Thus $g$ touches $c_2$. Since $h_2$'s only neighbors are $f, h_1, h_3$, $g$ cannot touch $h_2$; by symmetry, $g$ is adjacent to $h_1$.
+4. In $G^*$, the four distinct faces $\{t_1, g, h_1, h_2\}$ have edges $t_1 g, g h_1, h_1 h_2$ and no others ($t_1 h_1$ by 2.3(3), $t_1 h_2$ by 2.3(1), $g h_2$ as above), so they induce a dual tree. By Lemma 2.2(1), $3 + 10 + 6 + 3 = 22 = 2(4 - 1) + 16$ gives a 16-cycle, a contradiction.
+
+**(1) $t(c_1) = (3, 9)$.**
+
+* **Case 1a: $t(c_2) = (3, 5^3)$.** Use §8.3 labels: $h_1 = 021$, $h_2 = 24531$, $h_3 = 356$, base $P(c_2) = 024$.
+  * If $t_1 \in F(c_2)$, then $t_1 = h_1$ (as $h_3$ is not on $f$), so $g$ shares $01$ with $h_1$ and by cubicity $13$ with $h_2$ and $36$ with $h_3$. By Lemma 1.3 there are no other intersections, so $g \cup c_2$ is a $(9, 3, 5^3) \in \mathfrak{S}_{\text{all}}$ cluster containing $c_2$, contradicting $c_2 \in \Pi_f$.
+  * If $t_1 \notin F(c_2)$, then $t_1 \cap c_2 = \emptyset$ (Corollary 2.3(1) excludes $h_1, h_3$ and every non-$f$ edge of $h_2$, each of which meets $h_1$ or $h_3$). Hence $g$ shares a free edge of $\partial(c_2)$:
+    * Sharing any of $01, 13, 36$ forces $g$ to share all three (and no edge of $\{45, 56\}$ by Lemma 1.3), forming $(9, 3, 5^3) \in \mathfrak{S}_{\text{all}}$;
+    * Sharing $45$ or $56$ forces $g$ to share both (and no edge of $h_1$ by Lemma 1.3), forming $(9, 5^3, 3) \in \mathfrak{S}_{\text{all}}$.
+    Both contradict $c_2 \in \Pi_f$.
+
+* **Case 1b: $t(c_2) = (3, 9, 3, 5^3)$.** Use §8.3 labels: $h_1 = 012$, $h_2 = 1679(12)5432$, $h_3 = 687$, $h_4 = 8(10)(11)97$, $h_5 = 9(11)(12)$.
+  * $g \ne h_2$: $h_2$ has only two consecutive neighbors on $f$ ($h_1, h_3$), so $g = h_2$ would force $t_1 \in \{h_1, h_3\} \subseteq F(c_2)$, contradicting $F(c_1) \not\subseteq F(c_2)$.
+  * $t_1 \cap c_2 = \emptyset$: $t_1 \ne h_3$ (whose neighbors are $f, h_2, h_4$), and $t_1 = h_1$ or $t_1 \cap h_2 \ne \emptyset$ would make $g$ adjacent to $h_2$, contradicting Corollary 2.3(5) (no adjacent 9-faces). Corollary 2.3(1) rules out $t_1$ touching $h_1, h_3, h_5$, and hence $h_4$.
+  * Thus $g$ touches $c_2$. By Corollary 2.3(5), $g \cap h_2 = \emptyset$. However, every non-$f$ outer edge of $c_2$ ($02$ on $h_1$; $11\text{--}12$ on $h_5$; $10\text{--}11$ on $h_4$, which by cubicity forces $11\text{--}12$) is incident to $h_2$, forcing $g$ to touch $h_2$, a contradiction.
+
+* **Case 1c: $t(c_2) = (6, 3, 6)$.** Let $h_1 = x_1 x_2 y u_3 u_2 u_1$, $h_2 = x_2 x_3 y$, $h_3 = x_3 x_4 v_2 v_1 u_3 y$, outer 9-cycle $C_2 = \partial(c_2)$, and 10-cycle $C_{13} = \partial(h_1 \cup h_3)$. As in Part (2), $F(c_1) \cap F(c_2) = \emptyset$, $t_1 \cap c_2 = \emptyset$, and $g \cap h_2 = \emptyset$, so $g$ touches $h_1$ or $h_3$.
+  * *Touches only $h_1$ (by symmetry):* $V(g) \cap V(C_2)$ is one edge, so $\partial g \triangle C_2$ is a cycle of length $9 + 9 - 2 = 16$.
+  * *Shares $u_2 u_3$ and $u_3 v_1$:* $\partial(g \cup h_1 \cup h_3)$ has length $9 + 10 - 4 = 15$; adding $t_1$ (disjoint from $h_1, h_3$) gives a 16-cycle.
+  * *Shares vertex-disjoint edges $e_1 \in E(h_1)$ and $e_3 \in E(h_3)$:* Removing $e_1, e_3$ splits $C_2$ into top path $R_1$ (containing $u_2 u_3 v_1$, length $r_1 \ge 2$) and bottom path $R_2$ (containing $x_1 x_2 x_3 x_4$, length $r_2 \ge 3$) with $r_1 + r_2 = 7$; it splits $\partial g$ into $Q_1$ (length $a \ge 1$) and $Q_2$ (length $b$, containing $E(g) \cap E(f)$ and $E(t_1) \cap E(g)$) with $a + b = 7$. Since $t_1 \cap c_2 = \emptyset$, $E(t_1) \cap E(g)$ is disjoint from $e_1, e_3$, forcing $b \ge 3$. Let $L_1 = a + r_1$ and $L_2 = b + r_2 = 14 - L_1 \ge 6$. Then $Q_1 \cup R_1$ ($L_1$), $Q_2 \cup R_2$ ($L_2$), and $Q_2 \cup R_2'$ via $h_2$ ($L_2 + 1$) immediately give a 4- or 8-cycle for $L_2 \in \{6, 7, 8, 10\}$. Remaining values:
+    * $L_2 = 11$ ($L_1 = 3$): since $r_1 \ge 2$, $(a, r_1) = (1, 2)$, so $Q_1 \cup e_1 \cup R_2 \cup e_3$ is an 8-cycle.
+    * $L_2 = 9$ ($L_1 = 5$): since $r_2 \le 5$ and $b \ge 3$, $(b, r_2) \in \{(4, 5), (5, 4), (6, 3)\}$. For $(4, 5)$, $Q_2 \cup e_1 \cup R_1 \cup e_3$ is an 8-cycle; for $(5, 4)$, $Q_1 \cup e_1 \cup R_2 \cup e_3$ is an 8-cycle; for $(6, 3)$, $e_1 = x_1 u_1$, $e_3 = x_4 v_2$, and $Q_1 = u_1 v_2$, giving the 8-cycle $u_1 v_2 x_4 x_3 x_2 y u_3 u_2 u_1$.
+
+* **Case 1d: $t(c_2) = (3, 5, 6, 3)$.** Use §8.3 labels: $h_1 = 012$, $h_2 = 14532$, $h_3 = 489765$, $h_4 = 8(10)9$, $P(c_2) = 0148(10)$, outer 11-cycle $C_2 = \partial(c_2)$. If $t_1 \notin F(c_2)$, then $t_1 \cap c_2 = \emptyset$ (Corollary 2.3(1) rules out $h_1, h_4$; 2.3(3) rules out $h_3$; and $h_2$'s free edges $23, 35$ meet $h_1$ or $h_3$). Thus in every case $g$ shares an edge with $C_2$:
+  * *$g$ shares only $67$:* $\{g, h_3, h_2\}$ induces a dual tree with $9 + 6 + 5 = 20 = 2(2) + 16$, giving a 16-cycle by Lemma 2.2(1).
+  * *$g$ shares $35$ and $56$:* By Lemma 1.3, $g$ shares no other edge with $h_2, h_3$, hence none with $h_1, h_4$, so $\partial(g \cup c_2)$ has length $9 + 11 - 4 = 16$.
+  * *$g$ shares $02$ and $23$ (covers $t_1 = h_1$):* By Lemma 1.3 (and $|f| \ge 9$), $g$ cannot also share $9\text{--}10$ or $35$. If $g$ misses $h_3$, then $\partial(g \cup c_2)$ has length $9 + 11 - 4 = 16$. Otherwise $g$ shares $56$ or $67$, splitting the remaining 6 edges of $g$ into paths $Q_1, Q_2$ of lengths $a + b = 6$:
+    * *Shares $56$* ($Q_1: 3 \to 5$, $Q_2: 6 \to 0$; $a \ge 2$ as $35 \in E(G)$): $a = 3 \implies Q_1 \cup 53$ is a 4-cycle; $a = 2, 4, 5 \implies Q_2$ closes an 8-cycle with $01456$, $0148976$, or $0148(10)976$.
+    * *Shares $67$* ($Q_1: 3 \to 6$, $Q_2: 7 \to 0$): $a = 1 \implies 367984123$ (8-cycle); $a = 2 \implies Q_1 \cup 653$ (4-cycle); $a = 3 \implies Q_1 \cup 654123$ (8-cycle); $a = 4, 5 \implies Q_2$ closes an 8-cycle with $0148(10)97$ or $02148(10)97$.
+  * *$g$ shares $79$ and $9\text{--}10$ (covers $t_1 = h_4$):* As above, $g$ misses $h_1$ and $56, 67$. If $g$ misses $35$, $\partial(g \cup c_2)$ is a 16-cycle. If $g$ shares $35$, splitting $g$ into $Q_1(7 \to 5)$ and $Q_2(3 \to 10)$ ($a + b = 6$): $a = 1 \implies 753214897$ (8-cycle); $a = 2 \implies Q_1 \cup 567$ (4-cycle); $a = 3 \implies Q_1 \cup 548(10)97$ (8-cycle); $a = 4 \implies Q_1 \cup 54897$ (8-cycle); $a = 5 \implies 3(10)9841023$ (8-cycle). $\square$
 ---
  
 ## 4. Extending a Cycle
@@ -840,6 +998,28 @@ The following easily follows from the definition of $\Pi_f$, 5.4(1, 2) and 2.2(1
 **5.8.**
 1. Suppose $c \in S_{(3)}^{3/2} \cup S_{(3,5)}^{8/3}$. Then, there exists a 9-face $g$ such that $g$ is adjacent to $f$ and $g \notin F(c')$ for every $c' \in \Pi_f$.
 2. Suppose $|S_{(3,5)}^{8/3}| \ge 2$ and let $c_1, c_2 \in S_{(3,5)}^{8/3}$ be distinct. Let $g_1, g_2 \in F(G)$ such that for $i = 1, 2$, $|V(g_i)| = 9$, $V(g_i) \cap V(c_i) \ne \emptyset$, and $c_i' = g_i \cup c_i$ is a cluster of $f$ of type $(9, 3, 5)$. Then, $c_1$ and $c_2$ are disjoint.
+
+*Proof.*
+
+**(1)** By Lemma 5.4(1b.i, 3b) and the definitions of $S_{(3)}^{3/2}$ and $S_{(3,5)}^{8/3}$, $F(c)$ contains a 3-face $f_1$ adjacent to both $f$ and a 9-face $g$. Since $|f_1| = 3$, the edges $E(f_1) \cap E(f)$ and $E(f_1) \cap E(g)$ share a vertex $v \in V(f_1)$. Because $G$ is cubic, the third edge at $v$ lies in $E(f) \cap E(g)$, so $g$ is adjacent to $f$ and $v \in V(P(c))$.
+
+Clearly $g \notin F(c)$ since $t(c) \in \{(3), (3,5)\}$ contains no 9-face. Suppose $g \in F(c')$ for some $c' \in \Pi_f \setminus \{c\}$. By inspection of $\mathfrak{S}_{\text{all}}$ (§7.1), the only cluster types containing a 9-face are those in $\mathfrak{S}^9 \cup \mathfrak{S}_C^9$ and $(6^{\underline{9}}6)$:
+* If $t(c') \in \mathfrak{S}^9 \cup \mathfrak{S}_C^9$, then every 9-face of $c'$ lies on $\partial f$. By Lemma 1.3, its unique edge on $f$ belongs to $P(c')$, so $v \in V(P(c)) \cap V(P(c'))$, contradicting Lemma 3.4(1).
+* If $t(c') = (6^{\underline{9}}6)$ and $c \in S_{(3,5)}^{8/3}$, then $t(c) \ne (3)$, so Lemma 3.9 gives $V(c) \cap V(c') = \emptyset$, contradicting $v \in V(f_1) \cap V(g) \subseteq V(c) \cap V(c')$.
+
+*(Note: when $c \in S_{(3)}^{3/2}$ and $t(c') = (6^{\underline{9}}6)$, Lemma 3.9 explicitly allows $c$ to touch the upper 9-face $f_4$ of $c'$, so $g = f_4$ is not ruled out; what holds unconditionally is $g \notin \operatorname{Chain}(c')$ for all $c' \in \Pi_f$, and $g \notin F(c')$ for all $c' \in \Pi_f \setminus S_{(6^{\underline{9}}6)}$.)*
+
+**(2)** Write $F(c_i) = \{t_i, p_i\}$ with $|t_i| = 3$ and $|p_i| = 5$ for $i = 1, 2$.
+1. **$c_1 \cap c_2 = \emptyset$:** Immediate from Lemma 3.4(3), since $(3, 5) \in \mathfrak{S}_P$.
+2. **$g_1 \ne g_2$:** If $g_1 = g_2 =: g$, then $t_1$ and $t_2$ are both 3-faces adjacent to $f$ and $g$, so they occupy the two endpoints of $E(g) \cap E(f)$. Together with $c_1 \cap c_2 = \emptyset$ and Lemma 1.3, $c_1 \cup g \cup c_2$ is a cluster of $f$ of type $(5, 3, 9, 3, 5) \in \mathfrak{S}_{\text{all}}$ properly containing $c_1$, contradicting $c_1 \in \Pi_f$.
+3. **$g_1 \cap g_2 = \emptyset$:** Immediate from Corollary 2.3(5) (no two 9-faces are adjacent).
+4. **$g_1 \cap c_2 = \emptyset$ (and symmetrically $g_2 \cap c_1 = \emptyset$):**
+   * $g_1$ cannot touch $t_2$, because $t_2$ is a 3-face whose only three adjacent faces are $f, p_2, g_2$, and $g_1 \notin \{f, p_2, g_2\}$.
+   * Suppose $g_1$ is adjacent to $p_2$. Since $t_1$ is a 3-face adjacent to $f, g_1, p_1$, its apex (off $f$) is incident to $g_1, t_1, p_1$, so cubicity forces $g_1$ and $p_1$ to be adjacent. Because $c_1 \cap c_2 = \emptyset$ and $g_1 \cap t_2 = \emptyset$, the four distinct faces $\{t_2, p_2, g_1, p_1\}$ induce a 4-vertex path $t_2 - p_2 - g_1 - p_1$ in $G^*$ (a dual tree). By Lemma 2.2(1), $3 + 5 + 9 + 5 = 22 = 2(4 - 1) + 16$ produces a 16-cycle, contradicting Corollary 2.3(0).
+
+Hence $c_1' = g_1 \cup c_1$ and $c_2' = g_2 \cup c_2$ are disjoint. $\square$
+
+
 Using 5.4, (20), (21), we obtain the following upper bound for $total(f)$:
  
 $$

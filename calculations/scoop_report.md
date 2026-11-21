@@ -1,43 +1,86 @@
-# Scoop check 2026-11-09 20:19
-445 hits total, 73 new since last run, 40 shown (min score 1, alert >= 4)
+# Scoop check 2026-11-19 23:18
+450 hits total, 126 new since last run, 83 shown (min score 1, alert >= 4)
 
-- !!! [4] The CNF Encoding Complexity of Boolean Functions (2026-11-03) https://doi.org/10.48550/arxiv.2611.05614
--     [3] Transfer of Weisfeiler-Leman equivalence under graph operations (2026-11-03) https://doi.org/10.48550/arxiv.2611.05366
--     [3] A Random Matrix Analysis of Symmetric Tensor Unfolding (2026-11-03) https://doi.org/10.48550/arxiv.2611.05137
--     [3] Uniform asymptotics for the Kleitman-West problem (2026-11-03) https://doi.org/10.48550/arxiv.2611.05162
--     [3] Short permutation pattern waves: The complete length-five classification (2026-11-03) https://doi.org/10.48550/arxiv.2611.04184
--     [3] Mitigating small gaps in quantum annealing through recursive $XX-$catalyst construction (2026-11-03) https://doi.org/10.48550/arxiv.2611.04840
--     [3] Almost All 3-uniform Hypergraphs are Class 1 (2026-11-03) https://doi.org/10.48550/arxiv.2611.05622
--     [3] Generalised Killing Spinors and Euclidean Hypersurfaces (2026-11-04) https://doi.org/10.48550/arxiv.2611.06766
--     [3] Computing Forest Degree Realizations with Minimum Cardinality Domination (2026-11-04) https://doi.org/10.48550/arxiv.2611.06482
--     [3] SwarmEvolve: Latent Agent Swarms for Evolutionary Discovery and Optimization (2026-11-05) https://doi.org/10.48550/arxiv.2611.08483
--     [3] On a problem due to Erdős concerning $w_1(n)$ (2026-11-05) https://doi.org/10.48550/arxiv.2611.07617
--     [3] Efficiently Estimating Cycle Statistics on Graphs via Spanning Trees (2026-11-05) https://doi.org/10.48550/arxiv.2611.07925
--     [3] Discrete quadrature spectrum of composite bosons: Weyl relation, intensity correlations, and binned homodyne detection (2026-11-05) https://doi.org/10.48550/arxiv.2611.07776
--     [3] TCSExam: Evaluating Frontier LLMs on the Full Range of TCS Research (2026-11-05) https://doi.org/10.48550/arxiv.2611.07962
--     [3] Probability model of connectedness for graphs with logarithmical degree (2026-11-05) https://doi.org/10.48550/arxiv.2611.07581
--     [3] Some results in spectral and extremal graph theory (2026-11-05) https://openalex.org/W7225607399
--     [3] Representing Lesbian Lives in Hungary (2026-11-06) https://doi.org/10.4324/9781003740193
--     [3] chore: migrate obsolete AW delivery entrypoints (2026-11-09) https://github.com/faberline/defer/pull/64
--     [3] feat(ErdosProblems/835): link formal proofs of the composite case (Ma–Tang) (2026-11-09) https://github.com/google-deepmind/formal-conjectures/pull/7659
--     [3] feat(Wikipedia/ErdosUlamProblem): formal proof link for the Anning–Erdős theorem (2026-11-09) https://github.com/google-deepmind/formal-conjectures/pull/7861
--     [2] feat(ErdosProblems): add Erdős Problem 791 (2026-11-09) https://github.com/google-deepmind/formal-conjectures/pull/7862
--     [2] erdosproblems.com/64: CHANGED since last run (2026-11-09) https://www.erdosproblems.com/64
--     [2] erdosproblems.com forum thread 64: CHANGED since last run (2026-11-09) https://www.erdosproblems.com/forum/thread/64
--     [1] Plant invasion alters rhizosphere microbial communities across temperate ecosystems (2026-11-07) https://doi.org/10.1016/j.apsoil.2026.107573
--     [1] A dual branch deep learning framework with trend gating for nonstationary monthly runoff prediction (2026-11-07) https://doi.org/10.1016/j.ejrh.2026.104185
--     [1] Coordination Geometry Reconstruction Mitigates α‑Dihedral Angle Restriction of Polyanionic‐Type Cathodes for Ultrafast Sodium Storage (2026-11-07) https://doi.org/10.1002/adfm.79398
--     [1] Latency reduction and real-time monitoring through 5G: Implications for global supply chain and business management (2026-11-07) https://doi.org/10.1016/j.rtbm.2026.101931
--     [1] Institutional Embeddedness and Collaborative ESG Governance: Configurational Mechanisms of Green Transformation Among Heavily Polluting Firms in China (2026-11-07) https://doi.org/10.1111/ajes.70070
--     [1] Physics Without Choice: The Derivation of Physical Structure from One Distinction Needs No Axiom of Choice (2026-11-07) https://doi.org/10.67347/pith.preprint.2026.000047
--     [1] Algorithmic power and human dignity: AI surveillance and the international human rights framework (2026-11-07) https://doi.org/10.1080/23311886.2026.2757902
--     [1] Advanced semiconductor materials for future electronic systems: from conventional to quantum devices (2026-11-07) https://doi.org/10.1080/23746149.2026.2727992
--     [1] Graph convolutional network with dynamic gating LSTM improves corporate credit default prediction (2026-11-07) https://doi.org/10.1038/s41598-026-79402-4
--     [1] A deep learning-driven adaptive edge intelligence framework for real-time Internet of Things applications (2026-11-08) https://doi.org/10.55670/fpll.futech.5.4.26
--     [1] Playing to Teach: SPED Teachers' Experiences in Using Physical and Traditional Games in Teaching Learners with Special Needs (2026-11-08) https://doi.org/10.60027/jelr.2026.e3776
--     [1] Students’ Perceptions of Homework as a Support for Improving Learning and Knowledge Retention in Vocational Engineering Education: An Action Research  (2026-11-08) https://doi.org/10.60027/jelr.2026.e3563
--     [1] W8 robustness: thread list, stranded import proposals, proxy errors (2026-11-09) https://github.com/qamran/Sagaloom/issues/64
--     [1] Fix numpy-before-interface import order in local_test_run.py (2026-11-09) https://github.com/apayne185/qatabasis/pull/64
--     [1] Speed up OpenClaw source preparation and parallelize integration suites (2026-11-09) https://github.com/rein-protocol-foundation/nori-agent/pull/64
--     [1] Remove retired ollama and temporary-classifier from service registry (2026-11-09) https://github.com/randstadrisesmart/rsr-ds-gcp/pull/64
--     [1] solve(ErdosProblems): link formal refutation of 786(i) (2026-11-09) https://github.com/google-deepmind/formal-conjectures/pull/5299
+- !!! [7] Every Minimal Counterexample to the Erdős-Gyárfás Conjecture is Predominantly Cubic (2026-05-13) https://doi.org/10.48550/arxiv.2605.22844
+- !!! [7] feat(ErdosProblems): formalise 625 and link its full proof (2026-11-19) https://github.com/google-deepmind/formal-conjectures/pull/7258
+- !!! [5] Hausdorff measures of planar Brownian level sets (2026-11-12) https://doi.org/10.48550/arxiv.2611.17002
+- !!! [5] Color Refinement Distinguishes Connected Rooted Outerplanar Graphs (2026-11-13) https://doi.org/10.48550/arxiv.2611.18391
+- !!! [5] RP-OC-02: formalize signed Weil witness bounds and source-indexed GRH consumer (2026-11-19) https://github.com/grwtsk/math/issues/1801
+- !!! [4] feat(Wikipedia): add arithmetic and Diophantine conjectures (2026-11-19) https://github.com/google-deepmind/formal-conjectures/pull/8058
+-     [3] Graph estimation based on neighborhood selection for matrix-variate data (2026-11-11) https://doi.org/10.1016/j.jmva.2026.105739
+-     [3] Fluctuations of sample eigenvalues in a spiked covariance model with Haar-rotated spikes: a transition at $p^2 \asymp n$ (2026-11-12) https://doi.org/10.48550/arxiv.2611.16739
+-     [3] Central limit theorems for Frobenius, Hecke and Kloosterman angles (2026-11-12) https://doi.org/10.48550/arxiv.2611.16550
+-     [3] Mean-field Fluctuations for First-Passage Percolation with Symmetric Kernels (2026-11-12) https://doi.org/10.48550/arxiv.2611.17234
+-     [3] AI has its own style in mathematical proving (2026-11-12) https://doi.org/10.48550/arxiv.2611.16527
+-     [3] Patterns, Distances, and Structure in Sparse Sets (2026-11-12) https://doi.org/10.48550/arxiv.2611.17198
+-     [3] HyperPage: Learned Page Layouts for Disk-Resident Graph Vector Indexes (2026-11-12) https://doi.org/10.48550/arxiv.2611.16149
+-     [3] Similarity-Guided Optimization Strategies for Approximate Network Symmetry Detection (2026-11-12) https://doi.org/10.48550/arxiv.2611.16555
+-     [3] Explicit Edit Codes via Multicoloring (2026-11-12) https://doi.org/10.48550/arxiv.2611.16835
+-     [3] Smoothed Analysis for Distributed MIS (2026-11-12) https://doi.org/10.48550/arxiv.2611.16302
+-     [3] Forbidden subset sums in a linear range: an inverse theorem and the Erdős-Graham irregularity problem (2026-11-12) https://doi.org/10.48550/arxiv.2611.17205
+-     [3] On the maximum of Poissonian log-correlated fields (2026-11-12) https://doi.org/10.48550/arxiv.2611.17236
+-     [3] Tracing dependency networks explains how origins shape downstream vulnerability (2026-11-12) https://doi.org/10.48550/arxiv.2611.16326
+-     [3] A Polynomial-Time Sixth-Power Excluded Grid Theorem (2026-11-12) https://doi.org/10.48550/arxiv.2611.16755
+-     [3] Biological Network Organization, Not Generic Graph Topology, Drives Graph-Based Gene Essentiality Prediction (2026-11-13) https://doi.org/10.1093/bioadv/vbag344
+-     [3] Link prediction algorithm based on dual-branch fusion network (2026-11-13) https://doi.org/10.1088/1402-4896/aec206
+-     [3] Highways to the Brain: Nanoformulations for the Treatment of Central Nervous System Pathologies (2026-11-13) https://doi.org/10.3390/pharmaceutics18111472
+-     [3] All coupling Anderson localization in the quantum kicked rotor model (2026-11-13) https://doi.org/10.48550/arxiv.2611.18320
+-     [3] Max-Cut QAOA on Non-Hardware-Native Graphs via MinLA Surrogates and Configuration Recovery (2026-11-13) https://doi.org/10.48550/arxiv.2611.18002
+-     [3] Diagonal Ramsey numbers for wheels (2026-11-15) https://doi.org/10.1016/j.dam.2026.11.017
+-     [3] To What Extent Does The Railway Network Cover Africa? (2026-11-15) https://doi.org/10.12700/jceeas.2026.6.3.524
+-     [3] Extreme Local Statistics in Random Graphs: Maximum Tree Extension Counts (2026-11-16) https://doi.org/10.1002/rsa.70096
+-     [3] Fundamental Rights Adjudication in Central Europe (2026-11-16) https://doi.org/10.71009/2026.arkz.hrceep1_4
+-     [3] Conjecture T: clean three-port classification, corrected brief, and audit (2026-11-17) https://github.com/rosharma719/erdos64/pull/5
+-     [3] Explicit expressions for iterates of power series (2026-11-18) https://doi.org/10.46298/cm.17047
+-     [3] Spectral extrema of graphs forbidding a fan (2026-11-18) https://doi.org/10.1007/s40314-026-03959-z
+-     [3] Lean focus: Frankl generator families and regular high-girth bound (2026-11-19) https://github.com/1337isnot1337/solved-conjectures/issues/20
+-     [3] Lean focus: Frankl generating families and frequency bounds (2026-11-19) https://github.com/1337isnot1337/solved-conjectures/issues/19
+-     [3] JSP-000078: record independent Lean 4 formalization and formal paper (@CreizyLabs) (2026-11-19) https://github.com/TheJustinSunPrize/awards/pull/5607
+-     [3] feat(ErdosProblems): 625 (2026-11-19) https://github.com/google-deepmind/formal-conjectures/pull/8016
+-     [3] Add verified classical bounds for Erdős 792 (2026-11-19) https://github.com/google-deepmind/formal-conjectures/pull/7612
+-     [3] feat(ErdosProblems/963): link Lean proof of the greedy variant (2026-11-19) https://github.com/google-deepmind/formal-conjectures/pull/7789
+-     [3] Report: statement drift on Erdős problem 1085 — lower_d2 exponent form, and the [90] citation slot (2026-11-19) https://github.com/google-deepmind/formal-conjectures/issues/8100
+-     [3] feat(ErdosProblems/766): link a formal proof of the Dirac–Erdős bound (2026-11-19) https://github.com/google-deepmind/formal-conjectures/pull/8091
+-     [3] feat(ErdosProblems/626): link a formal proof of erdos_upper (2026-11-19) https://github.com/google-deepmind/formal-conjectures/pull/8090
+-     [3] Evaluation of photocatalytic properties of Bi 0.5 Na 0.5 Ca(TiO 3 ) 2 perovskites by a mechanochemical method (2027-01-01) https://doi.org/10.1039/d6mr00051g
+-     [2] OvermanOu/erdos-gyarfas-results: Power-of-two cycles in nilpotent cubic Haar graphs and the sharp 38-vertex {C4,C8}-free cubic bipartite bound (Erdos- (2026-11-17) https://github.com/OvermanOu/erdos-gyarfas-results
+-     [2] [GCL-ERDOS] ERDOS-CATALOGUE-0617-S01 — Problem 617: special status and logical boundary audit (2026-11-19) https://github.com/grandchallenge/MATH-PROGRAMME/issues/1888
+-     [2] Lean subfocus: sharp 95-vertex abelian cover and shortest power-of-two cycle (2026-11-19) https://github.com/1337isnot1337/solved-conjectures/issues/23
+-     [2] feat(ErdosProblems): formalize problem 790 and known bounds (2026-11-19) https://github.com/google-deepmind/formal-conjectures/pull/7598
+-     [2] Formalise erdos 638 (2026-11-19) https://github.com/google-deepmind/formal-conjectures/pull/8024
+-     [2] Erdos Problem 790 (2026-11-19) https://github.com/google-deepmind/formal-conjectures/pull/8089
+-     [2] erdosproblems.com/64: CHANGED since last run (2026-11-19) https://www.erdosproblems.com/64
+-     [2] erdosproblems.com forum thread 64: CHANGED since last run (2026-11-19) https://www.erdosproblems.com/forum/thread/64
+-     [1] Compatible cycles in cubic graphs of small order (2026-11-16) https://doi.org/10.5281/zenodo.24267486
+-     [1] Tunable spectral correlations of highly multimode visible light via broadband quantum frequency conversion (2026-11-18) https://doi.org/10.1126/sciadv.aeh8616
+-     [1] Noise-Driven Odd Elastic Waves in Living Chiral Active Matter (2026-11-18) https://doi.org/10.1103/75j8-3nbl
+-     [1] POSNNET: Positioning Neural Network Estimation Tool (2026-11-18) https://doi.org/10.3390/s26227282
+-     [1] Computational insights into defect induced modulation in electronic properties of 2D nitride monolayers (2026-11-18) https://doi.org/10.1039/d6cp00158k
+-     [1] A Gαq/11-IP3R1-ANO1 pacemaking axis underlies pressure-induced lymphatic chronotropy (2026-11-18) https://doi.org/10.7554/elife.109466
+-     [1] Quantum-accurate vibrational and conformational dynamics from small molecules to proteins with machine-learned force fields (2026-11-18) https://doi.org/10.1038/s41467-026-79241-x
+-     [1] CDW gap collapse and Weyl state restoration in Ta2Se8I via coherent phonons: a first-principles study (2026-11-18) https://doi.org/10.1038/s41524-026-02391-5
+-     [1] Body-weight support is the dominant contributor to elevated walking cost in cerebral palsy (2026-11-18) https://doi.org/10.1186/s12984-026-02215-z
+-     [1] Periodic orbits and gravitational waveforms of spinning particles in nonlocal gravity (2026-11-18) https://doi.org/10.1088/1361-6382/aebe8d
+-     [1] Hierarchy and Market, Two Structures as Binary of History (2026-11-18) https://doi.org/10.63002/assm.406.1873
+-     [1] JWST and Keck observations of the off-nuclear tidal disruption event TDE 2025abcr: An evolving reprocessing layer (2026-11-18) https://doi.org/10.33232/001c.173641
+-     [1] All-optical saddle trap as a platform for mesoscopic quantum experiments (2026-11-18) https://doi.org/10.1088/2058-9565/aebdc1
+-     [1] 经鼻内镜构建伴视神经管骨折的仿生山羊外伤性视神经病变模型 (2026-11-18) https://doi.org/10.24272/j.issn.2095-8137.2025.647
+-     [1] On the calibration and monitoring of dual-polarization radar receivers operating at C-band using solar flux reference at S-band (2026-11-18) https://doi.org/10.5194/amt-19-7543-2026
+-     [1] 深度学习揭示大蹄蝠回声定位声信号中稳定的个体特征 (2026-11-18) https://doi.org/10.24272/j.issn.2095-8137.2025.642
+-     [1] Complex-valued representations of time-series gene expression profiles for network analysis (2026-11-18) https://doi.org/10.1186/s12859-026-06776-7
+-     [1] Effects of Brief Mindfulness Meditation on Brain Functional Network Connectivity During Emotion Regulation in University Students: A Task-Based fNIRS  (2026-11-18) https://doi.org/10.1007/s12671-026-03021-3
+-     [1] Nanoparticle Arrays for Efficient Organic Light‐Emitting Diode Emission Management (2026-11-18) https://doi.org/10.1002/nap2.70352
+-     [1] Social processes as drivers for empowerment of sustainable fisheries management on Åland (2026-11-18) https://doi.org/10.17645/oas.i528
+-     [1] Baseline prevalence of left ventricular hypertrophy and other electrocardiographic abnormalities and their associated factors among adults aged 20 to  (2026-11-19) https://doi.org/10.1186/s12982-026-03349-0
+-     [1] Measurement and governor lags share one stability margin in single-phase virtual synchronous machines (2026-11-19) https://doi.org/10.1016/j.epsr.2026.114535
+-     [1] test: concurrent booking creates and edits against real transactions (2026-11-19) https://github.com/VladSkopenko/backend-showcase/pull/64
+-     [1] Lean focus: Erdős–Gyárfás abelian covers and sharp 95-vertex example (2026-11-19) https://github.com/1337isnot1337/solved-conjectures/issues/18
+-     [1] Lean recovery: universal abelian-cover cycle certificate (2026-11-19) https://github.com/1337isnot1337/solved-conjectures/issues/31
+-     [1] Lean subfocus: arbitrary voltage assignments and gauge normalization for the subdivided tetrahedron (2026-11-19) https://github.com/1337isnot1337/solved-conjectures/issues/25
+-     [1] Erdős 878(iv), (v): explicit asymptotic equivalents with Lean proofs (2026-11-19) https://github.com/google-deepmind/formal-conjectures/pull/8101
+-     [1] UK Competitiveness Index: 2026 Report - Local and regional competitiveness in a period of global uncertainty (2026-11-30) https://openalex.org/W7233659688
+-     [1] LEADING WITH INTENTION: A STRENGTH-BASED NARRATIVE INQUIRY INTO BLACK WOMEN ADMINISTRATORS’ LEADERSHIP, IDENTITY, AND INSTITUTIONAL TRANSFORMATION IN  (2026-12-01) https://openalex.org/W7236529417
+-     [1] Toward Culturally Aligned Empathic AI: A Bibliometric Review and Design Framework for Organizational Readiness (2026-12-14) https://openalex.org/W7222989155
+-     [1] Dynamic gut microbiota and serum metabolite changes post-gastrectomy affect nutrient absorption in gastric cancer patients (2026-12-15) https://doi.org/10.4251/wjgo.124885
+-     [1] A critical review of the current stage and future of catalysis in amine-based post-combustion CO 2 capture (2027-01-01) https://doi.org/10.1039/d6ey00063k
+-     [1] Using quantum mechanics to gain fundamental insights into heterogeneous catalysis powered by carbon-emission-free electricity: building reliable model (2027-01-01) https://doi.org/10.1039/d6ey00160b

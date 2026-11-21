@@ -7,6 +7,7 @@ import concurrent.futures as cf
 
 sys.path.insert(0, '.')
 sys.path.insert(0, './claude')
+sys.path.insert(0, './claude/claude')
 
 PRESETS = {
     19: ["6,3,6,5,3", "5,3,9,3,5"],

@@ -258,7 +258,6 @@ Hence we have shown that $V(f_1) \cap \{p_2^3\} = \emptyset$, and together with 
 **Lemma 2.15.** Suppose $|f_i| = 6$ (for $i = 1, \dots, 5$). Let $g_i$ be the face incident to $y_i$, other than $f_{i-1}$ and $f_{i+1}$ (that is $\{g_1, \dots, g_5\}$ is the set of semi-adjacent faces of $f$). Then, $|g_j| \ge 10$, for $1 \le j \le 5$.
  
 ---
- 
 ## 3. Chains and Clusters
  
 Let $f \in F(G)$ be a $k$-face. Let $x_1, \dots, x_k \in V(f)$ be the vertices of $f$ in a cyclic clockwise ordering. Let $1 \le l < k$, and let $\{f_1, \dots, f_l\} \subseteq \Gamma_G(f)$. By 1.3, $|E(f) \cap E(f_i)| = 1$, for $i = 1, \dots, l$. Let
@@ -315,8 +314,6 @@ Now, suppose $c := \{f_1, \dots, f_l\}$ is a set of consecutive faces on $f$. We
 
 **(5) $(6, 3, 6, 6, 3, 6)$.** By (3) and Lemma 3.1, both $\{f_1, \dots, f_5\}$ and $\{f_2, \dots, f_6\}$ are chains, so only $f_1 \cap f_6 = \emptyset$ remains. Write $\partial f_1 = x_1 x_2 y_1 u_1 a_2 a_1 x_1$ and $\partial f_6 = x_6 x_7 b_1 b_2 u_2 y_2 x_6$. Suppose $E(f_1) \cap E(f_6) = \{e\}$. Since $x_1, x_2 \notin V(f_6)$ and $y_1, u_1 \in V(f_3)$ ($f_3 \cap f_6 = \emptyset$), $e = a_1 a_2$; symmetrically $e = b_1 b_2$. Opposite orientation forces $b_1 = a_1$, so $x_7 a_1 \in E(f_6)$, giving 8-cycle $x_1 x_2 x_3 x_4 x_5 x_6 x_7 a_1 x_1$. $\square$
 
-For the proof of (2), assume that $(|f_1|, |f_2|, |f_3|) = (6, 6, 5)$ (if $(|f_1|, |f_2|, |f_3|) = (6, 5, 6)$ then the proof follows similar arguments). Let $x_1, u_1, u_2, u_3, u_4, x_2 \in V(f_1)$ be the vertices of $f_1$ in a cyclic clockwise order. Similarly, let $x_2, u_4, u_5, u_6, u_7, x_3$ be the vertices of $f_2$ in a cyclic clockwise order. We need to show that $f_1$ and $f_3$ are disjoint. Suppose not. By 1.3, either $E(f_1) \cap E(f_3) = u_1 u_2$ or $E(f_1) \cap E(f_3) = u_2 u_3$. If $f_1$ and $f_3$ are both incident to $u_2 u_3$, then $u_2 x_4 \in E(G)$; but then $x_4 x_3 u_7 u_6 u_5 u_4 u_3 u_2 x_4$ is an 8-cycle. If $f_1$ and $f_3$ are both incident to $u_1 u_2$, then $u_2 u_7 \in E(G)$; but then $u_7 u_6 u_5 u_4 x_2 x_1 u_1 u_2 u_7$ is an 8-cycle. Both cases lead to a contradiction. Hence, $f_1$ and $f_3$ are disjoint as required. $\square$
- 
 **Corollary 3.3.** Let $f_1, \dots, f_l$, $1 \le l \le k - 1$, $f_1 <_f \dots <_f f_l$, be a set of consecutive faces on $f$. Then,
 $$(|f_1|, \dots, |f_l|) \notin \{(5, 6, 3, 6, 6), (5, 6, 3, 6, 5), (6, 3, 6, 5, 6), (6, 3, 6, 6, 3, 6)\}.$$
  
@@ -342,17 +339,18 @@ It will be convenient to partition $\mathfrak{S}_C$ into the following sets:
 - $\mathfrak{S}_C^6 = \{(6^{\underline{3}}6), (6^{\underline{3}}6, 5), (6^{\underline{3}}6, 5, 3), (6^{\underline{3}}6, 6, 3)\}$
 - $\mathfrak{S}_C^{6^\ast} = \{(6^{\underline{9}}6)\}$
 - $\mathfrak{S}_C^9 = \{(9, 3, 5^3), (3, 9, 3, 5^3), (5, 9, 3, 5^3), (5, 3, 9, 3, 5^3), (5^3, 3, 9, 3, 5^3), (9, 5^3, 3), (3, 9, 5^3, 3), (5^3, 3, 9, 5, 9, 3, 5^3)\}$
+
 Next three additional subsets of $\mathfrak{S}_{\text{all}}$ are defined:
-$$\mathfrak{S}^9 = \{(9, 3, 5, 3), (3, 9, 3, 5, 3), (3, 9, 3, 5), (5, 3, 9, 3, 5), (9, 3, 6), (3, 9, 3, 6)\}$$
+$$\mathfrak{S}^9 = \{(9, 3, 5, 3), (3, 9, 3, 5, 3), (3, 9, 3, 5), (5, 3, 9, 3, 5), (9, 3, 6), (3, 9, 3, 6)\} \cup \mathfrak{S}_C^9$$
 $$\mathfrak{S}_F = \mathfrak{S}_{\text{all}} \setminus \{(5), (6^{\underline{3}}6), (6^{\underline{3}}6, 5), (6^{\underline{9}}6), (6^{656}6), (6^6 5^6 6)\}$$
 $$\mathfrak{S}_P = \mathfrak{S}_{\text{all}} \setminus \{(5), (6^{\underline{3}}6), (6^{\underline{3}}6, 5), (6^{\underline{9}}6), (6^{656}6), (6^6 5^6 6), (3, 6), (3, 6, 5)\}$$
  
 Note that $\mathfrak{S}_P \subseteq \mathfrak{S}_F$ and $\mathfrak{S}_F \setminus \mathfrak{S}_P = \{(3, 6), (3, 6, 5)\}$.
  
-For each $X \in \mathfrak{S}_{\text{all}}$ we define a unique path $P(X) \subseteq X$. The paths are depicted in bold in Figures 2 and 3 of original paper, but in this transcript its in table:
+For each $X \in \mathfrak{S}_{\text{all}}$ we define a unique path $P(X) \subseteq X$. The paths are depicted in bold in Figures 2 and 3 of the original paper, and are tabulated below:
  
 > **Notation note for the composite configurations** (transcriber's note, checked against the drawings of Figure 3).
-> The sets $\mathfrak{S}_3^C, \mathfrak{S}_5^C, \mathfrak{S}_6^C, \mathfrak{S}_{6^\ast}^C, \mathfrak{S}_9^C$ are the composite configurations; a face written as a superscript or in an upper row lies above the base path $P(X)$.
+> The sets $\mathfrak{S}_C^3, \mathfrak{S}_C^5, \mathfrak{S}_C^6, \mathfrak{S}_C^{6^\ast}, \mathfrak{S}_C^9$ are the composite configurations; a face written as a superscript or in an upper row lies above the base path $P(X)$.
 >
 > 1. **$5^3$.** A $5$-face on $P(X)$ with a $3$-face (the *ear*) glued along one roof edge of the $5$-face. The ear is not adjacent to $P(X)$. In several types the ear also shares an edge with the neighbouring $9$-face; the exact adjacencies are listed in §8.3.
 > 2. **$6^{\underline{3}}6$ and $6^{\underline{9}}6$ (raw text `6 63 6`, `6 93 6`).** Two $6$-faces on $P(X)$ with a $3$-face between them whose apex is off $P(X)$, and one more face above the $3$-face: a $6$-face for $\underline{3}$, a $9$-face for $\underline{9}$.
@@ -419,11 +417,12 @@ Let $H \subseteq G$ (together with its induced embedding in $G$) and let $f \in 
 1. $H \cong X$, for some $X \in \mathfrak{S}_{\text{all}}$.
 2. $H$ is a union of faces of $G$, each distinct from $f$.
 3. $P(H) \subseteq f$.
+
 Let $H \subseteq G$, $f \in F(G)$ and suppose that $H$ satisfies (1)–(3) with respect to $f$. The type of $H$ is denoted by $t(H)$ (then $t(H) \in \mathfrak{S}_{\text{all}}$). We denote by $F(H)$ the set of all faces of $H$ excluding the unique face of $H$ which contains $P(H)$ entirely. We denote by $\operatorname{Chain}(H)$, the set of faces of $H$ that have at least one edge in common with $P(H)$, excluding the unique face of $H$ which contains $P(H)$. The reader may verify by inspection of $\mathfrak{S}_{\text{all}}$ that $\operatorname{Chain}(H)$ is a chain of $f$.
  
 For $f \in F(G)$, define $\Upsilon_f$ to be the set of all clusters of $f$. Note that distinct clusters in $\Upsilon_f$ may not be disjoint.
  
-Next we eliminate redundancies in $\Upsilon_f$. This is done by constructing a set $\Pi_f \subseteq \Upsilon_f$ that captures the structure of $\Upsilon_f$ but in which the clusters are pairwise disjoint as much as possible. Let $Z \subseteq \Gamma_G(f)$ be such that $g \in Z$ if and only if there exists $c \in \Upsilon_f$ with $g \in F(c)$. Define $\Pi_f \subseteq \Upsilon_f$ so that the following conditions holds:
+Next we eliminate redundancies in $\Upsilon_f$. This is done by constructing a set $\Pi_f \subseteq \Upsilon_f$ that captures the structure of $\Upsilon_f$ but in which the clusters are pairwise disjoint as much as possible. Let $Z \subseteq \Gamma_G(f)$ be such that $g \in Z$ if and only if there exists $c \in \Upsilon_f$ with $g \in F(c)$. Define $\Pi_f \subseteq \Upsilon_f$ so that the following conditions hold:
 - For every $g \in Z$, there exists $c \in \Pi_f$ with $g \in F(c)$.
 - If $c \in \Pi_f$, then $F(c) \not\subseteq F(c')$ for every $c' \in \Upsilon_f$ distinct from $c$.
 Clearly, $\Pi_f$ is well-defined.
@@ -437,46 +436,47 @@ Clearly, $\Pi_f$ is well-defined.
 4. If $t(c_1) \in \{(6^{\underline{3}}6), (6^{\underline{3}}6, 5), (6^{\underline{9}}6)\}$, then $\operatorname{Chain}(c_1)$ and $c_2$ are disjoint.
 5. Suppose $c_1, c_2, \dots, c_m \in \Pi_f$ and $t(c_i) = (6, 3, 6)$ ($i = 1, \dots, m$). Then each $c_i$ ($i = 1, \dots, m$) contains a sub-cluster $\hat{c}_i$ of type $(3, 6)$ such that for distinct $1 \le j, r \le m$, $\hat{c}_j$ and $\hat{c}_r$ are disjoint.
 
-**Proof of Lemma 3.4(1) for $t(c_1), t(c_2) \in \mathfrak{S}_S \setminus \mathfrak{S}^9$.** *(Pairs involving $\mathfrak{S}_C \cup \mathfrak{S}^9$, including $\mathfrak{S}_C^9$, are covered by Lemmas 3.8–3.13.)*
+**Proof of Lemma 3.4(1) for $t(c_1), t(c_2) \in \mathfrak{S}_S \setminus \mathfrak{S}^9$.** *(Pairs involving $\mathfrak{S}_C \cup \mathfrak{S}^9$ are covered by Lemmas 3.8–3.13.)*
 
 Let $\mathfrak{S}_0 := \mathfrak{S}_S \setminus \mathfrak{S}^9$, consisting of the 14 pure-chain types:
 $$(3),\ (5),\ (3,5),\ (3,5,3),\ (3,6),\ (3,6,5),\ (6,3,6),\ (6,3,6,5),\ (3,6,6,3),$$
 $$(3,5,6,3),\ (6,3,6,6,3),\ (6,3,6,5,3),\ (3,6,6,3,6,6,3),\ (3,6,5,6,3).$$
 
-Assume for a contradiction that $c_1, c_2 \in \Pi_f$ are distinct with $t(c_1), t(c_2) \in \mathfrak{S}_0$ and $V(P(c_1)) \cap V(P(c_2)) \ne \emptyset$. Since $F(c_1) \not\subseteq F(c_2)$ and $F(c_2) \not\subseteq F(c_1)$, $F(c_1) \cup F(c_2)$ contains a contiguous sequence of faces on $\partial f$ whose type word is $W = A \cdot M \cdot B$ with $A, B \ne \emptyset$ (and $M = F(c_1) \cap F(c_2)$ possibly empty when $P(c_1), P(c_2)$ share only an endpoint), where $A \cdot M = t(c_1)$ and $M \cdot B = t(c_2)$.
+Assume for a contradiction that $c_1, c_2 \in \Pi_f$ are distinct with $t(c_1), t(c_2) \in \mathfrak{S}_0$ and $V(P(c_1)) \cap V(P(c_2)) \ne \emptyset$. Since $F(c_1) \not\subseteq F(c_2)$ and $F(c_2) \not\subseteq F(c_1)$, $F(c_1) \cup F(c_2)$ contains a contiguous sequence of faces on $\partial f$ whose type word is $W = A \cdot M \cdot B$ with $A, B \ne \emptyset$ (and $M = F(c_1) \cap F(c_2)$ possibly empty when $P(c_1), P(c_2)$ share only an endpoint), where $A \cdot M = t(c_1)$ and $M \cdot B = t(c_2)$ (up to reversal of cluster types).
 
-Every forbidden consecutive pattern below has length $\le 6 < 9 \le \vert{}f\vert{}$ (so it appears as a proper subpath of $\partial f$):
+Every forbidden consecutive pattern below has length $\le 6 < 9 \le |f|$ (so it appears as a proper subpath of $\partial f$):
 * **Forbidden by Corollary 2.3(1–4):** $(3,3)$, $(5,5)$, $(3,6,3)$, $(5,3,5)$ (apex of $3$ makes the two $5$-faces adjacent), and $(5,3,6), (6,3,5)$ (apex of $3$ is a $(3,5,6)$-vertex).
-* **Forbidden by Corollary 3.3 (and reversals):** $(5,6,3,6,6)$, $(5,6,3,6,5)$, $(6,3,6,5,6)$, and $(6,3,6,6,3,6)$.
+* **Forbidden by Corollary 3.3 (and reversals) restricted to length $\le 6$:** $(5,6,3,6,6)$, $(5,6,3,6,5)$, $(6,3,6,5,6)$, and $(6,3,6,6,3,6)$.
 
-Every merged word $W \in \mathfrak{S}_0$ arising below has length $\le 7 < 9 \le \vert{}f\vert{}$ and forms a valid chain of $f$ by Lemmas 3.1 and 3.2 (in particular, $(3,6,5,6,3)$ by Lemma 3.2(2) on $(6,5,6)$ and Lemma 3.1 twice; $(3,6,6,3,6,6,3)$ by Lemma 3.2(4) on $(6,6,3,6,6)$ and Lemma 3.1 twice), contradicting the maximality of $c_1, c_2 \in \Pi_f$.
+Every merged word $W \in \mathfrak{S}_0$ arising below has length $\le 7 < 9 \le |f|$ and forms a valid chain of $f$ by Lemmas 3.1 and 3.2 (in particular, $(3,6,5,6,3)$ by Lemma 3.2(2) on $(6,5,6)$ and Lemma 3.1 twice; $(3,6,6,3,6,6,3)$ by Lemma 3.2(4) on $(6,6,3,6,6)$ and Lemma 3.1 twice), contradicting the maximality of $c_1, c_2 \in \Pi_f$.
 
 1. **$M = \emptyset$ (consecutive on $f$, junction faces $a \in \operatorname{end}(A)$ and $b \in \operatorname{start}(B)$):**
    * $(a,b) \in \{(3,3), (5,5)\}$: forbidden by 2.3(1, 2).
-   * $(a,b) = (3,6)$ (or $(6,3)$): every type in $\mathfrak{S}_0$ starting with $6$ starts with $(6,3)$, giving $(3,6,3)$, forbidden by 2.3(3).
-   * $(a,b) = (3,5)$ (or $(5,3)$): $A$ cannot end in $(5,3)$ or $(6,3)$ (gives $(5,3,5)$ or $(6,3,5)$), so $c_1 = (3)$. For all four types in $\mathfrak{S}_0$ starting with $5$ — $(5), (5,3), (5,6,3), (5,6,3,6)$ — prepending $3$ yields a type in $\mathfrak{S}_0$, contradicting $\Pi_f$-maximality.
-   * $(a,b) = (5,6)$ (or $(6,5)$): $c_1 \in \{(5), (3,5), (3,6,5), (6,3,6,5)\}$ and $c_2$ starts with $(6,3)$. Merging gives either $(5,6,3), (3,5,6,3), (3,6,5,6,3), (5,6,3,6), (3,5,6,3,6) \in \mathfrak{S}_0$ (maximality), or a contiguous subword in $\{(6,3,6,5,6), (5,6,3,6,5), (5,6,3,6,6)\}$ (Corollary 3.3).
-   * $(a,b) = (6,6)$: $c_1$ ends in $(3,6)$ and $c_2$ starts with $(6,3)$. If either contains $(5,6,3,6)$, $W$ contains $(5,6,3,6,6)$ (3.3). Otherwise $c_1 \in \{(3,6), (6,3,6), (3,6,6,3,6)\}$ and $c_2 \in \{(6,3), (6,3,6), (6,3,6,6,3)\}$, whose concatenation is either in $\{(3,6,6,3), (6,3,6,6,3), (3,6,6,3,6,6,3)\} \subseteq \mathfrak{S}_0$ (maximality) or contains $(6,3,6,6,3,6)$ (3.3).
+   * $(a,b) = (3,6)$ (or $(6,3)$): every type in $\mathfrak{S}_0$ starting with $6$ (up to reversal) starts with $(6,3)$, giving $(3,6,3)$, forbidden by 2.3(3).
+   * $(a,b) = (3,5)$ (or $(5,3)$): $A$ cannot end in $(5,3)$ or $(6,3)$ (gives $(5,3,5)$ or $(6,3,5)$), so $c_1 = (3)$. For all four types in $\mathfrak{S}_0$ starting with $5$ (up to reversal) — $(5), (5,3), (5,6,3), (5,6,3,6)$ — prepending $3$ yields a type in $\mathfrak{S}_0$, contradicting $\Pi_f$-maximality.
+   * $(a,b) = (5,6)$ (or $(6,5)$): $c_1 \in \{(5), (3,5), (3,6,5), (6,3,6,5)\}$ and $c_2$ starts with $(6,3)$ (up to reversal). Merging gives either $(5,6,3), (3,5,6,3), (3,6,5,6,3), (5,6,3,6), (3,5,6,3,6) \in \mathfrak{S}_0$ (up to reversal; maximality), or a contiguous subword in $\{(6,3,6,5,6), (5,6,3,6,5), (5,6,3,6,6)\}$ (Corollary 3.3).
+   * $(a,b) = (6,6)$: $c_1$ ends in $(3,6)$ and $c_2$ starts with $(6,3)$ (up to reversal). If either contains $(5,6,3,6)$, $W$ contains $(5,6,3,6,6)$ (3.3). Otherwise $c_1 \in \{(3,6), (6,3,6), (3,6,6,3,6)\}$ and $c_2 \in \{(6,3), (6,3,6), (6,3,6,6,3)\}$ (up to reversal), whose concatenation is either in $\{(3,6,6,3), (6,3,6,6,3), (3,6,6,3,6,6,3)\} \subseteq \mathfrak{S}_0$ (maximality) or contains $(6,3,6,6,3,6)$ (3.3).
 
 2. **$M \ne \emptyset$ (overlapping on $\ge 1$ face):**
-   * $M = (6)$: impossible, since no type in $\mathfrak{S}_0$ begins with $(6,5)$ or $(6,6)$, and $(3,6,3)$ violates 2.3(3).
-   * $M = (5)$: $A$ ends in $a \in \{3,6\}$ and $B$ starts with $b \in \{3,6\}$. Each pair from $c_1 \in \{(3,5), (3,6,5), (6,3,6,5)\}$ and $c_2 \in \{(5,3), (5,6,3), (5,6,3,6)\}$ either merges into $\{(3,5,3), (3,5,6,3), (3,5,6,3,6), (3,6,5,6,3)\} \subseteq \mathfrak{S}_0$ (maximality) or contains $(6,3,6,5,6)$ (3.3).
-   * $M = (3)$: $a = b = 6$ (else $(5,3,5)$, $(5,3,6)$, or $(6,3,5)$), so $W$ has $(6,3,6)$ centered at $M$. Checking $c_1$ ending in $(6,3)$ against $c_2$ starting with $(3,6)$ either yields a type in $\mathfrak{S}_0$ (maximality) or contains a pattern from 3.3.
-   * $\vert{}M\vert{} \ge 2$: by inspection of $\mathfrak{S}_0$, the only proper suffix/prefix overlaps of length $\ge 2$ (up to reversal) are $M \in \{(3,6), (6,3,6), (3,6,5), (3,6,6,3)\}$. Every pair $(c_1, c_2)$ overlapping on these $M$ either merges into $\{(6,3,6,5), (6,3,6,5,3), (6,3,6,6,3), (3,6,6,3,6,6,3)\} \subseteq \mathfrak{S}_0$ (maximality) or contains a forbidden pattern from 3.3.
+   * $M = (6)$: impossible, since no type in $\mathfrak{S}_0$ (up to reversal) begins with $(6,5)$ or $(6,6)$, and $(3,6,3)$ violates 2.3(3).
+   * $M = (5)$: $A$ ends in $a \in \{3,6\}$ and $B$ starts with $b \in \{3,6\}$. Each pair (up to reversal) from $c_1 \in \{(3,5), (3,6,5), (6,3,6,5)\}$ and $c_2 \in \{(5,3), (5,6,3), (5,6,3,6)\}$ either merges into $\{(3,5,3), (3,5,6,3), (3,5,6,3,6), (3,6,5,6,3)\} \subseteq \mathfrak{S}_0$ (up to reversal; maximality) or contains $(6,3,6,5,6)$ (3.3).
+   * $M = (3)$: $a = b = 6$ (else $(5,3,5)$, $(5,3,6)$, or $(6,3,5)$), so $W$ has $(6,3,6)$ centered at $M$. Checking $c_1$ ending in $(6,3)$ against $c_2$ starting with $(3,6)$ (up to reversal) either yields a type in $\mathfrak{S}_0$ (maximality) or contains a pattern from 3.3.
+   * $|M| \ge 2$: by inspection of $\mathfrak{S}_0$, the only proper suffix/prefix overlaps of length $\ge 2$ (up to reversal) are $M \in \{(3,6), (6,3,6), (3,6,5), (3,6,6,3)\}$. Every pair $(c_1, c_2)$ overlapping on these $M$ either merges into $\{(6,3,6,5), (6,3,6,5,3), (6,3,6,6,3), (3,6,6,3,6,6,3)\} \subseteq \mathfrak{S}_0$ (maximality) or contains a forbidden pattern from 3.3.
 
 In all cases we reach a contradiction; hence $P(c_1) \cap P(c_2) = \emptyset$. $\square$
 
 ---
+
 **Proof of Lemma 3.4(2).** Let $c_1, c_2 \in \Pi_f$ be distinct with $t(c_1), t(c_2) \in \mathfrak{S}_F$ and $k \in \{9, 10, 17, 18\}$. By 3.4(1), $P(c_1)$ and $P(c_2)$ are disjoint.
 
 Partition $\mathfrak{S}_F$ into four disjoint subsets:
-$$\mathfrak{S}_F = \mathfrak{S}_C^3 \;\cup\; (\mathfrak{S}^9 \cup \mathfrak{S}_C^9) \;\cup\; (\mathfrak{S}_C^6 \cap \mathfrak{S}_F) \;\cup\; \mathfrak{S}_{F,0},$$
+$$\mathfrak{S}_F = \mathfrak{S}_C^3 \;\cup\; \mathfrak{S}^9 \;\cup\; (\mathfrak{S}_C^6 \cap \mathfrak{S}_F) \;\cup\; \mathfrak{S}_{F,0},$$
 where $\mathfrak{S}_{F,0} := \mathfrak{S}_F \cap (\mathfrak{S}_S \setminus \mathfrak{S}^9)$ consists of the 13 pure-chain types:
 $$(3),\ (3,5),\ (3,5,3),\ (3,6),\ (3,6,5),\ (6,3,6),\ (6,3,6,5),$$
 $$(3,6,6,3),\ (3,5,6,3),\ (6,3,6,6,3),\ (6,3,6,5,3),\ (3,6,6,3,6,6,3),\ (3,6,5,6,3).$$
 
 * If either $t(c_1)$ or $t(c_2)$ lies in $\mathfrak{S}_C^3$, then $c_1$ and $c_2$ are disjoint by 3.10.
-* If either lies in $\mathfrak{S}^9 \cup \mathfrak{S}_C^9$, the claim follows from 3.11 (since $(5) \notin \mathfrak{S}_F$, the only exception is $t(c_i) = (5, 9, 3, 5^3)$, in which case $c_{3-i}$ is disjoint from the $(9, 3, 5^3)$ sub-cluster $c_i' \subseteq c_i$).
+* If either lies in $\mathfrak{S}^9$ (which includes $\mathfrak{S}_C^9$), the claim follows from 3.11 (since $(5) \notin \mathfrak{S}_F$, the only exception is $t(c_i) = (5, 9, 3, 5^3)$, in which case $c_{3-i}$ is disjoint from the $(9, 3, 5^3)$ sub-cluster $c_i' \subseteq c_i$).
 * If either lies in $\mathfrak{S}_C^6 \cap \mathfrak{S}_F = \{(6^{\underline{3}}6, 5, 3), (6^{\underline{3}}6, 6, 3)\}$, then $c_1$ and $c_2$ are disjoint by 3.13(ii).
 
 It remains to assume $t(c_1), t(c_2) \in \mathfrak{S}_{F,0}$. By inspection, every face of every cluster in $\mathfrak{S}_{F,0}$ belongs to at least one sub-chain of type in $\mathcal{B} := \{(3), (3,5), (3,6), (3,6,5)\}$ (up to reversal):
@@ -494,16 +494,18 @@ Thus it suffices to prove that any two chains $d_1 \subseteq c_1$ and $d_2 \subs
 5. **$(3,6,5)$ vs. $(3,6,5)$:** Write $F(d_1) = \{g_1(3), g_2(6), g_3(5)\}$ and $F(d_2) = \{f_1(3), f_2(6), f_3(5)\}$. Then $\{g_1, g_2\} \cap d_2 = \emptyset$ and $d_1 \cap \{f_1, f_2\} = \emptyset$ by 3.5(2), while $g_3 \cap f_3 = \emptyset$ by 2.3(2).
 
 Hence $d_1 \cap d_2 = \emptyset$ for all sub-chains $d_1 \subseteq c_1, d_2 \subseteq c_2$, so $c_1$ and $c_2$ are disjoint. $\square$
+
 ---
+
 **Proof of Lemma 3.4(3).** Let $c_1, c_2 \in \Pi_f$ be distinct with $t(c_1), t(c_2) \in \mathfrak{S}_P$ and $k \ge 9$. By 3.4(1), $P(c_1)$ and $P(c_2)$ are disjoint.
 
 Partition $\mathfrak{S}_P$ into four disjoint subsets:
-$$\mathfrak{S}_P = \mathfrak{S}_C^3 \;\cup\; (\mathfrak{S}^9 \cup \mathfrak{S}_C^9) \;\cup\; (\mathfrak{S}_C^6 \cap \mathfrak{S}_P) \;\cup\; \mathfrak{S}_{P,0},$$
+$$\mathfrak{S}_P = \mathfrak{S}_C^3 \;\cup\; \mathfrak{S}^9 \;\cup\; (\mathfrak{S}_C^6 \cap \mathfrak{S}_P) \;\cup\; \mathfrak{S}_{P,0},$$
 where $\mathfrak{S}_{P,0} := \mathfrak{S}_P \cap (\mathfrak{S}_S \setminus \mathfrak{S}^9)$ consists of the 11 pure-chain types: $\{(3), (3,5), (3,5,3)\}$ together with the 8 types containing $6$-faces,
 $$\mathcal{H} := \{(6,3,6),\ (6,3,6,5),\ (6,3,6,5,3),\ (3,5,6,3),\ (3,6,5,6,3),\ (3,6,6,3),\ (6,3,6,6,3),\ (3,6,6,3,6,6,3)\}.$$
 
 * If either $t(c_1)$ or $t(c_2)$ lies in $\mathfrak{S}_C^3$, then $c_1$ and $c_2$ are disjoint by 3.10.
-* If either lies in $\mathfrak{S}^9 \cup \mathfrak{S}_C^9$, the claim follows from 3.11 (as $(5) \notin \mathfrak{S}_P$, the only exception is $t(c_i) = (5,9,3,5^3)$, in which case $c_{3-i}$ is disjoint from the $(9,3,5^3)$ sub-cluster $c_i' \subseteq c_i$).
+* If either lies in $\mathfrak{S}^9$ (which includes $\mathfrak{S}_C^9$), the claim follows from 3.11 (as $(5) \notin \mathfrak{S}_P$, the only exception is $t(c_i) = (5,9,3,5^3)$, in which case $c_{3-i}$ is disjoint from the $(9,3,5^3)$ sub-cluster $c_i' \subseteq c_i$).
 * If either lies in $\mathfrak{S}_C^6 \cap \mathfrak{S}_P = \{(6^{\underline{3}}6, 5, 3), (6^{\underline{3}}6, 6, 3)\}$, then $c_1$ and $c_2$ are disjoint by 3.13(ii).
 
 It remains to assume $t(c_1), t(c_2) \in \mathfrak{S}_{P,0}$ and not $t(c_1) = t(c_2) = (6,3,6)$. Note that 3.5(1) (for $(3,6)$ vs. $(3,5)$) and 3.6(1)–(4) hold for all $k \ge 9$ and rely only on $P(d_1) \cap P(d_2) = \emptyset$, 1.3, 2.1, 2.2(1), 2.3(0–3), and 3-connectivity (not on $\Pi_f$-maximality), so they apply to sub-chains $d_1 \subseteq c_1, d_2 \subseteq c_2$.
@@ -528,30 +530,41 @@ It remains to assume $t(c_1), t(c_2) \in \mathfrak{S}_{P,0}$ and not $t(c_1) = t
    * $(6,3,6,6,3)$ vs. $(6,3,6)$ or $(3,6,6,3)$ — disjoint by 3.6(4).
 
 Hence $c_1$ and $c_2$ are disjoint in all cases. $\square$
+
 ---
+
 **Proof of Lemma 3.4(4).** Let $c_1, c_2 \in \Pi_f$ be distinct with $t(c_1) \in \{(6^{\underline{3}}6), (6^{\underline{3}}6, 5), (6^{\underline{9}}6)\}$.
 
-1. **$t(c_1) = (6^{\underline{3}}6)$:** Immediate from Lemma 3.13(i) *(printed as $(6^{\underline{6}}6)$ in the statement)*, which gives that $\operatorname{Chain}(c_1)$ and $c_2$ are disjoint.
+1. **$t(c_1) = (6^{\underline{3}}6)$:** Immediate from Lemma 3.13(i), which gives that $\operatorname{Chain}(c_1)$ and $c_2$ are disjoint.
 2. **$t(c_1) = (6^{\underline{3}}6, 5)$:** Since $(6^{\underline{3}}6, 5) \in \mathfrak{S}_C^6 \setminus \{(6^{\underline{3}}6)\}$, Lemma 3.13(ii) gives that $c_1$ and $c_2$ are disjoint; hence $\operatorname{Chain}(c_1) \subseteq c_1$ is disjoint from $c_2$.
-3. **$t(c_1) = (6^{\underline{9}}6)$:** Write $F(c_1) = \{f_1, f_2, f_3, f_4\}$ with $\operatorname{Chain}(c_1) = \{f_1, f_2\}$ ($|f_1| = |f_2| = 6$), $|f_3| = 3$, and $|f_4| = 9$. By Lemma 3.9 *(printed as $(6^{\underline{3}}6)$ in the statement)*, $c_1$ and $c_2$ are disjoint — and hence $\operatorname{Chain}(c_1) \cap c_2 = \emptyset$ — unless $t(c_2) = (3)$. If $t(c_2) = (3)$, let $F(c_2) = \{g\}$. Since $F(c_2) \not\subseteq F(c_1)$, we have $g \ne f_3$. Because both $6$-faces $f_1, f_2$ are already adjacent to the $3$-face $f_3$, Corollary 2.3(3) implies $g$ is adjacent to neither $f_1$ nor $f_2$; by Lemma 1.3, $g$ is disjoint from both, so $\operatorname{Chain}(c_1)$ and $c_2$ are disjoint. $\square$
+3. **$t(c_1) = (6^{\underline{9}}6)$:** Write $F(c_1) = \{f_1, f_2, f_3, f_4\}$ with $\operatorname{Chain}(c_1) = \{f_1, f_2\}$ ($|f_1| = |f_2| = 6$), $|f_3| = 3$, and $|f_4| = 9$. By Lemma 3.9, $c_1$ and $c_2$ are disjoint — and hence $\operatorname{Chain}(c_1) \cap c_2 = \emptyset$ — unless $t(c_2) = (3)$. If $t(c_2) = (3)$, let $F(c_2) = \{g\}$. Since $F(c_2) \not\subseteq F(c_1)$, we have $g \ne f_3$. Because both $6$-faces $f_1, f_2$ are already adjacent to the $3$-face $f_3$, Corollary 2.3(3) implies $g$ is adjacent to neither $f_1$ nor $f_2$; by Lemma 1.3, $g$ is disjoint from both, so $\operatorname{Chain}(c_1)$ and $c_2$ are disjoint. $\square$
+
 ---
-**Proof of Lemma 3.4(5).** Let $c_1, \dots, c_m \in \Pi_f$ have $t(c_i) = (6,3,6)$. For each $i$, write $F(c_i) = \{L_i, t_i, R_i\}$ in clockwise order along $\partial f$ ($\vert{}L_i\vert{} = \vert{}R_i\vert{} = 6$, $\vert{}t_i\vert{} = 3$), with outer $9$-cycle
+
+**Proof of Lemma 3.4(5).** Let $c_1, \dots, c_m \in \Pi_f$ have $t(c_i) = (6,3,6)$. For each $i$, write $F(c_i) = \{L_i, t_i, R_i\}$ in clockwise order along $\partial f$ ($|L_i| = |R_i| = 6$, $|t_i| = 3$), with outer $9$-cycle
 $$\partial c_i = x_1^i x_2^i x_3^i x_4^i z_1^i z_2^i u_i w_2^i w_1^i x_1^i,$$
 where $P(c_i) = x_1^i x_2^i x_3^i x_4^i$, $y_i$ is the apex of $t_i$, and $L_i \cap R_i = \{y_i u_i\}$.
 
-By 3.4(1), $P(c_i) \cap P(c_j) = \emptyset$ for $i \ne j$. Since $t_i$'s only neighbors are $f, L_i, R_i$, we have $t_i \cap c_j = \emptyset$; and since $V(c_j) \cap V(f) = V(P(c_j))$ by Lemma 1.3, $x_1^i, x_4^i \notin V(c_j)$. By Lemma 1.3, any shared vertex between $c_i$ and $c_j$ forces a shared edge, so $c_i \cap c_j \ne \emptyset \iff \vert{}E(c_i) \cap E(c_j)\vert{} \ge 1$, and $E(c_i) \cap E(c_j)$ is a subset of the 4 shareable edges $\{w_1^i w_2^i, w_2^i u_i, u_i z_2^i, z_2^i z_1^i\}$ of $c_i$ (and similarly for $c_j$).
+By 3.4(1), $P(c_i) \cap P(c_j) = \emptyset$ for $i \ne j$. Since $t_i$'s only neighbors are $f, L_i, R_i$, we have $t_i \cap c_j = \emptyset$; and since $V(c_j) \cap V(f) = V(P(c_j))$ by Lemma 1.3, $x_1^i, x_4^i \notin V(c_j)$. By Lemma 1.3, any shared vertex between $c_i$ and $c_j$ forces a shared edge, so $c_i \cap c_j \ne \emptyset \iff |E(c_i) \cap E(c_j)| \ge 1$, and $E(c_i) \cap E(c_j)$ is a subset of the 4 shareable edges $\{w_1^i w_2^i, w_2^i u_i, u_i z_2^i, z_2^i z_1^i\}$ of $c_i$ (and similarly for $c_j$).
 
 We establish three claims for any distinct $i, j \in \{1, \dots, m\}$:
 
-1. **No single-edge contact:** If $\vert{}E(c_i) \cap E(c_j)\vert{} = 1$, then by Lemma 1.3, $V(c_i) \cap V(c_j)$ consists solely of the two endpoints of that edge, so $\partial c_i \triangle \partial c_j$ is a simple $16$-cycle ($9 + 9 - 2 = 16$), contradicting Corollary 2.3(0). Hence $c_i \cap c_j \ne \emptyset \implies \vert{}E(c_i) \cap E(c_j)\vert{} \ge 2$.
+1. **No single-edge contact:** If $|E(c_i) \cap E(c_j)| = 1$, then by Lemma 1.3, $V(c_i) \cap V(c_j)$ consists solely of the two endpoints of that edge, so $\partial c_i \triangle \partial c_j$ is a simple $16$-cycle ($9 + 9 - 2 = 16$), contradicting Corollary 2.3(0). Hence $c_i \cap c_j \ne \emptyset \implies |E(c_i) \cap E(c_j)| \ge 2$.
 2. **Planarity exclusion:** In the dual $G^*$, the edges from $f^*$ to $L_i^*, R_i^*, L_j^*, R_j^*$ appear in that cyclic order around $f^*$. If $L_i^* L_j^* \in E(G^*)$, the cycle $f^* L_i^* L_j^* f^*$ separates $R_i^*$ from $R_j^*$, so $R_i^* R_j^* \notin E(G^*)$. Thus $L_i \cap L_j = \emptyset$ or $R_i \cap R_j = \emptyset$.
 3. **Exact structure of an intersecting pair:** Suppose $c_i \cap c_j \ne \emptyset$.
    * *At least one of $u_i \in V(c_j)$ or $u_j \in V(c_i)$ holds:* Otherwise $E(c_i) \cap E(c_j) \subseteq \{w_1^i w_2^i, z_2^i z_1^i\}$ and $\subseteq \{w_1^j w_2^j, z_2^j z_1^j\}$. By (1), both edges on each side are shared; by (2), $L_i$ shares $w_1^i w_2^i$ with $R_j$ ($z_2^j z_1^j$) and $R_i$ shares $z_2^i z_1^i$ with $L_j$ ($w_1^j w_2^j$). Since $\partial c_i$ and $\partial c_j$ traverse shared edges in opposite directions, $w_2^i = z_2^j$ and $z_2^i = w_2^j$, forming the $4$-cycle $w_2^i u_i z_2^i u_j w_2^i$, contradicting Corollary 2.3(0).
-   * *Without loss of generality, $u_i \in V(c_j)$:* Since $\deg_G(u_i) = 3$, the third face incident to $u_i$ is a face $h \in \{L_j, R_j\}$, which by cubicity shares both $w_2^i u_i$(with$L_i$) and$u_i
+   * *Without loss of generality, $u_i \in V(c_j)$:* Since $\deg_G(u_i) = 3$, the third face incident to $u_i$ is a face $h \in \{L_j, R_j\}$, which by cubicity shares both $w_2^i u_i$ (with $L_i$) and $u_i z_2^i$ (with $R_i$). Opposite boundary orientation gives two symmetric cases:
+     * If $h = R_j$, then $(w_2^i, u_i, z_2^i) = (z_1^j, z_2^j, u_j)$. Since $u_j = z_2^i$ is cubic and incident to $R_i, R_j, L_j$, $L_j$ must share $z_2^i z_1^i$ with $R_i$. Hence $E(c_i) \cap E(c_j) = \{w_2^i u_i, u_i z_2^i, z_2^i z_1^i\}$ (3 edges), and $L_i \cap L_j = \emptyset$ (as $w_2^i = z_1^j \notin V(L_j)$ by Lemma 1.3, so $w_1^i w_2^i$ cannot meet $L_j$).
+     * If $h = L_j$, then $(w_2^i, u_i, z_2^i) = (u_j, w_2^j, w_1^j)$, forcing $R_j$ to share $w_1^i w_2^i$ with $L_i$. Symmetrically, $|E(c_i) \cap E(c_j)| = 3$ and $R_i \cap R_j = \emptyset$.
+
+Because each intersecting pair $\{c_i, c_j\}$ uses 3 of the 4 shareable edges on both $c_i$ and $c_j$, only 1 shareable edge remains on each; by (1), no third cluster $c_r$ ($r \notin \{i, j\}$) can intersect $c_i$ or $c_j$. Thus the intersection graph of $\{c_1, \dots, c_m\}$ is a matching. For each matched pair $\{c_i, c_j\}$, set $(\hat{c}_i, \hat{c}_j) := (\{t_i, L_i\}, \{t_j, L_j\})$ in the $h = R_j$ case and $(\{t_i, R_i\}, \{t_j, R_j\})$ in the $h = L_j$ case; for each unmatched $c_i$, set $\hat{c}_i := \{t_i, L_i\}$. Then every $\hat{c}_i$ has type $(3,6)$ and $\hat{c}_j \cap \hat{c}_r = \emptyset$ for all $j \ne r$. $\square$
+
+---
 
 **Lemma 3.5.** Under Hypothesis A, let $c_1, c_2 \in \Pi_f$ be distinct and suppose $P(c_1)$ and $P(c_2)$ are disjoint. Then, $c_1$ and $c_2$ are disjoint provided that one of the following holds:
 1. $t(c_1) = (3, 6)$ and $t(c_2) = (3, 5)$, or $k \in \{9, 10, 17, 18\}$ and $t(c_1) = t(c_2) = (3, 6)$.
 2. $k \in \{9, 10, 17, 18\}$, $t(c_1) = (3, 6)$, and $t(c_2) = (3, 6, 5)$.
+
 *Proof.* Let $F(c_1) = \{g_1, g_2\}$ such that $|g_1| = 3$ and $|g_2| = 6$. Assume, without loss of generality, that $V(g_1) \cap V(f) = \{x_1, x_2\}$ and $V(g_2) \cap V(f) = \{x_2, x_3\}$. Let $\{u_1, \dots, u_4\} \subseteq V(g_2)$ such that $u_1 x_2, u_4 x_3 \in E(g_2)$ and $u_i u_{i+1} \in E(g_2)$, for $1 \le i \le 3$. Note that $V(g_1) = \{x_1, u_1, x_2\}$.
  
 **(1)** Assume for a contradiction that the claim is false. Let $F(c_2) = \{f_1, f_2\}$ such that $|f_1| = 3$ and $|f_2| \in \{5, 6\}$. Since $P(c_1)$ and $P(c_2)$ are disjoint, $E(f) \cap (E(f_1) \cup E(f_2)) = \{x_j x_{j+1}, x_{j+1} x_{j+2}\}$, for some $4 \le j \le k - 1$.
@@ -603,63 +616,65 @@ Orient $\partial f$ clockwise so that each face in $c_1 \cup c_2$ is oriented co
 
   Hence $q_1 \in \{3, 11, 12\}$. Since $q_1 + q_2 \in \{4, 5, 12, 13\}$ and $q_2 \ge 1$, this forces $q_2 \in \{1, 2, 9, 10\}$. Combining $x_3 \dots x_j$ along $f$ with $x_j u_3 u_4 x_3$ (length $q_2 + 3 = 4$ when $q_2 = 1$), $x_j u_3 u_2 u_1 x_1 x_2 x_3$ (length $q_2 + 6 \in \{8, 16\}$ when $q_2 \in \{2, 10\}$), or $x_j x_{j+1} w u_2 u_1 x_1 x_2 x_3$ (length $q_2 + 7 = 16$ when $q_2 = 9$) yields a 4-, 8-, or 16-cycle, contradicting 2.3(0). $\square$
  
-**3.6.** Under Hypothesis A, let $c_1, c_2 \in \Pi_f$ be distinct, and suppose that $P(c_1)$ and $P(c_2)$ are disjoint. Then $c_1$ and $c_2$ are disjoint provided that one of the following conditions holds:
-1. $t(c_1)=(6,3,6,5)$ and $t(c_2)\in\{(3,6),(3,6,5)\}$
+**Lemma 3.6.** Under Hypothesis A, let $c_1, c_2 \in \Pi_f$ be distinct, and suppose that $P(c_1)$ and $P(c_2)$ are disjoint. Then $c_1$ and $c_2$ are disjoint provided that one of the following conditions holds:
+1. $t(c_1)=(6,3,6,5)$ and $t(c_2)\in\{(3,6),(3,6,5)\}$.
 2. $t(c_1)=(3,6,6,3)$ and $t(c_2)\in\{(6,3,6), (3,6,6,3), (3,6,6,3,6,6,3)\}$.
-3. $t(c_1)\in\{(3,6,5,3), (3,6,5,6,3)\}$ and $t(c_2)\in\{(3,5),(3,6)\}$.
-4. $t(c_1)=(6,3,6,6,3)$ and $t(c_2)\in\{(6,3,6),(3,6,6,3)\}$
+3. $t(c_1)\in\{(3,5,6,3), (3,6,5,6,3)\}$ and $t(c_2)\in\{(3,5),(3,6)\}$.
+4. $t(c_1)=(6,3,6,6,3)$ and $t(c_2)\in\{(6,3,6),(3,6,6,3)\}$.
+
 *Proof.* Let $F(c_1)=\{f_1,\ldots,f_l\}$ such that $l=|F(c_1)|$. Assume, without loss of generality, that $E(f)\cap E(f_i)=\{x_ix_{i+1}\}$ for $1\le i\le l$. By symmetry, we may assume that if $c_1$ is of type $(a_1,\ldots,a_l)$, then $|f_i|=a_i$, for $1\le i\le l$. We prove Item (1). Items (2)–(4) are proved in a similar way.
  
 Assume for a contradiction that (1) holds, but $V(c_1)\cap V(c_2)\ne\emptyset$. Let $g\in F(c_2)$ such that $V(g)\cap V(c_1)\ne\emptyset$. Clearly, disjointness of $P(c_1)$ and $P(c_2)$ imply that $F(c_1)\cap F(c_2)=\emptyset$. We may also assume that $|g|\ne 3$. For if $|g|=3$, then it must be that $V(g)\cap V(f_4)\ne\emptyset$. But then we get a contradiction to 1.3, unless $f_4$ and $g$ are consecutive on $f$. But this is impossible as $P(c_1)$ and $P(c_2)$ are disjoint.
  
 First we describe the settings. Let $u_1,\ldots,u_4\subseteq V(f_1)$ such that $u_1x_1, u_4x_2\in E(f)$ and $u_iu_{i+1}\in E(f_1)$, $1\le i\le 3$. Let $u_4, u_3, u_5, u_6\subseteq V(f_3)$ such that $u_6x_4, u_3u_5, u_5u_6\in E(f_3)$. Let $u_7, u_8\subseteq V(f_4)$ such that $u_6u_7, u_7u_8, u_8x_5\in E(f_4)$. Let $g_1, g_2\in F(G)$ and if $t(c_2)=(3,6,5)$ let also $g_3\in F(G)$ so that: $g_2$ or $g_1, g_2, g_3$ (if $g_3$ is defined) are consecutive on $f$, $F(c_2)\subseteq\{g_1, g_2, g_3\}$, $|g_1|=3$, $|g_2|=6$, and if $t(c_2)=(3,6,5)$, then $|g_3|=5$.
  
-We may assume that $|V(g)\cap V(c_1)|\ne 2$. For if $|V(g)\cap V(c_1)|=2$, then $E(g)\cap E(c_1)\in\{u_1u_2, u_7u_8\}$, and $|g|\in\{5,6\}$, $c_1\cup g\subseteq G$ contains a 16-cycle. Hence, $|V(g)\cap V(c_1)|\ge 3$. Since $g\ne g_1$ and $P(c_1)$ and $P(c_2)$ are disjoint, we see that $|V(g)\cap V(c_1)|=3$. By 1.3 and as $u_3$ and $u_6$ are 3-vertices in $G[E(c_1)]$, then $V(g)\cap V(c)=\{u_2,u_3,u_5\}$ or $V(g)\cap V(c)=\{u_5,u_6,u_7\}$. We see that $g_2$ and $c_1$ are disjoint (for otherwise $c_1\cup g_1\cup g_2$ contains a 16-cycle). Hence, if $t(c_2)=(3,6)$ the claim follows. If $t(c_2)=(3,6,5)$ then by 2.3(2), $V(g_3)\cap V(c_1)=\{u_2,u_3,u_4\}$. But then, by 2.2(1), $g_3\cup g_2\cup f_3\cup f_4$ contains a 16-cycle; a contradiction. This contradiction concludes the proof. $\Box$
+We may assume that $|V(g)\cap V(c_1)|\ne 2$. For if $|V(g)\cap V(c_1)|=2$, then $E(g)\cap E(c_1)\in\{u_1u_2, u_7u_8\}$, and $|g|\in\{5,6\}$, $c_1\cup g\subseteq G$ contains a 16-cycle. Hence, $|V(g)\cap V(c_1)|\ge 3$. Since $g\ne g_1$ and $P(c_1)$ and $P(c_2)$ are disjoint, we see that $|V(g)\cap V(c_1)|=3$. By 1.3 and as $u_3$ and $u_6$ are 3-vertices in $G[E(c_1)]$, then $V(g)\cap V(c)=\{u_2,u_3,u_5\}$ or $V(g)\cap V(c)=\{u_5,u_6,u_7\}$. We see that $g_2$ and $c_1$ are disjoint (for otherwise $c_1\cup g_1\cup g_2$ contains a 16-cycle). Hence, if $t(c_2)=(3,6)$ the claim follows. If $t(c_2)=(3,6,5)$ then by 2.3(2), $V(g_3)\cap V(c_1)=\{u_2,u_3,u_4\}$. But then, by 2.2(1), $g_3\cup g_2\cup f_3\cup f_4$ contains a 16-cycle; a contradiction. This contradiction concludes the proof. $\square$
  
 ---
  
-By the definition of $\mathfrak{S}_{all}$ and $\Pi_f$ we have the following:
+By the definition of $\mathfrak{S}_{\text{all}}$ and $\Pi_f$ we have the following:
  
-**3.7.** Let $c_1, c_2\in\Pi_f$ be distinct and suppose $V(c_1)\cap V(c_2)\ne\emptyset$. Then, $F(c_2)\not\subseteq F(c_1)$ and there exists $g\in F(c_2)\setminus F(c_1)$, $|g|\in\{3,5,6,9\}$, so that $V(c_1)\cap V(g)\ne\emptyset$.
+**Lemma 3.7.** Let $c_1, c_2\in\Pi_f$ be distinct and suppose $V(c_1)\cap V(c_2)\ne\emptyset$. Then, $F(c_2)\not\subseteq F(c_1)$ and there exists $g\in F(c_2)\setminus F(c_1)$, $|g|\in\{3,5,6,9\}$, so that $V(c_1)\cap V(g)\ne\emptyset$.
  
 ---
  
-**3.8.** Under Hypothesis A, let $c_1, c_2\in\Pi_f$ be distinct, and suppose $t(c_1)\in\mathfrak{S}_C^5$. Then $c_1$ and $c_2$ are disjoint.
+**Lemma 3.8.** Under Hypothesis A, let $c_1, c_2\in\Pi_f$ be distinct, and suppose $t(c_1)\in\mathfrak{S}_C^5$. Then $c_1$ and $c_2$ are disjoint.
  
 *Proof.* We shall assume that $t(c_1)=(6^65^66)$, as the proof when $t(c_1)=(6^{656}6)$ is resolved using similar arguments.
  
-Assume for a contradiction that $t(c_1)=(6^65^66)$ but $V(c_1)\cap V(c_2)\ne\emptyset$. Let $F(c_1)=\{f_1,\ldots,f_5\}$ such that $\text{Chain}(c_1)=\{f_1,f_2,f_3\}$, $|f_1|=|f_3|=|f_4|=|f_5|=6$ and $|f_2|=5$. Let $g\in F(c_2)$ as exists by 3.7. We may assume that $|g|\in\{5,6\}$, for by 1.3 and 2.2(1), $|g|\ne 9$ and $|g|\ne 3$. Let $f'\in\{f_1,f_3,f_4,f_5\}$ so that $g$ and $f'$ are adjacent.
+Assume for a contradiction that $t(c_1)=(6^65^66)$ but $V(c_1)\cap V(c_2)\ne\emptyset$. Let $F(c_1)=\{f_1,\ldots,f_5\}$ such that $\operatorname{Chain}(c_1)=\{f_1,f_2,f_3\}$, $|f_1|=|f_3|=|f_4|=|f_5|=6$ and $|f_2|=5$. Let $g\in F(c_2)$ as exists by 3.7. We may assume that $|g|\in\{5,6\}$, for by 1.3 and 2.2(1), $|g|\ne 9$ and $|g|\ne 3$. Let $f'\in\{f_1,f_3,f_4,f_5\}$ so that $g$ and $f'$ are adjacent.
  
 Suppose $|g|=5$. Observe that $g$ must be disjoint from at least one 6-face $f''\in\{f_1,f_3,f_4,f_5\}\setminus\{f'\}$. But then $g\cup f'\cup f_2\cup f''$ contains a 16-cycle; a contradiction.
  
-Suppose $|g|=6$. Since $t(c_2)\in\mathfrak{S}_{all}$, by inspection of $\mathfrak{S}_{all}$, there exists $g_1\in F(c_2)$, so that $|g_1|\in\{3,5\}$, and $g$ and $g_1$ are adjacent. Clearly $g_1\ne f_2$, and we may further assume that $g_1$ is disjoint from $c_2$, for otherwise, a contradiction is obtained as in the previous case above with $g_1$ playing the role of $g$. If $|g_1|=5$ then $g\cup g_1\cup f'\cup f_2$ contains a 16-cycle. If $|g_1|=3$, then it is straightforward to verify that $c_2\cup g\cup g_1$ contains a 16-cycle. Hence, both cases lead to a contradiction. $\Box$
+Suppose $|g|=6$. Since $t(c_2)\in\mathfrak{S}_{\text{all}}$, by inspection of $\mathfrak{S}_{\text{all}}$, there exists $g_1\in F(c_2)$, so that $|g_1|\in\{3,5\}$, and $g$ and $g_1$ are adjacent. Clearly $g_1\ne f_2$, and we may further assume that $g_1$ is disjoint from $c_2$, for otherwise, a contradiction is obtained as in the previous case above with $g_1$ playing the role of $g$. If $|g_1|=5$ then $g\cup g_1\cup f'\cup f_2$ contains a 16-cycle. If $|g_1|=3$, then it is straightforward to verify that $c_2\cup g\cup g_1$ contains a 16-cycle. Hence, both cases lead to a contradiction. $\square$
  
 ---
  
-**3.9.** Under Hypothesis A, let $c_1, c_2\in\Pi_f$ be distinct and suppose $t(c_1)=(6^{\underline{3}}6)$. Then $c_1$ and $c_2$ are disjoint, unless $t(c_2)=(3)$ and then $P(c_1)$ and $P(c_2)$ are disjoint.
- 
-*Proof.* Let $F(c_2)=\{f_1,\ldots,f_4\}$ such that $|f_1|=|f_2|=6$, $|f_3|=3$ and $|f_4|=9$. If $t(c_2)=(3)$ then the claim follows by 2.3(3), and the fact that by the definition of $\Pi_f$, $F(c_2)\not\subseteq F(c_1)$.
- 
-Hence, we may assume that $t(c_2)\ne(3)$. Now assume for a contradiction $V(c_1)\cap V(c_2)\ne\emptyset$. Let $g\in F(c_2)$ as exists by 3.7. By 2.11, $|g|=3$. By 2.3(3), $V(g)\cap V(c_1)=V(g)\cap V(f_4)$. As $t(c_2)\ne(3)$, there exists $g_1\in F(c_2)$, $|g_1|\in\{5,6\}$, such that $g_1$ and $g$ are adjacent. As $g\notin F(c_1)$, then by 2.3(3), $g_1\notin F(c_1)$. As $g$ is a 3-face, then $g_1$ and $f_4$ are adjacent. But then $V(c_1)\cap V(g_1)\ne\emptyset$; contradicting 2.11. $\Box$
- 
----
- 
-**3.10.** Under Hypothesis A, let $c_1, c_2\in\Pi_f$ be distinct, and suppose that $t(c_1)=(3,5^3)$. Then, $c_1$ and $c_2$ are disjoint.
- 
-*Proof.* Suppose not. Let $g\in F(c_2)$ as exists by 3.7. By 2.3(1,5,6), $|g|=9$. By 1.3, there is a cluster of $f$, $c':=g\cup c_1\in\{(9,3,5^3), (3,5^3,9)\}$, so that $t(c')\in\mathfrak{S}_{all}$ and $F(c_1)\subseteq F(c')$; contradicting the definition of $\Pi_f$. $\Box$
+**Lemma 3.9.** Under Hypothesis A, let $c_1, c_2 \in \Pi_f$ be distinct and suppose $t(c_1) = (6^{\underline{9}}6)$. Then $c_1$ and $c_2$ are disjoint, unless $t(c_2) = (3)$ and then $P(c_1)$ and $P(c_2)$ are disjoint.
+
+*Proof.* Let $F(c_1) = \{f_1, \ldots, f_4\}$ such that $|f_1| = |f_2| = 6$, $|f_3| = 3$, and $|f_4| = 9$. If $t(c_2) = (3)$, then the claim follows by 2.3(3) and the fact that by the definition of $\Pi_f$, $F(c_2) \not\subseteq F(c_1)$.
+
+Hence we may assume that $t(c_2) \ne (3)$. Assume for a contradiction that $V(c_1) \cap V(c_2) \ne \emptyset$. Let $g \in F(c_2) \setminus F(c_1)$ as exists by 3.7. By 2.11, $|g| = 3$. By 2.3(3), $V(g) \cap V(c_1) = V(g) \cap V(f_4)$. As $t(c_2) \ne (3)$, there exists $g_1 \in F(c_2)$, $|g_1| \in \{5, 6\}$, such that $g_1$ and $g$ are adjacent. As $g \notin F(c_1)$, then by 2.3(3), $g_1 \notin F(c_1)$. As $g$ is a $3$-face, $g_1$ and $f_4$ are adjacent. But then $V(c_1) \cap V(g_1) \ne \emptyset$, contradicting 2.11. $\square$
  
 ---
  
-**3.11.** Under Hypothesis A, let $c_1, c_2\in\Pi_f$ be distinct and suppose $t(c_1)\in\mathfrak{S}^9$. Then $c_1$ and $c_2$ are disjoint, unless one of the following holds:
-- $t(c_1)=(5,9,3,5^3)$; and then $P(c_1)$ and $P(c_2)$ are disjoint, and if $c'$ is the sub-cluster of $c_1$ of type $(9,3,5^3)$, then $c'$ and $c_2$ are disjoint.
-- $t(c_2)=(5)$; and then $P(c_1)$ and $P(c_2)$ are disjoint.
-*Proof.* Assume for a contradiction $V(c_1)\cap V(c_2)\ne\emptyset$. By 3.8, 3.9, and 3.10, $t(c_2)\notin \mathfrak{S}_C^3\cup\mathfrak{S}_C^5\cup\mathfrak{S}_C^{6^*}$.
+**Lemma 3.10.** Under Hypothesis A, let $c_1, c_2\in\Pi_f$ be distinct, and suppose that $t(c_1)=(3,5^3)$. Then, $c_1$ and $c_2$ are disjoint.
  
+*Proof.* Suppose not. Let $g\in F(c_2)$ as exists by 3.7. By 2.3(1,5,6), $|g|=9$. By 1.3, there is a cluster of $f$, $c':=g\cup c_1\in\{(9,3,5^3), (3,5^3,9)\}$, so that $t(c')\in\mathfrak{S}_{\text{all}}$ and $F(c_1)\subseteq F(c')$; contradicting the definition of $\Pi_f$. $\square$
+ 
+---
+ 
+**Lemma 3.11.** Under Hypothesis A, let $c_1, c_2 \in \Pi_f$ be distinct and suppose $t(c_1) \in \mathfrak{S}^9$ *(which includes $\mathfrak{S}_C^9$)*. Then $c_1$ and $c_2$ are disjoint, unless one of the following holds:
+- $t(c_1) = (5, 9, 3, 5^3)$; and then $P(c_1)$ and $P(c_2)$ are disjoint, and if $c'$ is the sub-cluster of $c_1$ of type $(9, 3, 5^3)$, then $c'$ and $c_2$ are disjoint.
+- $t(c_2) = (5)$; and then $P(c_1)$ and $P(c_2)$ are disjoint.
+
+*Proof.* Assume for a contradiction $V(c_1) \cap V(c_2) \ne \emptyset$. By 3.8, 3.9, and 3.10, $t(c_2) \notin \mathfrak{S}_C^3 \cup \mathfrak{S}_C^5 \cup \mathfrak{S}_C^{6^*}$.
+
 **Case 1.** Suppose
-$$t(c_1)\in T_1 := \{(9,3,5,3), (3,9,3,5,3), (3,9,5^3,3), (9,3,5^3), (3,9,3,5^3), (5^3,3,9,3,5^3), (5^3,3,9,5,9,3,5^3)\}$$
+$$t(c_1) \in T_1 := \{(9,3,5,3), (3,9,3,5,3), (3,9,5^3,3), (3,9,3,5^3), (5^3,3,9,3,5^3), (5^3,3,9,5,9,3,5^3)\}$$
 By 2.2(1), 2.3 and the definition of $\Pi_f$, it can be easily verified that
 (1.i) $c_1$ is disjoint from $f'$, for any $f'\in F(G)\setminus F(c_1)$ with $|f'|\in\{5,6,9\}$.
-By (1.i), $t(c_2)\ne(5)$. Let $g\in F(c_2)$ as exists by 3.7. By (1.i), $|g|=3$. If $t(c_2)=(3)$, then $F(c_2)=\{g\}$ and $g$ is adjacent to $f$. Hence, by 1.3, $g$ and $F(c_1)$ are consecutive on $f$. By 2.3(1), we deduce that $t(c_1)\in\{(9,3,5,3), (9,3,5^3)\}$. But then by 3.1 and 2.3(1), $c':=g\cup c_1$ is a cluster of $f$, $F(c_1)\subseteq F(c')$, and $t(c')\in\{(3,9,3,5,3), (3,9,3,5^3)\}\subseteq\mathfrak{S}_{all}$; contradicting the definition of $\Pi_f$. If $t(c_2)\ne(3)$, then $|F(c_2)|\ge 2$. By inspection of $\mathfrak{S}_{all}$, there is $g_1\in F(c_2)$ such that $|g_1|\in\{5,6\}$, $g$ and $g_1$ are adjacent and $g_1$ and $f$ are adjacent. We see that $g_1\notin F(c_1)$; for otherwise $|g_1|=5$ and by 2.3(1), it must be that $g\in F(c_1)$, contradicting the definition of $g$. Hence, $g_1\notin F(c_1)$. But $g$ being a 3-face intersecting both $c_1$ and $g_1$ implies that $V(g_1)\cap V(c_1)\ne\emptyset$; contradicting (1.i).
+By (1.i), $t(c_2)\ne(5)$. Let $g\in F(c_2)$ as exists by 3.7. By (1.i), $|g|=3$. If $t(c_2)=(3)$, then $F(c_2)=\{g\}$ and $g$ is adjacent to $f$. Hence, by 1.3, $g$ and $F(c_1)$ are consecutive on $f$. By 2.3(1), we deduce that $t(c_1)=(9,3,5,3)$. But then by 3.1 and 2.3(1), $c':=g\cup c_1$ is a cluster of $f$, $F(c_1)\subseteq F(c')$, and $t(c')=(3,9,3,5,3)\in\mathfrak{S}_{\text{all}}$; contradicting the definition of $\Pi_f$. If $t(c_2)\ne(3)$, then $|F(c_2)|\ge 2$. By inspection of $\mathfrak{S}_{\text{all}}$, there is $g_1\in F(c_2)$ such that $|g_1|\in\{5,6\}$, $g$ and $g_1$ are adjacent and $g_1$ and $f$ are adjacent. We see that $g_1\notin F(c_1)$; for otherwise $|g_1|=5$ and by 2.3(1), it must be that $g\in F(c_1)$, contradicting the definition of $g$. Hence, $g_1\notin F(c_1)$. But $g$ being a 3-face intersecting both $c_1$ and $g_1$ implies that $V(g_1)\cap V(c_1)\ne\emptyset$; contradicting (1.i).
  
 **Case 2.** Suppose that: $t(c_1)\in T_2 := \{(5,3,9,3,5), (5,3,9,3,5^3)\}$.
 As in Case (1), we first see that
@@ -669,49 +684,50 @@ Let $g\in F(c_2)$ as exists by 3.7. By (2.i), $|g|=3$ or $|g|=9$. If $|g|=3$ the
  
 **Case 3.** Suppose $t(c_1)=(9,3,5^3)$. As in Case (1), we first see that
 (3.i) $c_1$ is disjoint from $f'$, for any $f'\in F(G)\setminus F(c_1)$ with $|f'|\in\{6,9\}$.
-Let $F(c_1)=\{f_1,\ldots,f_4\}$ such that $|f_1|=9$, $|f_2|=|f_4|=3$ and $|f_3|=5$, and $\text{Chain}(c_1)=\{f_1,f_2,f_3\}$. Let $g\in F(c_2)$ as exists by 3.7. By (3.i), $|g|=5$ or $|g|=3$.
+Let $F(c_1)=\{f_1,\ldots,f_4\}$ such that $|f_1|=9$, $|f_2|=|f_4|=3$ and $|f_3|=5$, and $\operatorname{Chain}(c_1)=\{f_1,f_2,f_3\}$. Let $g\in F(c_2)$ as exists by 3.7. By (3.i), $|g|=5$ or $|g|=3$.
  
-**Case 3.1.** Suppose $|g|=5$. If $t(c_2)=(5)$ but $V(P(c_1))\cap V(P(c_2))\ne\emptyset$, then by 2.3(2), $c':=g\cup c_1$ is a cluster of $f$, $F(c_1)\subseteq F(c')$ and $t(c')=(5,9,3,5^3)\in\mathfrak{S}_{all}$, contradicting the definition of $\Pi_f$. Suppose then that $t(c_2)\ne(5)$. We may assume that $t(c_2)\ne(5,9,3,5^3)$ for otherwise it can be verified that $c':=c_1\cup c_2$ is a cluster of $f$, $F(c_1)\subseteq F(c')$ and $t(c')\in\{(5,9,3,5^3), (5^3,3,9,5,9,3,5^3)\}\subseteq\mathfrak{S}_{all}$, contradicting the definition of $\Pi_f$. Hence, by inspection of $\mathfrak{S}_{all}$ there is $g_1\in F(c_2)$ so that $g$ and $g_1$ are adjacent, $g_1$ and $f$ are adjacent, and $|g_1|\in\{3,6\}$. If $|g_1|=6$, then by (3.i), $g_1$ and $c_1$ are disjoint but since $g$ is a 5-face, then by 2.3(4), $V(g)\cap V(c_1)=V(g)\cap V(f_1)$, and the faces $g, f_1$ and $f_3$ contradict 2.2(1). If $|g_1|=3$ then by 2.3 and 2.2(1), $g_1$ and $f_1$ are adjacent, and then also consecutive. But then $c':=c_1\cup g_1$ is a cluster of $f$, $F(c_1)\subseteq F(c')$ and $t(c')=(3,9,3,5^3)\in\mathfrak{S}_{all}$ contradicting the definition of $\Pi_f$.
+**Case 3.1.** Suppose $|g|=5$. If $t(c_2)=(5)$ but $V(P(c_1))\cap V(P(c_2))\ne\emptyset$, then by 2.3(2), $c':=g\cup c_1$ is a cluster of $f$, $F(c_1)\subseteq F(c')$ and $t(c')=(5,9,3,5^3)\in\mathfrak{S}_{\text{all}}$, contradicting the definition of $\Pi_f$. Suppose then that $t(c_2)\ne(5)$. We may assume that $t(c_2)\ne(5,9,3,5^3)$ for otherwise it can be verified that $c':=c_1\cup c_2$ is a cluster of $f$, $F(c_1)\subseteq F(c')$ and $t(c')\in\{(5,9,3,5^3), (5^3,3,9,5,9,3,5^3)\}\subseteq\mathfrak{S}_{\text{all}}$, contradicting the definition of $\Pi_f$. Hence, by inspection of $\mathfrak{S}_{\text{all}}$ there is $g_1\in F(c_2)$ so that $g$ and $g_1$ are adjacent, $g_1$ and $f$ are adjacent, and $|g_1|\in\{3,6\}$. If $|g_1|=6$, then by (3.i), $g_1$ and $c_1$ are disjoint but since $g$ is a 5-face, then by 2.3(4), $V(g)\cap V(c_1)=V(g)\cap V(f_1)$, and the faces $g, f_1$ and $f_3$ contradict 2.2(1). If $|g_1|=3$ then by 2.3 and 2.2(1), $g_1$ and $f_1$ are adjacent, and then also consecutive. But then $c':=c_1\cup g_1$ is a cluster of $f$, $F(c_1)\subseteq F(c')$ and $t(c')=(3,9,3,5^3)\in\mathfrak{S}_{\text{all}}$ contradicting the definition of $\Pi_f$.
  
-**Case 3.2.** Suppose $|g|=3$. By the same arguments as in previous cases, we may assume that $g$ is not adjacent to $f$, and that $g$ is not adjacent to a 6-face. We conclude that $t(c_2)\in\mathfrak{S}_C^9$. By Cases (1, 2) and the definition of $\mathfrak{S}_C^9$, it follows that $t(c_2)=(9,3,5^3)$. Then, it is easily seen that $c':=c_1\cup c_2$ is a cluster of $f$, $F(c_1)\subseteq F(c')$ and $t(c')=(5^3,3,9,3,5^3)\in\mathfrak{S}_{all}$ contradicting the definition of $\Pi_f$.
+**Case 3.2.** Suppose $|g|=3$. By the same arguments as in previous cases, we may assume that $g$ is not adjacent to $f$, and that $g$ is not adjacent to a 6-face. We conclude that $t(c_2)\in\mathfrak{S}_C^9$. By Cases (1, 2) and the definition of $\mathfrak{S}_C^9$, it follows that $t(c_2)=(9,3,5^3)$. Then, it is easily seen that $c':=c_1\cup c_2$ is a cluster of $f$, $F(c_1)\subseteq F(c')$ and $t(c')=(5^3,3,9,3,5^3)\in\mathfrak{S}_{\text{all}}$ contradicting the definition of $\Pi_f$.
  
 **Case 4.** Suppose $t(c_1)\in\{(3,9,3,5), (9,3,6), (3,9,3,6)\}$. The proof in this case follows by similar arguments as in Cases (1, 3).
  
-**Case 5.** Suppose $t(c_1)=(5,9,3,5^3)$ and that $V(c_2)\cap V(c')\ne\emptyset$ or that $V(P(c_1))\cap V(P(c_2))\ne\emptyset$. Let $F(c_1)=\{f_1,\ldots,f_5\}$ such that $|f_1|=|f_4|=5$, $|f_2|=9$ and $|f_3|=|f_5|=3$ and $\text{Chain}(c_1)=\{f_1,f_2,f_3,f_4\}$. If $V(c_2)\cap V(c')\ne\emptyset$, then let $g\in F(c_2)\setminus F(c_1)$ so that $V(g)\cap V(c_1)\ne\emptyset$. But then it is easily seen that $c_1\cup g$ contains a 16-cycle. Hence, $V(c_2)\cap V(c')=\emptyset$. If $V(P(c_1))\cap V(P(c_2))\ne\emptyset$, then there is (as in Case (2)) $g\in F(c_2)\setminus F(c_1)$, so that $g$ and $f_1$ are consecutive on $f$. But then it is only possible that $|g|=9$, for otherwise we can find a 16-cycle in $c_1\cup g\subseteq G$. Now since $c_2$ contains a 9-face, by 3.9 and Cases (1, 4), $t(c_2)=(5,9,3,5^3)$. But then we deduce that $c:=c_1\cup c_2$ is a cluster of $f$ of type $(5^3,3,9,5,9,3,5^3)$ containing $c_1$, contradicting the definition of $\Pi_f$. $\Box$
+**Case 5.** Suppose $t(c_1)=(5,9,3,5^3)$ and that $V(c_2)\cap V(c')\ne\emptyset$ or that $V(P(c_1))\cap V(P(c_2))\ne\emptyset$. Let $F(c_1)=\{f_1,\ldots,f_5\}$ such that $|f_1|=|f_4|=5$, $|f_2|=9$ and $|f_3|=|f_5|=3$ and $\operatorname{Chain}(c_1)=\{f_1,f_2,f_3,f_4\}$. If $V(c_2)\cap V(c')\ne\emptyset$, then let $g\in F(c_2)\setminus F(c_1)$ so that $V(g)\cap V(c_1)\ne\emptyset$. But then it is easily seen that $c_1\cup g$ contains a 16-cycle. Hence, $V(c_2)\cap V(c')=\emptyset$. If $V(P(c_1))\cap V(P(c_2))\ne\emptyset$, then there is (as in Case (2)) $g\in F(c_2)\setminus F(c_1)$, so that $g$ and $f_1$ are consecutive on $f$. But then it is only possible that $|g|=9$, for otherwise we can find a 16-cycle in $c_1\cup g\subseteq G$. Now since $c_2$ contains a 9-face, by 3.9 and Cases (1, 4), $t(c_2)=(5,9,3,5^3)$. But then we deduce that $c:=c_1\cup c_2$ is a cluster of $f$ of type $(5^3,3,9,5,9,3,5^3)$ containing $c_1$, contradicting the definition of $\Pi_f$. $\square$
  
 ---
  
 The following is verified by inspection.
  
-**3.12.** If $c_1, c_2\in\Pi_f$ are distinct and $t(c_1), t(c_2)\in\mathfrak{S}_S\cup\mathfrak{S}_C^6$, then $\text{Chain}(c_1)\ne \text{Chain}(c_2)$.
+**Lemma 3.12.** If $c_1, c_2\in\Pi_f$ are distinct and $t(c_1), t(c_2)\in\mathfrak{S}_S\cup\mathfrak{S}_C^6$, then $\operatorname{Chain}(c_1)\ne \operatorname{Chain}(c_2)$.
  
 ---
  
-**3.13.** Under Hypothesis A, let $c_1, c_2\in\Pi_f$ be distinct and suppose that $t(c_1)\in\mathfrak{S}_C^6$.
- 
-- **(i)** Suppose that $t(c_1)=(6^{\underline{6}}6)$. Then, $\text{Chain}(c_1)$ and $c_2$ are disjoint.
-- **(ii)** If $t(c_1)\in\mathfrak{S}_C^6\setminus\{(6^{\underline{6}}6)\}$, then $c_1$ and $c_2$ are disjoint.
-*Proof.* (i) It suffices to show that $P(c_1)$ and $P(c_2)$ are disjoint (the proof then follows by the same arguments as presented in the proofs of 2.10 and 2.9). We may assume that $t(c_2)\notin(\mathfrak{S}_C^3\cup\mathfrak{S}^9\cup\mathfrak{S}_C^5\cup\mathfrak{S}_C^{6^*})$, for otherwise the claim follows by 3.11, 3.8, 3.9, and 3.10.
- 
-Now, assume for a contradiction that $V(P(c_1))\cap V(P(c_2))\ne\emptyset$. By 3.12, $\text{Chain}(c_1)\ne \text{Chain}(c_2)$. Hence that there is $g\in \text{Chain}(c_2)$ such that $g\notin F(c_1)$ and $V(g)\cap V(P(c_1))\ne\emptyset$. By inspection of $t(c_2)$, we see that $|g|\in\{3,5,6\}$. By 2.3(0), we may also assume that $g$ and $\text{Chain}(c_1)$ are consecutive on $f$.
- 
-By symmetry we may assume that $E(g)\cap E(f)=\{x_kx_1\}$ (the case in which $E(g)\cap E(f)=\{x_{l+1}x_{l+2}\}$ is symmetric due to the symmetry of $c_1$). Let $F(c_1)=\{f_1,\ldots,f_4\}$ such that $\text{Chain}(c_1)=\{f_1,f_2\}$ and $|f_3|=3$. By 2.3(3), $|g|\ne 3$.
- 
-We may assume that $|g|\ne 5$, for otherwise by 2.5, $c'=g\cup c_1$ is a cluster of $f$ of type $(5,6^{\underline{3}}6)$ such that $F(c_1)\subseteq F(c')$, contradicting the definition of $\Pi_f$.
- 
-Hence $|g|=6$. As $t(c_2)\in\mathfrak{S}_{all}\setminus(\mathfrak{S}_C^3\cup\mathfrak{S}^9\cup\mathfrak{S}_C^5\cup\mathfrak{S}_C^{6^*})$ by inspection of $\mathfrak{S}_{all}$, there is a 3-face, $g_1\in F(c_2)$, such that $g$ and $g_1$ are adjacent.
- 
-If $g_1$ is adjacent to $f$, then $E(f)\cap E(g_1)=\{x_{k-1}x_k\}$. By 2.5 and 2.3(3), $c'=g\cup g_1\cup c_1$, is a cluster of $f$ of type $(3,6,6^{\underline{3}}6)$ with $F(c_1)\subseteq F(c')$, contradicting the definition of $\Pi_f$.
- 
-If $g_1$ is not adjacent to $f$, then as $g\notin F(c_1)$, $g_1\ne f_3$. By inspection of $t(c_2)$, we see that $t(c_2)\in\mathfrak{S}_C^6$, and thus there is a 6-face, $g_2\in F(c_2)$ such that $g, g_1$ and $g_2$ are pairwise adjacent and $g_2$ is adjacent to $f$. As $g_1\ne f_3$ then by 2.3(3), $g_2\ne f_1$. But then, using 2.5 and 1.3, we can easily verify that $f_1\cup f_2\cup f_3\cup g\cup g_1\cup g_2\subseteq G$ contains a 4-, 8- or 16-cycle; a contradiction.
- 
-**(ii)** Suppose that $t(c_1)\in\mathfrak{S}_C^6\setminus\{(6^{\underline{3}}6)\}$, and assume for a contradiction that $V(c_1)\cap V(c_2)\ne\emptyset$. We assume that $t(c_1)=\{(6^{\underline{3}}6,5)\}$, for if $t(c_1)\in\{(6^{\underline{3}}6,5,3), (6^{\underline{3}}6,6,3)\}$ then proof follows by similar arguments. Let $\{f_1,\ldots,f_5\}=F(c_1)$ such that $\text{Chain}(c_1)=\{f_1,f_2,f_3\}$, $|f_1|=|f_2|=|f_5|=6, |f_3|=5$ and $|f_4|=3$. Let $g$ be as exists by 3.7. By 2.9(i) and 2.8, $|g|\notin\{5,6,9\}$. Hence $|g|=3$. By 2.3(4), $V(g)\cap V(c_1)\subseteq V(f_3)\setminus V(f_2)$. Now, if $g$ is adjacent to $f$, then $c'=g\cup c_1$ is a cluster of $f$ of type $(6^{\underline{3}}6,5,3)$, and $F(c_1)\subseteq F(c')$, contradicting the definition of $\Pi_f$. If $g$ is not adjacent to $f$, we see that $t(c_2)\in\mathfrak{S}_C^9\cup\mathfrak{S}_C^3$, contradicting the definition of $c_2$. $\Box$
+**Lemma 3.13.** Under Hypothesis A, let $c_1, c_2 \in \Pi_f$ be distinct and suppose that $t(c_1) \in \mathfrak{S}_C^6$.
+
+- **(i)** Suppose that $t(c_1) = (6^{\underline{3}}6)$. Then $\operatorname{Chain}(c_1)$ and $c_2$ are disjoint.
+- **(ii)** If $t(c_1) \in \mathfrak{S}_C^6 \setminus \{(6^{\underline{3}}6)\}$, then $c_1$ and $c_2$ are disjoint.
+
+*Proof.* **(i)** It suffices to show that $P(c_1)$ and $P(c_2)$ are disjoint (the proof then follows by the same arguments as presented in the proofs of 2.10 and 2.9). We may assume that $t(c_2) \notin (\mathfrak{S}_C^3 \cup \mathfrak{S}^9 \cup \mathfrak{S}_C^5 \cup \mathfrak{S}_C^{6^*})$, for otherwise the claim follows by 3.11, 3.8, 3.9, and 3.10.
+
+Now assume for a contradiction that $V(P(c_1)) \cap V(P(c_2)) \ne \emptyset$. By 3.12, $\operatorname{Chain}(c_1) \ne \operatorname{Chain}(c_2)$. Hence there is $g \in \operatorname{Chain}(c_2)$ such that $g \notin F(c_1)$ and $V(g) \cap V(P(c_1)) \ne \emptyset$. By inspection of $t(c_2)$, we see that $|g| \in \{3, 5, 6\}$. By 2.3(0), we may also assume that $g$ and $\operatorname{Chain}(c_1)$ are consecutive on $f$.
+
+By symmetry we may assume that $E(g) \cap E(f) = \{x_k x_1\}$ (the case in which $E(g) \cap E(f) = \{x_{l+1} x_{l+2}\}$ is symmetric due to the symmetry of $c_1$). Let $F(c_1) = \{f_1, \ldots, f_4\}$ such that $\operatorname{Chain}(c_1) = \{f_1, f_2\}$ and $|f_3| = 3$. By 2.3(3), $|g| \ne 3$.
+
+We may assume that $|g| \ne 5$, for otherwise by 2.5, $c' = g \cup c_1$ is a cluster of $f$ of type $(6^{\underline{3}}6, 5)$ (up to reversal) such that $F(c_1) \subseteq F(c')$, contradicting the definition of $\Pi_f$.
+
+Hence $|g| = 6$. As $t(c_2) \in \mathfrak{S}_{\text{all}} \setminus (\mathfrak{S}_C^3 \cup \mathfrak{S}^9 \cup \mathfrak{S}_C^5 \cup \mathfrak{S}_C^{6^*})$, by inspection of $\mathfrak{S}_{\text{all}}$ there is a $3$-face $g_1 \in F(c_2)$ such that $g$ and $g_1$ are adjacent.
+
+If $g_1$ is adjacent to $f$, then $E(f) \cap E(g_1) = \{x_{k-1} x_k\}$. By 2.5 and 2.3(3), $c' = g \cup g_1 \cup c_1$ is a cluster of $f$ of type $(6^{\underline{3}}6, 6, 3)$ (up to reversal) with $F(c_1) \subseteq F(c')$, contradicting the definition of $\Pi_f$.
+
+If $g_1$ is not adjacent to $f$, then as $g \notin F(c_1)$, $g_1 \ne f_3$. By inspection of $t(c_2)$, we see that $t(c_2) \in \mathfrak{S}_C^6$, and thus there is a $6$-face $g_2 \in F(c_2)$ such that $g, g_1$, and $g_2$ are pairwise adjacent and $g_2$ is adjacent to $f$. As $g_1 \ne f_3$, by 2.3(3) we have $g_2 \ne f_1$. But then, using 2.5 and 1.3, we can easily verify that $f_1 \cup f_2 \cup f_3 \cup g \cup g_1 \cup g_2 \subseteq G$ contains a $4$-, $8$-, or $16$-cycle; a contradiction.
+
+**(ii)** Suppose that $t(c_1) \in \mathfrak{S}_C^6 \setminus \{(6^{\underline{3}}6)\}$, and assume for a contradiction that $V(c_1) \cap V(c_2) \ne \emptyset$. We assume that $t(c_1) = (6^{\underline{3}}6, 5)$, for if $t(c_1) \in \{(6^{\underline{3}}6, 5, 3), (6^{\underline{3}}6, 6, 3)\}$ then the proof follows by similar arguments. Let $F(c_1) = \{f_1, \ldots, f_5\}$ such that $\operatorname{Chain}(c_1) = \{f_1, f_2, f_3\}$, $|f_1| = |f_2| = |f_5| = 6$, $|f_3| = 5$, and $|f_4| = 3$. Let $g$ be as exists by 3.7. By 2.9(1) and 2.8, $|g| \notin \{5, 6, 9\}$. Hence $|g| = 3$. By 2.3(4), $V(g) \cap V(c_1) \subseteq V(f_3) \setminus V(f_2)$. Now, if $g$ is adjacent to $f$, then $c' = g \cup c_1$ is a cluster of $f$ of type $(6^{\underline{3}}6, 5, 3)$ and $F(c_1) \subseteq F(c')$, contradicting the definition of $\Pi_f$. If $g$ is not adjacent to $f$, we see that $t(c_2) \in \mathfrak{S}_C^9 \cup \mathfrak{S}_C^3$, contradicting the definition of $c_2$. $\square$
  
 ---
  
-We conclude this section with following lemma, which can be verified using 1.3 and 2.3(0). The "pseudoclusters" $(3,9)$ and $(3,10)$ that appear in the lemma are defined in a natural way. (However, they do not belong to $\mathfrak{S}_{all}$.)
+We conclude this section with the following lemma, which can be verified using 1.3 and 2.3(0). The "pseudoclusters" $(3,9)$ and $(3,10)$ that appear in the lemma are defined in a natural way. (However, they do not belong to $\mathfrak{S}_{\text{all}}$.)
  
-**3.14.** Let $c_1, c_2$ be distinct clusters of $f$ such that $c_2\in\Pi_f$ and $F(c_1)\not\subseteq F(c_2)$.
+**Lemma 3.14.** Let $c_1, c_2$ be distinct clusters of $f$ such that $c_2\in\Pi_f$ and $F(c_1)\not\subseteq F(c_2)$.
 1. Suppose $t(c_1)=(3,9)$ and $t(c_2)\in\{(3,5^3), (3,5,6,3), (6,3,6), (3,9,3,5^3)\}$. Then $c_1$ and $c_2$ are disjoint.
 2. Suppose $t(c_1)=(3,10)$ and $t(c_2)=(6,3,6)$. Then $c_1$ and $c_2$ are disjoint.
 
@@ -751,6 +767,7 @@ We conclude this section with following lemma, which can be verified using 1.3 a
     * *Shares $56$* ($Q_1: 3 \to 5$, $Q_2: 6 \to 0$; $a \ge 2$ as $35 \in E(G)$): $a = 3 \implies Q_1 \cup 53$ is a 4-cycle; $a = 2, 4, 5 \implies Q_2$ closes an 8-cycle with $01456$, $0148976$, or $0148(10)976$.
     * *Shares $67$* ($Q_1: 3 \to 6$, $Q_2: 7 \to 0$): $a = 1 \implies 367984123$ (8-cycle); $a = 2 \implies Q_1 \cup 653$ (4-cycle); $a = 3 \implies Q_1 \cup 654123$ (8-cycle); $a = 4, 5 \implies Q_2$ closes an 8-cycle with $0148(10)97$ or $02148(10)97$.
   * *$g$ shares $79$ and $9\text{--}10$ (covers $t_1 = h_4$):* As above, $g$ misses $h_1$ and $56, 67$. If $g$ misses $35$, $\partial(g \cup c_2)$ is a 16-cycle. If $g$ shares $35$, splitting $g$ into $Q_1(7 \to 5)$ and $Q_2(3 \to 10)$ ($a + b = 6$): $a = 1 \implies 753214897$ (8-cycle); $a = 2 \implies Q_1 \cup 567$ (4-cycle); $a = 3 \implies Q_1 \cup 548(10)97$ (8-cycle); $a = 4 \implies Q_1 \cup 54897$ (8-cycle); $a = 5 \implies 3(10)9841023$ (8-cycle). $\square$
+
 ---
  
 ## 4. Extending a Cycle
@@ -764,17 +781,19 @@ Let $c \in \Pi_f$, for some $f \in F(G)$ and let $S = c \cup f$. Below a set $\O
 2. If $t(c) = (5)$, set $\Omega_S := \{0, 3\}$.
 3. If $t(c) \in \{(3, 5), (3, 5, 3)\}$, set $\Omega_S := [0, 3]$.
 4. If $t(c) \in \{(3, 6), (6, 3, 6)\}$, set $\Omega_S := [0, 4] \setminus \{2\}$.
-5. If $t(c) = \{(3, 5^3)\}$, set $\Omega_S := [0, 4]$.
+5. If $t(c) = (3, 5^3)$, set $\Omega_S := [0, 4]$.
 6. If $t(c) \in \{(3, 5, 6, 3), (3, 6, 5)\}$, set $\Omega_S := [0, 5] \setminus \{2\}$.
 7. If $t(c) = (6, 3, 6, 5)$, set $\Omega_S := [0, 6] \setminus \{2\}$.
 8. If $t(c) = (3, 6, 6, 3)$, set $\Omega_S := [0, 6]$.
 9. If $t(c) \in \{(6^{\underline{3}}6), (6^{\underline{3}}6, 5), (6^{\underline{9}}6)\}$, set $\Omega_S := \{0, 6\}$.
-10. If $t(c) \in \{(6, 3, 6, 5, 3), (3, 9, 3, 5), (5, 3, 9, 3, 5), (9, 3, 6), (3, 9, 3, 6), (5, 9, 3, 5^3)\}$, set $\Omega_S := [0, 7] \setminus \{2, 5\}$.
-11. If $t(c) \in \{(9, 3, 5, 3), (3, 9, 3, 5, 3), (9, 3, 5^3), (3, 9, 3, 5^3), (5, 3, 9, 3, 5^3), (3, 6, 5, 6, 3), (6^{\underline{3}}6, 5, 3), (6, 3, 6, 6, 3), (9, 5^3, 3)\}$, set $\Omega_S := [0, 8] \setminus \{5\}$.
-12. If $t(c) \in \{(3, 9, 5^3, 3), (5^3, 3, 9, 3, 5^3), (6^{\underline{3}}6, 6, 3)\}$, set $\Omega_S := [0, 9] \setminus \{2\}$.
+10. If $t(c) \in \{(6, 3, 6, 5, 3), (3, 9, 3, 5), (5, 3, 9, 3, 5), (9, 3, 6), (3, 9, 3, 6), (5, 9, 3, 5^3), (6^{\underline{3}}6, 5, 3)\}$, set $\Omega_S := [0, 7] \setminus \{2, 5\}$. *(For $(6^{\underline{3}}6, 5, 3)$, the chain faces alone realize all of $[0, 7]$.)*
+11. If $t(c) \in \{(9, 3, 5, 3), (3, 9, 3, 5, 3), (9, 3, 5^3), (3, 9, 3, 5^3), (5, 3, 9, 3, 5^3), (3, 6, 5, 6, 3), (6, 3, 6, 6, 3), (9, 5^3, 3)\}$, set $\Omega_S := [0, 8] \setminus \{5\}$.
+11b. If $t(c) = (6^{\underline{3}}6, 6, 3)$, set $\Omega_S := [0, 8] \setminus \{2\}$. *(Realized by the chain faces alone, avoiding the upper $6$-face $u$; for $|f| \le 18$, Lemma 2.5(1) gives $V(u) \cap V(f) = \emptyset$, extending this to $[0, 9] \setminus \{2\}$.)*
+12. If $t(c) \in \{(3, 9, 5^3, 3), (5^3, 3, 9, 3, 5^3)\}$, set $\Omega_S := [0, 9] \setminus \{2\}$.
 13. If $t(c) = (3, 6, 6, 3, 6, 6, 3)$, set $\Omega_S := [0, 10]$.
 14. If $t(c) = (5^3, 3, 9, 5, 9, 3, 5^3)$, set $\Omega_S := [0, 14]$.
 15. If $t(c) \in \{(6^{656}6), (6^6 5^6 6)\}$, set $\Omega_S := \{0\}$.
+
 For $X \in \mathfrak{S}_{\text{all}}$, let
 $$M_X \text{ be the maximal extension value of a cluster of type } X. \tag{1}$$
 
@@ -792,10 +811,6 @@ Condition (2) holds automatically for:
 * every $5^3$ ear $3$-face $t$ (in $(3, 5^3)$ and $\mathfrak{S}_C^9$), since $t$ shares an edge $ab$ with a chain $5$-face $p \in \operatorname{Chain}(c)$ with $\{a, b\} \cap V(P(c)) = \emptyset$; any vertex in $V(t) \cap V(f)$ would force $t$ to share an edge with $f$ (Lemma 1.3), placing $a$ or $b$ in $V(f)$ and contradicting Lemma 1.3 for $p$ and $f$. $\square$
 ---
 
-**Caveat uncovered while checking condition (2):**
-* For **34 of the 36 clusters**, every $\omega \in \Omega_S$ is realized by a subset $A$ using only chain faces, bridge $3$-faces, and $5^3$ ears (for $(6^{\underline{3}}6)$, $(6^{\underline{3}}6, 5)$, $(6^{\underline{9}}6)$, $+6$ uses only the two chain $6$-faces; for $(6^{656}6)$ and $(6^6 5^6 6)$, $\Omega_S = \{0\}$).
-* For **$(6^{\underline{3}}6, 5, 3)$** ($\omega = 8$) and **$(6^{\underline{3}}6, 6, 3)$** ($\omega = 9$), realizing the maximum extension **requires** the upper $6$-face $u$ (`2 4 7 8 9 3` in §8.3). Lemma 2.5(1) gives $V(u) \cap V(f) = \emptyset$ for $\vert{}f\vert{} \le 18$, but **not for $\vert{}f\vert{} \ge 19$** (where Claim 2.4 allows $u$ to share edge `3 9` with $f$ if $\vert{}f\vert{} \ge 19$). So for $\vert{}f\vert{} \ge 19$, condition (2) on $u$ is an unproved gap in HK's Lemma 4.1 (unless either $u \cap f = \emptyset$ is proved separately or $(6^{\underline{3}}6, 5, 3)$ and $(6^{\underline{3}}6, 6, 3)$ are downgraded to $M = 7, 8$ in the ILPs).
----
 **Lemma 4.2.** Let $x_1, \dots, x_n \in \mathbb{N}^\ast$ such that $1 \le x_i \le 14$ and $x_i \ne 2$ ($i = 1, \dots, n$). Let $y_1, \dots, y_m \in \mathbb{N}^\ast$ such that $4 \le y_i \le 14$ ($i = 1, \dots, m$). For $i = 1, \dots, n$, let $X_i = \{0, 1, 2, \dots, x_i\}$. For $i = 1, \dots, m$, define $Y_i$ as follows:
 - If $4 \le y_i \le 5$, set $Y_i = \{0, 1, 2, \dots, y_i\} \setminus \{2\}$.
 - If $6 \le y_i \le 14$, set $Y_i = \{0, 1, 2, \dots, y_i\} \setminus \{2, 5\}$.
@@ -852,9 +867,6 @@ Since $|\hat{C}| = |C| \ge 2$, Lemma 4.2 (corrected) implies that the Minkowski 
 $$\hat{L} := \sum_{\hat{c} \in \hat{C}} M_{t(\hat{c})} \;\ge\; \sum_{c \in C} M_{t(c)} = L.$$
 Therefore $\{|f|, |f| + 1, \dots, |f| + L\} \subseteq |f| + [0, \hat{L}] \subseteq \Delta_{G^*}$. $\square$
 
-
-*(Note: in the printed statement of Lemma 4.3, $C \subseteq \Pi_f$ is left implicit, though it is needed to invoke Lemma 3.4(5) when $\vert{}S_{(6,3,6)}\vert{} \ge 2$ and always holds where 4.3 is applied in Corollary 4.5.)*
-
 **Corollary 4.4.** In the settings of 4.3, $G^\ast$ contains no $2^m$-cycles if and only if $L < \alpha(|f|) - |f|$.
  
 For $n \ge 1$, and a set $\{a_0, \dots, a_n\} \subseteq \mathbb{N}^\ast$, define a function $\beta(a_0, \dots, a_n) = m$ where:
@@ -868,7 +880,7 @@ $$\sum_{X \in \mathfrak{S}_P} |S_X| \cdot M_X < \alpha(|f|) - |f| - 6 \cdot \bet
 2. If $|\mathfrak{S}_F| \ge 2$ and $k \in \{17, 18\}$, then
 $$\sum_{X \in \mathfrak{S}_F} |S_X| \cdot M_X < \alpha(|f|) - |f| - 6 \cdot \beta(|f|, |S_{(6^{\underline{3}}6)}|, |S_{(6^{\underline{3}}6, 5)}|, |S_{(6^{\underline{9}}6)}|)$$
 ---
- **Proof of Corollary 4.5.** *(Reading "$|\mathfrak{S}_P| \ge 2$" and "$|\mathfrak{S}_F| \ge 2$" as $|\Pi_f(\mathfrak{S}_P)| \ge 2$ and $|\Pi_f(\mathfrak{S}_F)| \ge 2$, as in Eq. (15)–(16), and assuming $|f| \le 127$ so that $\alpha(|f|) \le 2^7$ is a forbidden cycle length in $G$.)*
+ **Proof of Corollary 4.5.**
 
 Let $\mathfrak{S} := \mathfrak{S}_P$ in (1), and $\mathfrak{S} := \mathfrak{S}_F$ (with $k \in \{17, 18\}$, or more generally $k \in \{9, 10, 17, 18\}$) in (2). Set
 $$C := \Pi_f(\mathfrak{S}) = \{c \in \Pi_f : t(c) \in \mathfrak{S}\}, \qquad L := \sum_{X \in \mathfrak{S}} |S_X| \cdot M_X,$$
@@ -1321,37 +1333,33 @@ For $\mathfrak{S} \in \{\mathfrak{S}_P, \mathfrak{S}_F\}$ let
 $$\Pi_f(\mathfrak{S}) = \{c \in \Pi_f : t(c) \in \mathfrak{S}\} \tag{14}$$
  
 By 4.5(1), if $|f| \ge 9$ and $|\Pi_f(\mathfrak{S}_P)| \ge 2$, then
-$$\sum_{X \in \mathfrak{S}_P} |S_X| \cdot M_X < \alpha(|f|) - |f| - \beta(|f|, |S_{(6^{\underline{3}}6)}|, |S_{(6^{\underline{3}}6,5)}|, |S_{(6^{\frac{9}{3}}6)}|) \tag{15}$$
+$$\sum_{X \in \mathfrak{S}_P} |S_X| \cdot M_X < \alpha(|f|) - |f| - 6 \cdot \beta(|f|, |S_{(6^{\underline{3}}6)}|, |S_{(6^{\underline{3}}6,5)}|, |S_{(6^{\frac{9}{3}}6)}|) \tag{15}$$
  
 By 4.5(2), if $k \in \{17, 18\}$ and $|\Pi_f(\mathfrak{S}_F)| \ge 2$ then
-$$\sum_{X \in \mathfrak{S}_F} |S_X| \cdot M_X < \alpha(|f|) - |f| - \beta(|f|, |S_{(6^{\underline{3}}6)}|, |S_{(6^{\underline{3}}6,5)}|, |S_{(6^{\frac{9}{3}}6)}|) \tag{16}$$
+$$\sum_{X \in \mathfrak{S}_F} |S_X| \cdot M_X < \alpha(|f|) - |f| - 6 \cdot \beta(|f|, |S_{(6^{\underline{3}}6)}|, |S_{(6^{\underline{3}}6,5)}|, |S_{(6^{\frac{9}{3}}6)}|) \tag{16}$$
  
 We wish to write (15) and (16) in terms of the variables, $\{S_X\}_{X \in \mathfrak{S}_{all}}$. By the definition of $\mathfrak{S}_P$, (15) can be written as follows:
  
-$$
-\begin{aligned}
+$$\begin{aligned}
 &1 \cdot |S_{(3)}| + 3 \cdot |S_{(3,5)}| + 4 \cdot |S_{(3,5^3)}| + 3 \cdot |S_{(3,5,3)}| + 4 \cdot |S_{(6,3,6)}| + 7 \cdot |S_{(6,3,6,5)}| \\
-&+ 6 \cdot |S_{(3,6,6,3)}| + 5 \cdot |S_{(3,5,6,3)}| + 8 \cdot |S_{(6,3,6,6,3)}| + 7 \cdot |S_{(6,3,6,5,3)}| + 8 \cdot |S_{(6^{\underline{3}}6,5,3)}| \\
-&+ 9 \cdot |S_{(6^{\underline{3}}6,6,3)}| + 8 \cdot |S_{(9,3,5,3)}| + 8 \cdot |S_{(3,9,3,5,3)}| + 7 \cdot |S_{(3,9,3,5)}| + 7 \cdot |S_{(5,3,9,3,5)}| \\
+&+ 6 \cdot |S_{(3,6,6,3)}| + 5 \cdot |S_{(3,5,6,3)}| + 8 \cdot |S_{(6,3,6,6,3)}| + 7 \cdot |S_{(6,3,6,5,3)}| + 7 \cdot |S_{(6^{\underline{3}}6,5,3)}| \\
+&+ 8 \cdot |S_{(6^{\underline{3}}6,6,3)}| + 8 \cdot |S_{(9,3,5,3)}| + 8 \cdot |S_{(3,9,3,5,3)}| + 7 \cdot |S_{(3,9,3,5)}| + 7 \cdot |S_{(5,3,9,3,5)}| \\
 &+ 8 \cdot |S_{(9,3,5^3)}| + 8 \cdot |S_{(3,9,3,5^3)}| + 7 \cdot |S_{(5,9,3,5^3)}| + 8 \cdot |S_{(5,3,9,3,5^3)}| + 9 \cdot |S_{(5^3,3,9,3,5^3)}| \\
 &+ 8 \cdot |S_{(9,5^3,3)}| + 9 \cdot |S_{(3,9,5^3,3)}| + 10 \cdot |S_{(3,6,6,3,6,6,3)}| + 8 \cdot |S_{(3,6,5,6,3)}| + 7 \cdot |S_{(9,3,6)}| \\
-&+ 7 \cdot |S_{(3,9,3,6)}| + 14 \cdot |S_{(5^3,3,9,5,9,3,5^3)}| < \alpha(|f|) - |f| - \beta(|f|, |S_{(6^{\underline{3}}6)}|, |S_{(6^{\underline{3}}6,5)}|, |S_{(6^{\frac{9}{3}}6)}|)
-\end{aligned} \tag{17}
-$$
+&+ 7 \cdot |S_{(3,9,3,6)}| + 14 \cdot |S_{(5^3,3,9,5,9,3,5^3)}| < \alpha(|f|) - |f| - 6\beta(|f|, |S_{(6^{\underline{3}}6)}|, |S_{(6^{\underline{3}}6,5)}|, |S_{(6^{\underline{9}}6)}|)
+\end{aligned} \tag{17}$$
  
 By the definition of $\mathfrak{S}_F$, (16) can be written as follows:
  
-$$
-\begin{aligned}
+$$\begin{aligned}
 &3 \cdot |S_{(3,6)}| + 4 \cdot |S_{(3,6,5)}| + 1 \cdot |S_{(3)}| + 3 \cdot |S_{(3,5)}| + 4 \cdot |S_{(3,5^3)}| + 3 \cdot |S_{(3,5,3)}| \\
 &+ 4 \cdot |S_{(6,3,6)}| + 7 \cdot |S_{(6,3,6,5)}| + 6 \cdot |S_{(3,6,6,3)}| + 5 \cdot |S_{(3,5,6,3)}| + 8 \cdot |S_{(6,3,6,6,3)}| \\
-&+ 7 \cdot |S_{(6,3,6,5,3)}| + 8 \cdot |S_{(6^{\underline{3}}6,5,3)}| + 9 \cdot |S_{(6^{\underline{3}}6,6,3)}| + 8 \cdot |S_{(9,3,5,3)}| + 8 \cdot |S_{(3,9,3,5,3)}| \\
+&+ 7 \cdot |S_{(6,3,6,5,3)}| + 7 \cdot |S_{(6^{\underline{3}}6,5,3)}| + 8 \cdot |S_{(6^{\underline{3}}6,6,3)}| + 8 \cdot |S_{(9,3,5,3)}| + 8 \cdot |S_{(3,9,3,5,3)}| \\
 &+ 7 \cdot |S_{(3,9,3,5)}| + 7 \cdot |S_{(5,3,9,3,5)}| + 8 \cdot |S_{(9,3,5^3)}| + 8 \cdot |S_{(3,9,3,5^3)}| + 7 \cdot |S_{(5,9,3,5^3)}| \\
 &+ 8 \cdot |S_{(5,3,9,3,5^3)}| + 9 \cdot |S_{(5^3,3,9,3,5^3)}| + 8 \cdot |S_{(9,5^3,3)}| + 9 \cdot |S_{(3,9,5^3,3)}| + 10 \cdot |S_{(3,6,6,3,6,6,3)}| \\
 &+ 7 \cdot |S_{(9,3,6)}| + 7 \cdot |S_{(3,9,3,6)}| + 8 \cdot |S_{(3,6,5,6,3)}| + 14 \cdot |S_{(5^3,3,9,5,9,3,5^3)}| \\
-&< \alpha(f) - |f| - \beta(|f|, |S_{(6^{\underline{3}}6)}|, |S_{(6^{\underline{3}}6,5)}|, |S_{(6^{\frac{9}{3}}6)}|)
-\end{aligned} \tag{18}
-$$
+&< \alpha(|f|) - |f| - 6\beta(|f|, |S_{(6^{\underline{3}}6)}|, |S_{(6^{\underline{3}}6,5)}|, |S_{(6^{\underline{9}}6)}|)
+\end{aligned} \tag{18}$$
  
 Next the proof continues according to the following sketch. For each value of $|f|$, $17 \le |f| \le 71$, an integer program (IP henceforth) of the following form is constructed.
  
@@ -1373,19 +1381,22 @@ $$|S_{(3,5)}| = |S_{(3,5)}^{8/3}| + |S_{(3,5)}^{7/3}| \tag{21}$$
  
 The following easily follows from the definition of $\Pi_f$, 5.4(1, 2) and 2.2(1).
  
-**5.8.**
-1. Suppose $c \in S_{(3)}^{3/2} \cup S_{(3,5)}^{8/3}$. Then, there exists a 9-face $g$ such that $g$ is adjacent to $f$ and $g \notin F(c')$ for every $c' \in \Pi_f$.
+**5.8.** *(Assuming $|f| \ge 11$, as in §5 where $17 \le |f| \le 71$.)*
+
+1. Suppose $c \in S_{(3)}^{3/2} \cup S_{(3,5)}^{8/3}$. Then there exists a $9$-face $g$ adjacent to $f$ such that $g \notin \operatorname{Chain}(c')$ for every $c' \in \Pi_f$, and:
+   * if $c \in S_{(3,5)}^{8/3}$, then $g \notin F(c')$ for every $c' \in \Pi_f$;
+   * if $c \in S_{(3)}^{3/2}$, then $g \notin F(c')$ for every $c' \in \Pi_f \setminus S_{(6^{\underline{9}}6)}$ (in particular, for every $c' \in \Pi_f(\mathfrak{S}_F)$).
 2. Suppose $|S_{(3,5)}^{8/3}| \ge 2$ and let $c_1, c_2 \in S_{(3,5)}^{8/3}$ be distinct. Let $g_1, g_2 \in F(G)$ such that for $i = 1, 2$, $|V(g_i)| = 9$, $V(g_i) \cap V(c_i) \ne \emptyset$, and $c_i' = g_i \cup c_i$ is a cluster of $f$ of type $(9, 3, 5)$. Then, $c_1$ and $c_2$ are disjoint.
 
 *Proof.*
 
-**(1)** By Lemma 5.4(1b.i, 3b) and the definitions of $S_{(3)}^{3/2}$ and $S_{(3,5)}^{8/3}$, $F(c)$ contains a 3-face $f_1$ adjacent to both $f$ and a 9-face $g$. Since $|f_1| = 3$, the edges $E(f_1) \cap E(f)$ and $E(f_1) \cap E(g)$ share a vertex $v \in V(f_1)$. Because $G$ is cubic, the third edge at $v$ lies in $E(f) \cap E(g)$, so $g$ is adjacent to $f$ and $v \in V(P(c))$.
+**(1)** By Lemma 5.4(1b.i, 3b) and the definitions of $S_{(3)}^{3/2}$ and $S_{(3,5)}^{8/3}$, $F(c)$ contains a $3$-face $f_1$ adjacent to both $f$ and a $9$-face $g$. Since $|f_1| = 3$, the edges $E(f_1) \cap E(f)$ and $E(f_1) \cap E(g)$ share a vertex $v \in V(f_1)$. Because $G$ is cubic, the third edge at $v$ lies in $E(f) \cap E(g)$, so $g$ is adjacent to $f$ and $v \in V(P(c))$.
 
-Clearly $g \notin F(c)$ since $t(c) \in \{(3), (3,5)\}$ contains no 9-face. Suppose $g \in F(c')$ for some $c' \in \Pi_f \setminus \{c\}$. By inspection of $\mathfrak{S}_{\text{all}}$ (§7.1), the only cluster types containing a 9-face are those in $\mathfrak{S}^9 \cup \mathfrak{S}_C^9$ and $(6^{\underline{9}}6)$:
-* If $t(c') \in \mathfrak{S}^9 \cup \mathfrak{S}_C^9$, then every 9-face of $c'$ lies on $\partial f$. By Lemma 1.3, its unique edge on $f$ belongs to $P(c')$, so $v \in V(P(c)) \cap V(P(c'))$, contradicting Lemma 3.4(1).
-* If $t(c') = (6^{\underline{9}}6)$ and $c \in S_{(3,5)}^{8/3}$, then $t(c) \ne (3)$, so Lemma 3.9 gives $V(c) \cap V(c') = \emptyset$, contradicting $v \in V(f_1) \cap V(g) \subseteq V(c) \cap V(c')$.
+Clearly $g \notin F(c)$ since $t(c) \in \{(3), (3,5)\}$ contains no $9$-face. Suppose $g \in F(c')$ for some $c' \in \Pi_f \setminus \{c\}$. By inspection of $\mathfrak{S}_{\text{all}}$ (§7.1), the only cluster types containing a $9$-face are those in $\mathfrak{S}^9$ (which includes $\mathfrak{S}_C^9$) and $(6^{\underline{9}}6)$:
+* If $t(c') \in \mathfrak{S}^9$, then every $9$-face of $c'$ lies on $\partial f$. By Lemma 1.3, its unique edge on $f$ belongs to $P(c')$, so $v \in V(P(c)) \cap V(P(c'))$, contradicting Lemma 3.4(1).
+* If $t(c') = (6^{\underline{9}}6)$, then its only $9$-face is the upper face $f_4 \notin \operatorname{Chain}(c')$, so $g \notin \operatorname{Chain}(c')$. Moreover, when $c \in S_{(3,5)}^{8/3}$, $t(c) \ne (3)$, so Lemma 3.9 gives $V(c) \cap V(c') = \emptyset$, contradicting $v \in V(f_1) \cap V(g) \subseteq V(c) \cap V(c')$.
 
-*(Note: when $c \in S_{(3)}^{3/2}$ and $t(c') = (6^{\underline{9}}6)$, Lemma 3.9 explicitly allows $c$ to touch the upper 9-face $f_4$ of $c'$, so $g = f_4$ is not ruled out; what holds unconditionally is $g \notin \operatorname{Chain}(c')$ for all $c' \in \Pi_f$, and $g \notin F(c')$ for all $c' \in \Pi_f \setminus S_{(6^{\underline{9}}6)}$.)*
+Hence $g \notin \operatorname{Chain}(c')$ for every $c' \in \Pi_f$; if $c \in S_{(3,5)}^{8/3}$, then $g \notin F(c')$ for every $c' \in \Pi_f$; and if $c \in S_{(3)}^{3/2}$, then $g \notin F(c')$ for every $c' \in \Pi_f \setminus S_{(6^{\underline{9}}6)}$.
 
 **(2)** Write $F(c_i) = \{t_i, p_i\}$ with $|t_i| = 3$ and $|p_i| = 5$ for $i = 1, 2$.
 1. **$c_1 \cap c_2 = \emptyset$:** Immediate from Lemma 3.4(3), since $(3, 5) \in \mathfrak{S}_P$.
@@ -1432,7 +1443,7 @@ $$
 {}|S_{(3,5)}^{8/3}| \le 1 \tag{23}
 $$
  
-For the correctness of (23), suppose to the contrary that $|S_{(3,5)}^{8/3}| \ge 2$, and let $c_1, c_2 \in S_{(3,5)}^{8/3}$ be distinct. By 5.8(2), $c_1$ and $c_2$ are disjoint; but then $f \cup c_1 \cup c_2 \subseteq G$ contains a 32-cycle; a contradiction.
+For the correctness of (23), suppose to the contrary that $|S_{(3,5)}^{8/3}| \ge 2$, and let $c_1, c_2 \in S_{(3,5)}^{8/3}$ be distinct. By 5.8(2), there exist disjoint clusters $c_1' = g_1 \cup c_1$ and $c_2' = g_2 \cup c_2$ of $f$ of type $(9,3,5)$, where $|g_i| = 9$ and $F(c_i) = \{t_i, p_i\}$ with $|t_i| = 3$, $|p_i| = 5$. By Lemma 1.3, $g_1$ shares a single edge $e_1$ with $f$, so $Q_1 := \partial g_1 - e_1$ is an $8$-edge detour replacing $e_1$ on $\partial f$ (extending length by $+7$). Similarly, $g_2$ and $t_2$ are consecutive on $f$ along a $2$-edge path $P_2 \subseteq \partial f$ and share one edge, so $\partial(g_2 \cup t_2)$ is a $10$-cycle and $Q_2 := \partial(g_2 \cup t_2) - P_2$ is an $8$-edge detour replacing $P_2$ on $\partial f$ (extending length by $+6$). Since $g_1 \subseteq c_1'$ and $g_2 \cup t_2 \subseteq c_2'$ are vertex-disjoint and meet $\partial f$ only along $e_1$ and $P_2$ respectively (by Lemma 1.3), replacing $e_1$ by $Q_1$ and $P_2$ by $Q_2$ on $\partial f$ yields a simple cycle of length $19 + 7 + 6 = 32$ in $f \cup c_1' \cup c_2' \subseteq G$; a contradiction.
  
 Suppose $|f| \in \{17, 18\}$. For these two values, maximizing $total(f)$ is done by solving a sequence of IPs based on the value of $|S_{(3)}^{3/2}| + |S_{(3,5)}^{8/3}|$.
  
@@ -1822,8 +1833,8 @@ The following tables summarize the properties of the clusters in $\mathfrak{S}_{
 | $(6^6 5^6 6)$ | 4 | $\{0\}$ | $(2, \frac{1}{2})$ | $(2, \frac{1}{2})$ |
 | $(6^{\underline{3}}6)$ | 3 | $\{0, 6\}$ | $(2, \frac{2}{3})$ | $(2, \frac{2}{3})$ |
 | $(6^{\underline{3}}6, 5)$ | 4 | $\{0, 6\}$ | $(\frac{8}{3}, \frac{2}{3})$ | $(\frac{8}{3}, \frac{2}{3})$ |
-| $(6^{\underline{3}}6, 5, 3)$ | 5 | $[0, 8] \setminus \{5\}$ | $(4, \frac{4}{5})$ | $(4, \frac{4}{5})$ |
-| $(6^{\underline{3}}6, 6, 3)$ | 5 | $[0, 9] \setminus \{2\}$ | $(\frac{11}{3}, \frac{11}{15})$ | $(\frac{11}{3}, \frac{11}{15})$ |
+| $(6^{\underline{3}}6, 5, 3)$ | 5 | $[0, 7]$ | $(4, \frac{4}{5})$ | $(4, \frac{4}{5})$ |
+| $(6^{\underline{3}}6, 6, 3)$ | 5 | $[0, 8] \setminus \{2\}$ | $(\frac{11}{3}, \frac{11}{15})$ | $(\frac{11}{3}, \frac{11}{15})$ |
 | $(6^{\underline{9}}6)$ | 3 | $\{0, 6\}$ | $(\frac{5}{3}, \frac{5}{9})$ | $(\frac{5}{3}, \frac{5}{9})$ |
 | $(9, 3, 5^3)$ | 4 | $[0, 8] \setminus \{5\}$ | $(\frac{19}{6}, \frac{19}{24})$ | $(\frac{19}{6}, \frac{19}{24})$ |
 | $(3, 9, 3, 5^3)$ | 5 | $[0, 8] \setminus \{5\}$ | $(\frac{13}{3}, \frac{13}{15})$ | $(\frac{13}{3}, \frac{13}{15})$ |
@@ -1839,43 +1850,43 @@ The following tables summarize the properties of the clusters in $\mathfrak{S}_{
 A check mark means that the cluster belongs to the set. $\mathfrak{S}_C^k$ lists the index $k$ of the composite set.
  
 | $t(c)$ | $\mathfrak{S}_S$ | $\mathfrak{S}_C$ | $\mathfrak{S}_C^k$ | $\mathfrak{S}^9$ | $\mathfrak{S}_F$ | $\mathfrak{S}_P$ |
-|:---|:---:|:---:|:---:|:---:|:---:|:---:|
-| $(3)$ | ✓ |  |  |  | ✓ | ✓ |
-| $(5)$ | ✓ |  |  |  |  |  |
-| $(3, 5)$ | ✓ |  |  |  | ✓ | ✓ |
-| $(3, 5, 3)$ | ✓ |  |  |  | ✓ | ✓ |
-| $(6, 3, 6)$ | ✓ |  |  |  | ✓ | ✓ |
-| $(6, 3, 6, 5)$ | ✓ |  |  |  | ✓ | ✓ |
-| $(3, 6, 6, 3)$ | ✓ |  |  |  | ✓ | ✓ |
-| $(3, 5, 6, 3)$ | ✓ |  |  |  | ✓ | ✓ |
-| $(6, 3, 6, 6, 3)$ | ✓ |  |  |  | ✓ | ✓ |
-| $(6, 3, 6, 5, 3)$ | ✓ |  |  |  | ✓ | ✓ |
-| $(3, 6)$ | ✓ |  |  |  | ✓ |  |
-| $(3, 6, 5)$ | ✓ |  |  |  | ✓ |  |
-| $(9, 3, 5, 3)$ | ✓ |  |  | ✓ | ✓ | ✓ |
-| $(3, 9, 3, 5, 3)$ | ✓ |  |  | ✓ | ✓ | ✓ |
-| $(3, 9, 3, 5)$ | ✓ |  |  | ✓ | ✓ | ✓ |
-| $(5, 3, 9, 3, 5)$ | ✓ |  |  | ✓ | ✓ | ✓ |
-| $(3, 6, 6, 3, 6, 6, 3)$ | ✓ |  |  |  | ✓ | ✓ |
-| $(3, 6, 5, 6, 3)$ | ✓ |  |  |  | ✓ | ✓ |
-| $(9, 3, 6)$ | ✓ |  |  | ✓ | ✓ | ✓ |
-| $(3, 9, 3, 6)$ | ✓ |  |  | ✓ | ✓ | ✓ |
-| $(3, 5^3)$ |  | ✓ | 3 |  | ✓ | ✓ |
-| $(6^{656}6)$ |  | ✓ | 5 |  |  |  |
-| $(6^6 5^6 6)$ |  | ✓ | 5 |  |  |  |
-| $(6^{\underline{3}}6)$ |  | ✓ | 6 |  |  |  |
-| $(6^{\underline{3}}6, 5)$ |  | ✓ | 6 |  |  |  |
-| $(6^{\underline{3}}6, 5, 3)$ |  | ✓ | 6 |  | ✓ | ✓ |
-| $(6^{\underline{3}}6, 6, 3)$ |  | ✓ | 6 |  | ✓ | ✓ |
-| $(6^{\underline{9}}6)$ |  | ✓ | $6^\ast$ |  |  |  |
-| $(9, 3, 5^3)$ |  | ✓ | 9 | ✓ | ✓ | ✓ |
-| $(3, 9, 3, 5^3)$ |  | ✓ | 9 | ✓ | ✓ | ✓ |
-| $(5, 9, 3, 5^3)$ |  | ✓ | 9 |  | ✓ | ✓ |
-| $(5, 3, 9, 3, 5^3)$ |  | ✓ | 9 |  | ✓ | ✓ |
-| $(5^3, 3, 9, 3, 5^3)$ |  | ✓ | 9 | ✓ | ✓ | ✓ |
-| $(9, 5^3, 3)$ |  | ✓ | 9 | ✓ | ✓ | ✓ |
-| $(3, 9, 5^3, 3)$ |  | ✓ | 9 | ✓ | ✓ | ✓ |
-| $(5^3, 3, 9, 5, 9, 3, 5^3)$ |  | ✓ | 9 | ✓ | ✓ | ✓ |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| $(3)$ | ✓ | | | | ✓ | ✓ |
+| $(5)$ | ✓ | | | | | |
+| $(3, 5)$ | ✓ | | | | ✓ | ✓ |
+| $(3, 5, 3)$ | ✓ | | | | ✓ | ✓ |
+| $(6, 3, 6)$ | ✓ | | | | ✓ | ✓ |
+| $(6, 3, 6, 5)$ | ✓ | | | | ✓ | ✓ |
+| $(3, 6, 6, 3)$ | ✓ | | | | ✓ | ✓ |
+| $(3, 5, 6, 3)$ | ✓ | | | | ✓ | ✓ |
+| $(6, 3, 6, 6, 3)$ | ✓ | | | | ✓ | ✓ |
+| $(6, 3, 6, 5, 3)$ | ✓ | | | | ✓ | ✓ |
+| $(3, 6)$ | ✓ | | | | ✓ | |
+| $(3, 6, 5)$ | ✓ | | | | ✓ | |
+| $(9, 3, 5, 3)$ | ✓ | | | ✓ | ✓ | ✓ |
+| $(3, 9, 3, 5, 3)$ | ✓ | | | ✓ | ✓ | ✓ |
+| $(3, 9, 3, 5)$ | ✓ | | | ✓ | ✓ | ✓ |
+| $(5, 3, 9, 3, 5)$ | ✓ | | | ✓ | ✓ | ✓ |
+| $(3, 6, 6, 3, 6, 6, 3)$ | ✓ | | | | ✓ | ✓ |
+| $(3, 6, 5, 6, 3)$ | ✓ | | | | ✓ | ✓ |
+| $(9, 3, 6)$ | ✓ | | | ✓ | ✓ | ✓ |
+| $(3, 9, 3, 6)$ | ✓ | | | ✓ | ✓ | ✓ |
+| $(3, 5^3)$ | | ✓ | 3 | | ✓ | ✓ |
+| $(6^{656}6)$ | | ✓ | 5 | | | |
+| $(6^6 5^6 6)$ | | ✓ | 5 | | | |
+| $(6^{\underline{3}}6)$ | | ✓ | 6 | | | |
+| $(6^{\underline{3}}6, 5)$ | | ✓ | 6 | | | |
+| $(6^{\underline{3}}6, 5, 3)$ | | ✓ | 6 | | ✓ | ✓ |
+| $(6^{\underline{3}}6, 6, 3)$ | | ✓ | 6 | | ✓ | ✓ |
+| $(6^{\underline{9}}6)$ | | ✓ | $6^\ast$ | | | |
+| $(9, 3, 5^3)$ | | ✓ | 9 | ✓ | ✓ | ✓ |
+| $(3, 9, 3, 5^3)$ | | ✓ | 9 | ✓ | ✓ | ✓ |
+| $(5, 9, 3, 5^3)$ | | ✓ | 9 | ✓ | ✓ | ✓ |
+| $(5, 3, 9, 3, 5^3)$ | | ✓ | 9 | ✓ | ✓ | ✓ |
+| $(5^3, 3, 9, 3, 5^3)$ | | ✓ | 9 | ✓ | ✓ | ✓ |
+| $(9, 5^3, 3)$ | | ✓ | 9 | ✓ | ✓ | ✓ |
+| $(3, 9, 5^3, 3)$ | | ✓ | 9 | ✓ | ✓ | ✓ |
+| $(5^3, 3, 9, 5, 9, 3, 5^3)$ | | ✓ | 9 | ✓ | ✓ | ✓ |
  
 ---
  

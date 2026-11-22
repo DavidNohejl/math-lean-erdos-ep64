@@ -437,6 +437,118 @@ Clearly, $\Pi_f$ is well-defined.
 4. If $t(c_1) \in \{(6^{\underline{3}}6), (6^{\underline{3}}6, 5), (6^{\underline{9}}6)\}$, then $\operatorname{Chain}(c_1)$ and $c_2$ are disjoint.
 5. Suppose $c_1, c_2, \dots, c_m \in \Pi_f$ and $t(c_i) = (6, 3, 6)$ ($i = 1, \dots, m$). Then each $c_i$ ($i = 1, \dots, m$) contains a sub-cluster $\hat{c}_i$ of type $(3, 6)$ such that for distinct $1 \le j, r \le m$, $\hat{c}_j$ and $\hat{c}_r$ are disjoint.
 
+**Proof of Lemma 3.4(1) for $t(c_1), t(c_2) \in \mathfrak{S}_S \setminus \mathfrak{S}^9$.** *(Pairs involving $\mathfrak{S}_C \cup \mathfrak{S}^9$, including $\mathfrak{S}_C^9$, are covered by Lemmas 3.8–3.13.)*
+
+Let $\mathfrak{S}_0 := \mathfrak{S}_S \setminus \mathfrak{S}^9$, consisting of the 14 pure-chain types:
+$$(3),\ (5),\ (3,5),\ (3,5,3),\ (3,6),\ (3,6,5),\ (6,3,6),\ (6,3,6,5),\ (3,6,6,3),$$
+$$(3,5,6,3),\ (6,3,6,6,3),\ (6,3,6,5,3),\ (3,6,6,3,6,6,3),\ (3,6,5,6,3).$$
+
+Assume for a contradiction that $c_1, c_2 \in \Pi_f$ are distinct with $t(c_1), t(c_2) \in \mathfrak{S}_0$ and $V(P(c_1)) \cap V(P(c_2)) \ne \emptyset$. Since $F(c_1) \not\subseteq F(c_2)$ and $F(c_2) \not\subseteq F(c_1)$, $F(c_1) \cup F(c_2)$ contains a contiguous sequence of faces on $\partial f$ whose type word is $W = A \cdot M \cdot B$ with $A, B \ne \emptyset$ (and $M = F(c_1) \cap F(c_2)$ possibly empty when $P(c_1), P(c_2)$ share only an endpoint), where $A \cdot M = t(c_1)$ and $M \cdot B = t(c_2)$.
+
+Every forbidden consecutive pattern below has length $\le 6 < 9 \le \vert{}f\vert{}$ (so it appears as a proper subpath of $\partial f$):
+* **Forbidden by Corollary 2.3(1–4):** $(3,3)$, $(5,5)$, $(3,6,3)$, $(5,3,5)$ (apex of $3$ makes the two $5$-faces adjacent), and $(5,3,6), (6,3,5)$ (apex of $3$ is a $(3,5,6)$-vertex).
+* **Forbidden by Corollary 3.3 (and reversals):** $(5,6,3,6,6)$, $(5,6,3,6,5)$, $(6,3,6,5,6)$, and $(6,3,6,6,3,6)$.
+
+Every merged word $W \in \mathfrak{S}_0$ arising below has length $\le 7 < 9 \le \vert{}f\vert{}$ and forms a valid chain of $f$ by Lemmas 3.1 and 3.2 (in particular, $(3,6,5,6,3)$ by Lemma 3.2(2) on $(6,5,6)$ and Lemma 3.1 twice; $(3,6,6,3,6,6,3)$ by Lemma 3.2(4) on $(6,6,3,6,6)$ and Lemma 3.1 twice), contradicting the maximality of $c_1, c_2 \in \Pi_f$.
+
+1. **$M = \emptyset$ (consecutive on $f$, junction faces $a \in \operatorname{end}(A)$ and $b \in \operatorname{start}(B)$):**
+   * $(a,b) \in \{(3,3), (5,5)\}$: forbidden by 2.3(1, 2).
+   * $(a,b) = (3,6)$ (or $(6,3)$): every type in $\mathfrak{S}_0$ starting with $6$ starts with $(6,3)$, giving $(3,6,3)$, forbidden by 2.3(3).
+   * $(a,b) = (3,5)$ (or $(5,3)$): $A$ cannot end in $(5,3)$ or $(6,3)$ (gives $(5,3,5)$ or $(6,3,5)$), so $c_1 = (3)$. For all four types in $\mathfrak{S}_0$ starting with $5$ — $(5), (5,3), (5,6,3), (5,6,3,6)$ — prepending $3$ yields a type in $\mathfrak{S}_0$, contradicting $\Pi_f$-maximality.
+   * $(a,b) = (5,6)$ (or $(6,5)$): $c_1 \in \{(5), (3,5), (3,6,5), (6,3,6,5)\}$ and $c_2$ starts with $(6,3)$. Merging gives either $(5,6,3), (3,5,6,3), (3,6,5,6,3), (5,6,3,6), (3,5,6,3,6) \in \mathfrak{S}_0$ (maximality), or a contiguous subword in $\{(6,3,6,5,6), (5,6,3,6,5), (5,6,3,6,6)\}$ (Corollary 3.3).
+   * $(a,b) = (6,6)$: $c_1$ ends in $(3,6)$ and $c_2$ starts with $(6,3)$. If either contains $(5,6,3,6)$, $W$ contains $(5,6,3,6,6)$ (3.3). Otherwise $c_1 \in \{(3,6), (6,3,6), (3,6,6,3,6)\}$ and $c_2 \in \{(6,3), (6,3,6), (6,3,6,6,3)\}$, whose concatenation is either in $\{(3,6,6,3), (6,3,6,6,3), (3,6,6,3,6,6,3)\} \subseteq \mathfrak{S}_0$ (maximality) or contains $(6,3,6,6,3,6)$ (3.3).
+
+2. **$M \ne \emptyset$ (overlapping on $\ge 1$ face):**
+   * $M = (6)$: impossible, since no type in $\mathfrak{S}_0$ begins with $(6,5)$ or $(6,6)$, and $(3,6,3)$ violates 2.3(3).
+   * $M = (5)$: $A$ ends in $a \in \{3,6\}$ and $B$ starts with $b \in \{3,6\}$. Each pair from $c_1 \in \{(3,5), (3,6,5), (6,3,6,5)\}$ and $c_2 \in \{(5,3), (5,6,3), (5,6,3,6)\}$ either merges into $\{(3,5,3), (3,5,6,3), (3,5,6,3,6), (3,6,5,6,3)\} \subseteq \mathfrak{S}_0$ (maximality) or contains $(6,3,6,5,6)$ (3.3).
+   * $M = (3)$: $a = b = 6$ (else $(5,3,5)$, $(5,3,6)$, or $(6,3,5)$), so $W$ has $(6,3,6)$ centered at $M$. Checking $c_1$ ending in $(6,3)$ against $c_2$ starting with $(3,6)$ either yields a type in $\mathfrak{S}_0$ (maximality) or contains a pattern from 3.3.
+   * $\vert{}M\vert{} \ge 2$: by inspection of $\mathfrak{S}_0$, the only proper suffix/prefix overlaps of length $\ge 2$ (up to reversal) are $M \in \{(3,6), (6,3,6), (3,6,5), (3,6,6,3)\}$. Every pair $(c_1, c_2)$ overlapping on these $M$ either merges into $\{(6,3,6,5), (6,3,6,5,3), (6,3,6,6,3), (3,6,6,3,6,6,3)\} \subseteq \mathfrak{S}_0$ (maximality) or contains a forbidden pattern from 3.3.
+
+In all cases we reach a contradiction; hence $P(c_1) \cap P(c_2) = \emptyset$. $\square$
+
+---
+**Proof of Lemma 3.4(2).** Let $c_1, c_2 \in \Pi_f$ be distinct with $t(c_1), t(c_2) \in \mathfrak{S}_F$ and $k \in \{9, 10, 17, 18\}$. By 3.4(1), $P(c_1)$ and $P(c_2)$ are disjoint.
+
+Partition $\mathfrak{S}_F$ into four disjoint subsets:
+$$\mathfrak{S}_F = \mathfrak{S}_C^3 \;\cup\; (\mathfrak{S}^9 \cup \mathfrak{S}_C^9) \;\cup\; (\mathfrak{S}_C^6 \cap \mathfrak{S}_F) \;\cup\; \mathfrak{S}_{F,0},$$
+where $\mathfrak{S}_{F,0} := \mathfrak{S}_F \cap (\mathfrak{S}_S \setminus \mathfrak{S}^9)$ consists of the 13 pure-chain types:
+$$(3),\ (3,5),\ (3,5,3),\ (3,6),\ (3,6,5),\ (6,3,6),\ (6,3,6,5),$$
+$$(3,6,6,3),\ (3,5,6,3),\ (6,3,6,6,3),\ (6,3,6,5,3),\ (3,6,6,3,6,6,3),\ (3,6,5,6,3).$$
+
+* If either $t(c_1)$ or $t(c_2)$ lies in $\mathfrak{S}_C^3$, then $c_1$ and $c_2$ are disjoint by 3.10.
+* If either lies in $\mathfrak{S}^9 \cup \mathfrak{S}_C^9$, the claim follows from 3.11 (since $(5) \notin \mathfrak{S}_F$, the only exception is $t(c_i) = (5, 9, 3, 5^3)$, in which case $c_{3-i}$ is disjoint from the $(9, 3, 5^3)$ sub-cluster $c_i' \subseteq c_i$).
+* If either lies in $\mathfrak{S}_C^6 \cap \mathfrak{S}_F = \{(6^{\underline{3}}6, 5, 3), (6^{\underline{3}}6, 6, 3)\}$, then $c_1$ and $c_2$ are disjoint by 3.13(ii).
+
+It remains to assume $t(c_1), t(c_2) \in \mathfrak{S}_{F,0}$. By inspection, every face of every cluster in $\mathfrak{S}_{F,0}$ belongs to at least one sub-chain of type in $\mathcal{B} := \{(3), (3,5), (3,6), (3,6,5)\}$ (up to reversal):
+* $(3,5,3) = (3,5) \cup (5,3)$; $(6,3,6) = (6,3) \cup (3,6)$; $(6,3,6,5) = (6,3) \cup (3,6,5)$;
+* $(3,6,6,3) = (3,6) \cup (6,3)$; $(3,5,6,3) = (3,5) \cup (6,3)$; $(6,3,6,6,3) = (6,3) \cup (3,6) \cup (6,3)$;
+* $(6,3,6,5,3) = (6,3) \cup (3,6,5) \cup (5,3)$; $(3,6,6,3,6,6,3) = (3,6) \cup (6,3) \cup (3,6) \cup (6,3)$;
+* $(3,6,5,6,3) = (3,6,5) \cup (5,6,3)$.
+
+Thus it suffices to prove that any two chains $d_1 \subseteq c_1$ and $d_2 \subseteq c_2$ with $t(d_1), t(d_2) \in \mathcal{B}$ are disjoint. Since $P(d_1) \subseteq P(c_1)$ and $P(d_2) \subseteq P(c_2)$, we have $P(d_1) \cap P(d_2) = \emptyset$. Note that the proofs of 3.5(1) and 3.5(2) use only $P(d_1) \cap P(d_2) = \emptyset$, $k \in \{9, 10, 17, 18\}$, 1.3, 2.1, 2.3(0,3), and 3-connectivity (never $\Pi_f$-maximality), so they apply to all such sub-chains $d_1, d_2$.
+
+1. **No 3-face of $d_1$ intersects $d_2$ (and symmetrically):** Let $t \in F(d_1)$ with $|t| = 3$. Since $P(d_1) \cap P(d_2) = \emptyset$, $t \notin F(d_2)$. By 2.3(1), $t$ is disjoint from the 3-face $f_1 \in F(d_2)$. By 2.3(3), $t$ is disjoint from any 6-face $f_2 \in F(d_2)$ (as $f_2$ is already adjacent to $f_1 \ne t$). If $t$ intersected a 5-face $p \in F(d_2)$, then $t$ would be a 3-face adjacent to both $f$ and $p$, so its two edges $E(t) \cap E(f)$ and $E(t) \cap E(p)$ would meet at a vertex in $V(P(d_1)) \cap V(P(d_2))$, contradicting $P(d_1) \cap P(d_2) = \emptyset$. In particular, this settles all pairs involving $(3)$.
+2. **$(3,5)$ vs. $(3,5)$:** The 3-faces are disjoint from the opposite chain by (1), and the two 5-faces are disjoint by 2.3(2).
+3. **$(3,6)$ vs. $\{(3,5), (3,6), (3,6,5)\}$:** Disjoint by 3.5(1) and 3.5(2) (as $k \in \{9, 10, 17, 18\}$).
+4. **$(3,5)$ vs. $(3,6,5)$:** Write $F(d_2) = \{f_1(3), f_2(6), f_3(5)\}$. Then $d_1 \cap \{f_1, f_2\} = \emptyset$ by 3.5(1), and $d_1 \cap f_3 = \emptyset$ by (1) and 2.3(2).
+5. **$(3,6,5)$ vs. $(3,6,5)$:** Write $F(d_1) = \{g_1(3), g_2(6), g_3(5)\}$ and $F(d_2) = \{f_1(3), f_2(6), f_3(5)\}$. Then $\{g_1, g_2\} \cap d_2 = \emptyset$ and $d_1 \cap \{f_1, f_2\} = \emptyset$ by 3.5(2), while $g_3 \cap f_3 = \emptyset$ by 2.3(2).
+
+Hence $d_1 \cap d_2 = \emptyset$ for all sub-chains $d_1 \subseteq c_1, d_2 \subseteq c_2$, so $c_1$ and $c_2$ are disjoint. $\square$
+---
+**Proof of Lemma 3.4(3).** Let $c_1, c_2 \in \Pi_f$ be distinct with $t(c_1), t(c_2) \in \mathfrak{S}_P$ and $k \ge 9$. By 3.4(1), $P(c_1)$ and $P(c_2)$ are disjoint.
+
+Partition $\mathfrak{S}_P$ into four disjoint subsets:
+$$\mathfrak{S}_P = \mathfrak{S}_C^3 \;\cup\; (\mathfrak{S}^9 \cup \mathfrak{S}_C^9) \;\cup\; (\mathfrak{S}_C^6 \cap \mathfrak{S}_P) \;\cup\; \mathfrak{S}_{P,0},$$
+where $\mathfrak{S}_{P,0} := \mathfrak{S}_P \cap (\mathfrak{S}_S \setminus \mathfrak{S}^9)$ consists of the 11 pure-chain types: $\{(3), (3,5), (3,5,3)\}$ together with the 8 types containing $6$-faces,
+$$\mathcal{H} := \{(6,3,6),\ (6,3,6,5),\ (6,3,6,5,3),\ (3,5,6,3),\ (3,6,5,6,3),\ (3,6,6,3),\ (6,3,6,6,3),\ (3,6,6,3,6,6,3)\}.$$
+
+* If either $t(c_1)$ or $t(c_2)$ lies in $\mathfrak{S}_C^3$, then $c_1$ and $c_2$ are disjoint by 3.10.
+* If either lies in $\mathfrak{S}^9 \cup \mathfrak{S}_C^9$, the claim follows from 3.11 (as $(5) \notin \mathfrak{S}_P$, the only exception is $t(c_i) = (5,9,3,5^3)$, in which case $c_{3-i}$ is disjoint from the $(9,3,5^3)$ sub-cluster $c_i' \subseteq c_i$).
+* If either lies in $\mathfrak{S}_C^6 \cap \mathfrak{S}_P = \{(6^{\underline{3}}6, 5, 3), (6^{\underline{3}}6, 6, 3)\}$, then $c_1$ and $c_2$ are disjoint by 3.13(ii).
+
+It remains to assume $t(c_1), t(c_2) \in \mathfrak{S}_{P,0}$ and not $t(c_1) = t(c_2) = (6,3,6)$. Note that 3.5(1) (for $(3,6)$ vs. $(3,5)$) and 3.6(1)–(4) hold for all $k \ge 9$ and rely only on $P(d_1) \cap P(d_2) = \emptyset$, 1.3, 2.1, 2.2(1), 2.3(0–3), and 3-connectivity (not on $\Pi_f$-maximality), so they apply to sub-chains $d_1 \subseteq c_1, d_2 \subseteq c_2$.
+
+1. **Basic exclusions:**
+   * *Every $3$-face of $c_1$ is disjoint from $c_2$ (and symmetrically):* 2.3(1) rules out $3$-faces; 2.3(3) rules out $6$-faces (every $6$-face in $\mathfrak{S}_{P,0}$ is adjacent to a $3$-face in its own cluster); and cubicity with $P(c_1) \cap P(c_2) = \emptyset$ rules out $5$-faces.
+   * *Every $5$-face of $c_1$ is disjoint from every $5$-face of $c_2$:* Immediate from 2.3(2).
+   * *Every $(3,5)$ sub-chain of $c_1$ is disjoint from $c_2$ (and symmetrically):* Every $6$-face of $c_2$ lies in a $(3,6)$ sub-chain, which is disjoint from $(3,5)$ by 3.5(1); $3$- and $5$-faces of $c_2$ are excluded above.
+
+   This settles all pairs involving $(3)$, $(3,5)$, or $(3,5,3)$. Hence assume $t(c_1), t(c_2) \in \mathcal{H}$, not both $(6,3,6)$.
+
+2. **Either $t(c_1)$ or $t(c_2)$ lies in $\{(6,3,6,5), (6,3,6,5,3)\}$:** By symmetry assume $c_1$ has this type. Then $c_1$ is covered by a $(6,3,6,5)$ sub-chain $d_1$ (plus at most one $3$-face, disjoint from $c_2$ by (1)). Every face of $c_2 \in \mathcal{H}$ lies in a sub-chain of type in $\{(3), (3,5), (3,6), (3,6,5)\}$ (up to reversal): $(3)$ and $(3,5)$ sub-chains are disjoint from $d_1$ by (1), while $(3,6)$ and $(3,6,5)$ sub-chains are disjoint from $d_1$ by 3.6(1). Thus $c_1$ and $c_2$ are disjoint.
+
+3. **Either $t(c_1)$ or $t(c_2)$ lies in $\{(3,5,6,3), (3,6,5,6,3)\}$:** By symmetry assume $c_1$ has this type, and $t(c_2) \in \mathcal{H} \setminus \{(6,3,6,5), (6,3,6,5,3)\}$. Every $3$-face of $c_2$ is disjoint from $c_1$ by (1), and every $6$-face of $c_2$ lies in a $(3,6)$ sub-chain, hence is disjoint from $c_1$ by 3.6(3). If $c_2$ contains a $5$-face $p$, then either:
+   * $t(c_2) = (3,5,6,3)$, so $p$ lies in a $(3,5)$ sub-chain and is disjoint from $c_1$ by (1); or
+   * $t(c_2) = (3,6,5,6,3)$, so $p$ cannot meet a $3$- or $5$-face of $c_1$ by (1), nor a $6$-face of $c_1$ (every $6$-face of $c_1$ lies in a $(3,6)$ sub-chain, which is disjoint from $c_2$ by 3.6(3)).
+
+   Thus $c_1$ and $c_2$ are disjoint.
+
+4. **Remaining pairs from $\{(6,3,6), (3,6,6,3), (6,3,6,6,3), (3,6,6,3,6,6,3)\}$, not both $(6,3,6)$:** Decompose $(3,6,6,3,6,6,3)$ as the union of two $(3,6,6,3)$ sub-chains and $(6,3,6,6,3)$ as $(6,3,6) \cup (3,6,6,3)$. Every remaining pair $\{c_1, c_2\}$ then reduces to pairs of sub-chains of types:
+   * $(3,6,6,3)$ vs. $(6,3,6)$ or $(3,6,6,3)$ — disjoint by 3.6(2);
+   * $(6,3,6,6,3)$ vs. $(6,3,6)$ or $(3,6,6,3)$ — disjoint by 3.6(4).
+
+Hence $c_1$ and $c_2$ are disjoint in all cases. $\square$
+---
+**Proof of Lemma 3.4(4).** Let $c_1, c_2 \in \Pi_f$ be distinct with $t(c_1) \in \{(6^{\underline{3}}6), (6^{\underline{3}}6, 5), (6^{\underline{9}}6)\}$.
+
+1. **$t(c_1) = (6^{\underline{3}}6)$:** Immediate from Lemma 3.13(i) *(printed as $(6^{\underline{6}}6)$ in the statement)*, which gives that $\operatorname{Chain}(c_1)$ and $c_2$ are disjoint.
+2. **$t(c_1) = (6^{\underline{3}}6, 5)$:** Since $(6^{\underline{3}}6, 5) \in \mathfrak{S}_C^6 \setminus \{(6^{\underline{3}}6)\}$, Lemma 3.13(ii) gives that $c_1$ and $c_2$ are disjoint; hence $\operatorname{Chain}(c_1) \subseteq c_1$ is disjoint from $c_2$.
+3. **$t(c_1) = (6^{\underline{9}}6)$:** Write $F(c_1) = \{f_1, f_2, f_3, f_4\}$ with $\operatorname{Chain}(c_1) = \{f_1, f_2\}$ ($|f_1| = |f_2| = 6$), $|f_3| = 3$, and $|f_4| = 9$. By Lemma 3.9 *(printed as $(6^{\underline{3}}6)$ in the statement)*, $c_1$ and $c_2$ are disjoint — and hence $\operatorname{Chain}(c_1) \cap c_2 = \emptyset$ — unless $t(c_2) = (3)$. If $t(c_2) = (3)$, let $F(c_2) = \{g\}$. Since $F(c_2) \not\subseteq F(c_1)$, we have $g \ne f_3$. Because both $6$-faces $f_1, f_2$ are already adjacent to the $3$-face $f_3$, Corollary 2.3(3) implies $g$ is adjacent to neither $f_1$ nor $f_2$; by Lemma 1.3, $g$ is disjoint from both, so $\operatorname{Chain}(c_1)$ and $c_2$ are disjoint. $\square$
+---
+**Proof of Lemma 3.4(5).** Let $c_1, \dots, c_m \in \Pi_f$ have $t(c_i) = (6,3,6)$. For each $i$, write $F(c_i) = \{L_i, t_i, R_i\}$ in clockwise order along $\partial f$ ($\vert{}L_i\vert{} = \vert{}R_i\vert{} = 6$, $\vert{}t_i\vert{} = 3$), with outer $9$-cycle
+$$\partial c_i = x_1^i x_2^i x_3^i x_4^i z_1^i z_2^i u_i w_2^i w_1^i x_1^i,$$
+where $P(c_i) = x_1^i x_2^i x_3^i x_4^i$, $y_i$ is the apex of $t_i$, and $L_i \cap R_i = \{y_i u_i\}$.
+
+By 3.4(1), $P(c_i) \cap P(c_j) = \emptyset$ for $i \ne j$. Since $t_i$'s only neighbors are $f, L_i, R_i$, we have $t_i \cap c_j = \emptyset$; and since $V(c_j) \cap V(f) = V(P(c_j))$ by Lemma 1.3, $x_1^i, x_4^i \notin V(c_j)$. By Lemma 1.3, any shared vertex between $c_i$ and $c_j$ forces a shared edge, so $c_i \cap c_j \ne \emptyset \iff \vert{}E(c_i) \cap E(c_j)\vert{} \ge 1$, and $E(c_i) \cap E(c_j)$ is a subset of the 4 shareable edges $\{w_1^i w_2^i, w_2^i u_i, u_i z_2^i, z_2^i z_1^i\}$ of $c_i$ (and similarly for $c_j$).
+
+We establish three claims for any distinct $i, j \in \{1, \dots, m\}$:
+
+1. **No single-edge contact:** If $\vert{}E(c_i) \cap E(c_j)\vert{} = 1$, then by Lemma 1.3, $V(c_i) \cap V(c_j)$ consists solely of the two endpoints of that edge, so $\partial c_i \triangle \partial c_j$ is a simple $16$-cycle ($9 + 9 - 2 = 16$), contradicting Corollary 2.3(0). Hence $c_i \cap c_j \ne \emptyset \implies \vert{}E(c_i) \cap E(c_j)\vert{} \ge 2$.
+2. **Planarity exclusion:** In the dual $G^*$, the edges from $f^*$ to $L_i^*, R_i^*, L_j^*, R_j^*$ appear in that cyclic order around $f^*$. If $L_i^* L_j^* \in E(G^*)$, the cycle $f^* L_i^* L_j^* f^*$ separates $R_i^*$ from $R_j^*$, so $R_i^* R_j^* \notin E(G^*)$. Thus $L_i \cap L_j = \emptyset$ or $R_i \cap R_j = \emptyset$.
+3. **Exact structure of an intersecting pair:** Suppose $c_i \cap c_j \ne \emptyset$.
+   * *At least one of $u_i \in V(c_j)$ or $u_j \in V(c_i)$ holds:* Otherwise $E(c_i) \cap E(c_j) \subseteq \{w_1^i w_2^i, z_2^i z_1^i\}$ and $\subseteq \{w_1^j w_2^j, z_2^j z_1^j\}$. By (1), both edges on each side are shared; by (2), $L_i$ shares $w_1^i w_2^i$ with $R_j$ ($z_2^j z_1^j$) and $R_i$ shares $z_2^i z_1^i$ with $L_j$ ($w_1^j w_2^j$). Since $\partial c_i$ and $\partial c_j$ traverse shared edges in opposite directions, $w_2^i = z_2^j$ and $z_2^i = w_2^j$, forming the $4$-cycle $w_2^i u_i z_2^i u_j w_2^i$, contradicting Corollary 2.3(0).
+   * *Without loss of generality, $u_i \in V(c_j)$:* Since $\deg_G(u_i) = 3$, the third face incident to $u_i$ is a face $h \in \{L_j, R_j\}$, which by cubicity shares both $w_2^i u_i$(with$L_i$) and$u_i
+
 **Lemma 3.5.** Under Hypothesis A, let $c_1, c_2 \in \Pi_f$ be distinct and suppose $P(c_1)$ and $P(c_2)$ are disjoint. Then, $c_1$ and $c_2$ are disjoint provided that one of the following holds:
 1. $t(c_1) = (3, 6)$ and $t(c_2) = (3, 5)$, or $k \in \{9, 10, 17, 18\}$ and $t(c_1) = t(c_2) = (3, 6)$.
 2. $k \in \{9, 10, 17, 18\}$, $t(c_1) = (3, 6)$, and $t(c_2) = (3, 6, 5)$.
@@ -665,13 +777,49 @@ Let $c \in \Pi_f$, for some $f \in F(G)$ and let $S = c \cup f$. Below a set $\O
 15. If $t(c) \in \{(6^{656}6), (6^6 5^6 6)\}$, set $\Omega_S := \{0\}$.
 For $X \in \mathfrak{S}_{\text{all}}$, let
 $$M_X \text{ be the maximal extension value of a cluster of type } X. \tag{1}$$
- 
+
+**Soundness Lemma (Reduction of Lemma 4.1 to finite patch verification).** Under Hypothesis A ($|f| \ge 9$), let $c \in \Pi_f$ have type $X \in \mathfrak{S}_{\text{all}}$ and let $S = f \cup c$. For every $\omega \in \Omega_S$, if the abstract patch $X$ contains a face subset $A \subseteq F(X)$ such that:
+1. the symmetric difference $E(P(X)) \triangle \bigoplus_{h \in A} E(\partial h)$ is a simple path $Q$ between the endpoints of $P(X)$ of length $|E(P(X))| + \omega$, and
+2. every face $h \in A$ satisfies $V(h) \cap V(f) \subseteq V(P(c))$ in $G$,
+
+then $|f| + \omega \in \Delta_S$.
+
+*Proof.* By inspection of $\mathfrak{S}_{\text{all}}$ (§8.3), $|P(X)| \le 8 < 9 \le |f|$, so $P(c)$ is a proper subpath of $\partial f$. Since $c \cong X$, condition (2) implies $V(Q) \cap V(f) = V(Q) \cap V(P(c)) = \{\text{endpoints of } P(c)\}$. Replacing $P(c)$ on $\partial f$ by $Q$ therefore yields a simple cycle in $S$ of length $|f| - |E(P(c))| + |E(Q)| = |f| + \omega$.
+
+Condition (2) holds automatically for:
+* every chain face $h \in \operatorname{Chain}(c)$, by Lemma 1.3 (as $h$ already shares its base edge on $P(c)$ with $f$);
+* every bridge $3$-face $b$ of $(6^{\underline{3}}6, \dots)$ or $(6^{\underline{9}}6)$, since $V(b) \subseteq V(\operatorname{Chain}(c)) \setminus V(P(c))$;
+* every $5^3$ ear $3$-face $t$ (in $(3, 5^3)$ and $\mathfrak{S}_C^9$), since $t$ shares an edge $ab$ with a chain $5$-face $p \in \operatorname{Chain}(c)$ with $\{a, b\} \cap V(P(c)) = \emptyset$; any vertex in $V(t) \cap V(f)$ would force $t$ to share an edge with $f$ (Lemma 1.3), placing $a$ or $b$ in $V(f)$ and contradicting Lemma 1.3 for $p$ and $f$. $\square$
+---
+
+**Caveat uncovered while checking condition (2):**
+* For **34 of the 36 clusters**, every $\omega \in \Omega_S$ is realized by a subset $A$ using only chain faces, bridge $3$-faces, and $5^3$ ears (for $(6^{\underline{3}}6)$, $(6^{\underline{3}}6, 5)$, $(6^{\underline{9}}6)$, $+6$ uses only the two chain $6$-faces; for $(6^{656}6)$ and $(6^6 5^6 6)$, $\Omega_S = \{0\}$).
+* For **$(6^{\underline{3}}6, 5, 3)$** ($\omega = 8$) and **$(6^{\underline{3}}6, 6, 3)$** ($\omega = 9$), realizing the maximum extension **requires** the upper $6$-face $u$ (`2 4 7 8 9 3` in §8.3). Lemma 2.5(1) gives $V(u) \cap V(f) = \emptyset$ for $\vert{}f\vert{} \le 18$, but **not for $\vert{}f\vert{} \ge 19$** (where Claim 2.4 allows $u$ to share edge `3 9` with $f$ if $\vert{}f\vert{} \ge 19$). So for $\vert{}f\vert{} \ge 19$, condition (2) on $u$ is an unproved gap in HK's Lemma 4.1 (unless either $u \cap f = \emptyset$ is proved separately or $(6^{\underline{3}}6, 5, 3)$ and $(6^{\underline{3}}6, 6, 3)$ are downgraded to $M = 7, 8$ in the ILPs).
+---
 **Lemma 4.2.** Let $x_1, \dots, x_n \in \mathbb{N}^\ast$ such that $1 \le x_i \le 14$ and $x_i \ne 2$ ($i = 1, \dots, n$). Let $y_1, \dots, y_m \in \mathbb{N}^\ast$ such that $4 \le y_i \le 14$ ($i = 1, \dots, m$). For $i = 1, \dots, n$, let $X_i = \{0, 1, 2, \dots, x_i\}$. For $i = 1, \dots, m$, define $Y_i$ as follows:
 - If $4 \le y_i \le 5$, set $Y_i = \{0, 1, 2, \dots, y_i\} \setminus \{2\}$.
 - If $6 \le y_i \le 14$, set $Y_i = \{0, 1, 2, \dots, y_i\} \setminus \{2, 5\}$.
 Let $A = \{a_1, \dots, a_n\} \subseteq \mathbb{N}^\ast$ and $B = \{b_1, \dots, b_m\} \subseteq \mathbb{N}^\ast$. Let $P(A) = \sum_{i=1}^n a_i$ and $P(B) = \sum_{i=1}^m b_i$. Let $r = \sum_{i=1}^n (a_i \cdot x_i) + \sum_{j=1}^m (b_j \cdot y_j)$ and $R = \{0, 1, 2, \dots, r\}$. If $P(A) + P(B) \ge 2$, then each $d \in R$ can be expressed as follows:
 $$d = \sum_{i=1}^n \sum_{j=1}^{a_i} \hat{x}_{i, j} + \sum_{i=1}^m \sum_{j=1}^{b_i} \hat{y}_{i, j}, \quad \text{where } \hat{x}_{i, j} \in X_i, \hat{y}_{i, j} \in Y_j.$$
- 
+
+**Lemma 4.2 (corrected).** Let $x_1, \dots, x_n \in \mathbb{N}^\ast$ with $1 \le x_i \le 14$, $x_i \ne 2$, and $y_1, \dots, y_m \in \mathbb{N}^\ast$ with $4 \le y_i \le 14$. Set $X_i := [0, x_i]$, and set:
+* $Y_i := [0, y_i] \setminus \{2\}$ if $4 \le y_i \le 6$,
+* $Y_i := [0, y_i] \setminus \{2, 5\}$ if $7 \le y_i \le 14$.
+
+For $a_i, b_j \in \mathbb{N}^\ast$ with $N := \sum_{i=1}^n a_i + \sum_{j=1}^m b_j \ge 2$ and $r := \sum_{i=1}^n a_i x_i + \sum_{j=1}^m b_j y_j$, the Minkowski sum of the $N$ sets (with multiplicities $a_i, b_j$) equals $[0, r]$.
+
+*Proof.* List the $N$ summand sets (with multiplicities) as $Z_1, \dots, Z_N$ with maxima $z_1, \dots, z_N$. Note that every $Z_k$ satisfies:
+$$0, 1, z_k \in Z_k, \qquad \text{and every } s \in [0, z_k] \setminus Z_k \text{ satisfies } s - 1 \in Z_k.$$
+We proceed by induction on $N \ge 2$.
+
+**Base case ($N = 2$).** Without loss of generality assume $z_1 \le z_2$ when both have the same type, or $Z_1 = [0, z_1]$ if at least one is of type $X$. Let $d \in [0, z_1 + z_2]$.
+* *If $0 \le d \le z_2$:* If $d \in Z_2$, write $d = 0 + d$. Otherwise $d - 1 \in Z_2$, and since $1 \in Z_1$, write $d = 1 + (d - 1)$.
+* *If $z_2 < d \le z_1 + z_2$:* Set $t := d - z_2 \in [1, z_1]$.
+  * If $t \in Z_1$ (automatic when $Z_1$ is of type $X$), write $d = t + z_2$.
+  * If $t \notin Z_1$, then both $Z_1, Z_2$ are of type $Y$ (so $4 \le z_1 \le z_2$) and $t \in \{2, 5\}$ (with $t = 5$ only when $z_1 \ge 7$). Hence $t + 1 \in \{3, 6\} \subseteq Z_1$. Moreover, $z_2 - 1 \in Z_2$ for every $z_2 \ge 4$ (for $z_2 \in \{4, 5, 6\}$ we have $z_2 - 1 \in \{3, 4, 5\} \subseteq Z_2$, and for $z_2 \ge 7$ we have $z_2 - 1 \ge 6$). Thus $d = (t + 1) + (z_2 - 1) \in Z_1 + Z_2$.
+
+**Induction step ($N \ge 3$).** By the induction hypothesis, $Z_1 + \dots + Z_{N-1} = [0, r']$ with $r' := \sum_{k=1}^{N-1} z_k \ge 2$. Since $[0, r']$ is a full interval containing $\{0, 1\}$ and $Z_N$ satisfies the two properties above, the first case of the base step (with $Z_1 \leftarrow [0, r']$ and $Z_2 \leftarrow Z_N$) gives $[0, r'] + Z_N = [0, r' + z_N]$. $\square$
+
 **Lemma 4.3.** Under Hypothesis A, let $\mathfrak{S} \subseteq \mathfrak{S}_F$ and let $C$ be a set of clusters of $f$ such that:
 1. $|C| \ge 2$.
 2. For every $c \in C$, $t(c) \in \mathfrak{S}$.
@@ -680,20 +828,64 @@ For every $X \in \mathfrak{S}$, let $S_X = \{c \in C : t(c) = X\}$. Let $L = \su
  
 Define a function $\alpha: \mathbb{N} \to \mathbb{N}$ as follows:
 $$\alpha(x) = 2^{\lfloor \log_2 x \rfloor + 1}. \tag{2}$$
- 
+**Proof of Lemma 4.3.** *(Assuming $C \subseteq \Pi_f$, or at least $P(c_1) \cap P(c_2) = \emptyset$ for distinct $c_1, c_2 \in S_{(6,3,6)}$, so that Lemma 3.4(5) applies.)*
+
+We first replace $C$ by a family $\hat{C} = \{\hat{c} : c \in C\}$ of pairwise vertex-disjoint sub-clusters $\hat{c} \subseteq c$ of $f$:
+* For all $c \in S_{(6,3,6)}$, choose the pairwise disjoint $(3, 6)$ sub-clusters $\hat{c} \subseteq c$ guaranteed by Lemma 3.4(5).
+* For every $c \in S_{(5,9,3,5^3)}$, let $\hat{c} := c' \subseteq c$ be its sub-cluster of type $(9, 3, 5^3)$.
+* For every other $c \in C$, set $\hat{c} := c$.
+
+By hypothesis (3) and Lemma 3.4(5), the clusters in $\hat{C}$ are **pairwise vertex-disjoint**:
+* Two clusters in $S_{(6,3,6)}$ have disjoint $\hat{c}$ by Lemma 3.4(5).
+* If $c_1 \in S_{(5,9,3,5^3)}$ and $c_2 \in C \setminus \{c_1\}$, then $\hat{c}_1 = c_1'$ is disjoint from $c_2 \supseteq \hat{c}_2$ by hypothesis (3).
+* All remaining distinct pairs $c_1, c_2 \in C$ are already disjoint by hypothesis (3), so $\hat{c}_1 \cap \hat{c}_2 = \emptyset$.
+
+In particular, the base paths $P(\hat{c}) \subseteq \partial f$ ($\hat{c} \in \hat{C}$) are pairwise vertex-disjoint. For each $\hat{c} \in \hat{C}$ and each $\omega_{\hat{c}} \in \Omega_{f \cup \hat{c}}$, Lemma 4.1 provides a simple detour path $Q_{\hat{c}} \subseteq \hat{c}$ between the endpoints of $P(\hat{c})$ of length $|E(P(\hat{c}))| + \omega_{\hat{c}}$ that meets $\partial f$ only at those endpoints. Since the clusters $\hat{c} \in \hat{C}$ are pairwise vertex-disjoint, the paths $Q_{\hat{c}}$ are pairwise vertex-disjoint, so simultaneously replacing every $P(\hat{c})$ on $\partial f$ by $Q_{\hat{c}}$ produces a simple cycle in $\hat{G}^* := f \cup \bigcup_{\hat{c} \in \hat{C}} \hat{c} \subseteq G^*$ of length $|f| + \sum_{\hat{c} \in \hat{C}} \omega_{\hat{c}}$. Hence
+$$|f| + \sum_{\hat{c} \in \hat{C}} \Omega_{f \cup \hat{c}} \;\subseteq\; \Delta_{\hat{G}^*} \;\subseteq\; \Delta_{G^*}.$$
+
+By inspection of Lemma 4.1, every cluster type $X \in \mathfrak{S}_F$ has $\Omega_{f \cup \hat{c}}$ containing a set $X_i$ or $Y_j$ from Lemma 4.2 (corrected, with $Y_j = [0, y_j] \setminus \{2\}$ for $4 \le y_j \le 6$ and $[0, y_j] \setminus \{2, 5\}$ for $7 \le y_j \le 14$) of maximum $M_{t(\hat{c})}$:
+* For $c \in S_{(6,3,6)}$, $t(\hat{c}) = (3,6)$ has $\Omega_{f \cup \hat{c}} = [0, 4] \setminus \{2\} = \Omega_{f \cup c}$ and $M_{(3,6)} = 4 = M_{(6,3,6)}$.
+* For $c \in S_{(5,9,3,5^3)}$, $t(\hat{c}) = (9,3,5^3)$ has $\Omega_{f \cup \hat{c}} = [0, 8] \setminus \{5\} \supseteq [0, 8] \setminus \{2, 5\}$ and $M_{(9,3,5^3)} = 8 \ge 7 = M_{(5,9,3,5^3)}$.
+* For every other $X \in \mathfrak{S}_F$, $\Omega_{f \cup c}$ directly equals or contains an $X_i$ or $Y_j$ with maximum $M_X$.
+
+Since $|\hat{C}| = |C| \ge 2$, Lemma 4.2 (corrected) implies that the Minkowski sum $\sum_{\hat{c} \in \hat{C}} \Omega_{f \cup \hat{c}}$ contains $[0, \hat{L}]$, where
+$$\hat{L} := \sum_{\hat{c} \in \hat{C}} M_{t(\hat{c})} \;\ge\; \sum_{c \in C} M_{t(c)} = L.$$
+Therefore $\{|f|, |f| + 1, \dots, |f| + L\} \subseteq |f| + [0, \hat{L}] \subseteq \Delta_{G^*}$. $\square$
+
+
+*(Note: in the printed statement of Lemma 4.3, $C \subseteq \Pi_f$ is left implicit, though it is needed to invoke Lemma 3.4(5) when $\vert{}S_{(6,3,6)}\vert{} \ge 2$ and always holds where 4.3 is applied in Corollary 4.5.)*
+
 **Corollary 4.4.** In the settings of 4.3, $G^\ast$ contains no $2^m$-cycles if and only if $L < \alpha(|f|) - |f|$.
  
 For $n \ge 1$, and a set $\{a_0, \dots, a_n\} \subseteq \mathbb{N}^\ast$, define a function $\beta(a_0, \dots, a_n) = m$ where:
 1. $m \le \sum_{i=1}^n a_i$.
 2. $6 \cdot m \le \alpha(a_0) - a_0$.
 3. Subject to (1) and (2), $m$ is maximum.
+
 **Corollary 4.5.** Under Hypothesis A, let $S_X = \{c \in \Pi_f : t(c) = X\}$ for every $X \in \mathfrak{S}_F$, and let $G^\ast = f \cup (\bigcup_{c \in \Pi_f} c)$.
 1. If $|\mathfrak{S}_P| \ge 2$, then
 $$\sum_{X \in \mathfrak{S}_P} |S_X| \cdot M_X < \alpha(|f|) - |f| - 6 \cdot \beta(|f|, |S_{(6^{\underline{3}}6)}|, |S_{(6^{\underline{3}}6, 5)}|, |S_{(6^{\underline{9}}6)}|)$$
 2. If $|\mathfrak{S}_F| \ge 2$ and $k \in \{17, 18\}$, then
 $$\sum_{X \in \mathfrak{S}_F} |S_X| \cdot M_X < \alpha(|f|) - |f| - 6 \cdot \beta(|f|, |S_{(6^{\underline{3}}6)}|, |S_{(6^{\underline{3}}6, 5)}|, |S_{(6^{\underline{9}}6)}|)$$
 ---
- 
+ **Proof of Corollary 4.5.** *(Reading "$|\mathfrak{S}_P| \ge 2$" and "$|\mathfrak{S}_F| \ge 2$" as $|\Pi_f(\mathfrak{S}_P)| \ge 2$ and $|\Pi_f(\mathfrak{S}_F)| \ge 2$, as in Eq. (15)–(16), and assuming $|f| \le 127$ so that $\alpha(|f|) \le 2^7$ is a forbidden cycle length in $G$.)*
+
+Let $\mathfrak{S} := \mathfrak{S}_P$ in (1), and $\mathfrak{S} := \mathfrak{S}_F$ (with $k \in \{17, 18\}$, or more generally $k \in \{9, 10, 17, 18\}$) in (2). Set
+$$C := \Pi_f(\mathfrak{S}) = \{c \in \Pi_f : t(c) \in \mathfrak{S}\}, \qquad L := \sum_{X \in \mathfrak{S}} |S_X| \cdot M_X,$$
+and let $B := S_{(6^{\underline{3}}6)} \cup S_{(6^{\underline{3}}6, 5)} \cup S_{(6^{\underline{9}}6)}$ and $m := \beta(|f|, |S_{(6^{\underline{3}}6)}|, |S_{(6^{\underline{3}}6, 5)}|, |S_{(6^{\underline{9}}6)}|)$.
+
+By definition of $\beta$, we have $0 \le m \le |B|$ and $6m \le \alpha(|f|) - |f|$. Choose $m$ distinct clusters $b_1, \dots, b_m \in B$.
+
+1. **Independent $+6$ detours from $b_1, \dots, b_m$:** For each $b_i \in B$, $\operatorname{Chain}(b_i)$ contains two consecutive $6$-faces $h_i^1, h_i^2$ on $\partial f$. Replacing their $2$-edge subpath $P_i \subseteq P(b_i) \subseteq \partial f$ by the $8$-edge path $Q_i := E(P_i) \triangle E(\partial h_i^1) \triangle E(\partial h_i^2) \subseteq \operatorname{Chain}(b_i)$ gives a simple detour of length $|E(P_i)| + 6$; by Lemma 1.3, $V(Q_i) \cap V(f) = \{\text{endpoints of } P_i\}$.
+2. **Disjointness:** Since $B \cap C = \emptyset$ (none of the three types in $B$ belongs to $\mathfrak{S}_F$), Lemma 3.4(4) implies that $\operatorname{Chain}(b_1), \dots, \operatorname{Chain}(b_m)$ are pairwise vertex-disjoint and each is vertex-disjoint from every $c \in C$.
+3. **Combining with Lemma 4.3:** By hypothesis $|C| \ge 2$, and by Lemma 3.4(3) (for $\mathfrak{S}_P$) or Lemma 3.4(2) (for $\mathfrak{S}_F$ with $k \in \{9, 10, 17, 18\}$), $C$ satisfies all hypotheses of Lemma 4.3. Let $\hat{C} = \{\hat{c} : c \in C\}$ be the pairwise vertex-disjoint sub-clusters constructed in the proof of Lemma 4.3, whose independent detours on $\partial f$ realize every extension in $[0, L]$. Because $Q_1, \dots, Q_m$ are pairwise vertex-disjoint and disjoint from $\bigcup_{\hat{c} \in \hat{C}} \hat{c}$ (and meet $\partial f$ only at the endpoints of $P_1, \dots, P_m$), simultaneously applying all $m$ detours $Q_1, \dots, Q_m$ together with the detours of $\hat{C}$ yields simple cycles in $G^\ast$ of every length in
+$$\{|f| + 6m,\ |f| + 6m + 1,\ \dots,\ |f| + 6m + L\} \subseteq \Delta_{G^\ast}.$$
+
+Since $|f| + 6m \le \alpha(|f|)$, if $L \ge \alpha(|f|) - |f| - 6m$ then $\alpha(|f|) \in \Delta_{G^\ast}$, giving a $2^r$-cycle ($r \le 7$) in $G^\ast \subseteq G$, contradicting $(\ast)$. Hence $L < \alpha(|f|) - |f| - 6m$. $\square$
+
+
+*(Side note: in `erd_s_gy_rf_s_conjecture_for_cubic_planar_graphs.md` transcript, Eq. (15)–(17) drop the factor of $6$ in front of $\beta$, whereas Corollary 4.5 prints the correct $6 \cdot \beta$.)*
+
 ## 5. Discharging and Integer Programs
  
 For $v \in V(G)$, let $\operatorname{ch}(v) = 4 - \deg(v)$ and for $f \in F(G)$ let $\operatorname{ch}(f) = 4 - |f|$.
@@ -767,70 +959,256 @@ Suppose $|f|=7$. $ch(f)=-3$. Let $\delta$ be the number of 5-faces adjacent to $
  
 **(3)** Let $g_1$ be the face incident to $v$, other than $f$ and $g$. By 3.4(1), $g_1\notin F(c')$ for every $c'\in\Pi_f$ distinct from $c$. In particular, as $\{(3),(5)\}\in\mathfrak{S}_{all}$, $|g_1|\ge 6$. If there exists $g_2\in F(c)$ so that $g_2$ is semi-adjacent to $f$ and $g_2$ sends charge to $f$ via $v$, then $v$ is not an endpoint of $P(c)$. Hence, $v$ is a $(\ge 6,\ge 9,\ge 6)$-vertex which is not a link between $f$ and a semi-adjacent face of $f$ which sends charge to $f$. Hence, Rule (15) is applied to $v$. $\Box$
  
-**5.4.** Under Hypothesis A, let $c \in \Pi_f$.
- 
+**Lemma 5.4.** Under Hypothesis A, let $c \in \Pi_f$.
+
 1. Suppose $t(c) = (3)$. Let $F(c) = \{f_1\}$.
-   (a) If $|f| = 9$, then $ch_f(c) = 1$ and $fr_f(c) = \frac{1}{2}$.
-   (b) Suppose $|f| \ge 11$.
-       i. If $f_1$ is adjacent to a 9-face, then $ch_f(c) = \frac{3}{2}$ and $fr_f(c) = \frac{3}{4}$.
-       ii. If $f_1$ is adjacent to exactly one 10-face, then $ch_f(c) = \frac{7}{5}$ and $fr_f(c) = \frac{7}{10}$.
-       iii. If $f_1$ is adjacent to two 10-faces, then $ch_f(c) = \frac{4}{3}$ and $fr_f(c) = \frac{2}{3}$.
-   (c) If $|f| = 10$, then $ch_f(c) = \frac{6}{5}$ and $fr_f(c) = \frac{3}{5}$, unless $f_1$ is adjacent to at least two 10-faces, and then $ch_f(c) = \frac{4}{3}$ and $fr_f(c) = \frac{2}{3}$.
-2. If $t(c) = (5)$, then $ch_f(c) = 1$ and $fr_f(c) = \frac{1}{2}$.
-3. Suppose $t(c) = (3,5)$. Let $F_c = \{f_1, f_2\}$ such that $|f_1| = 3$ and $|f_2| = 5$.
-   (a) If $|f| = 9$, then $ch_f(c) = 2$ and $fr_f(c) = \frac{2}{3}$.
-   (b) If $|f| \ge 10$, then $ch_f(c) = \frac{7}{3}$ and $fr_f(c) = \frac{7}{9}$, unless $f_1$ is adjacent to a 9-face, and then $ch_f(c) = \frac{8}{3}$ and $fr_f(c) = \frac{8}{9}$.
-4. Suppose $t(c) = (3,5,3)$.
-   (a) If $|f| = 9$, then $ch_f(c) = \frac{7}{3}$ and $fr_f(c) = \frac{7}{12}$.
-   (b) If $|f| \ge 10$, then $ch_f(c) = \frac{8}{3}$ and $fr_f(c) = \frac{2}{3}$.
-5. Suppose $t(c) = (3,5^3)$.
-   (a) If $|f| = 9$, then $ch_f(c) = 2$ and $fr_f(c) = \frac{2}{3}$.
-   (b) If $|f| \ge 10$, then $ch_f(c) = \frac{8}{3}$ and $fr_f(c) = \frac{8}{9}$.
-6. Suppose $t(c) = (3,6)$.
-   (a) If $|f| = 9$, then $ch_f(c) = \frac{5}{3}$ and $fr_f(c) = \frac{5}{9}$.
-   (b) If $|f| \ge 10$, then $ch_f(c) = 2$ and $fr_f(c) = \frac{2}{3}$.
-7. Suppose $t(c) = (3,6,5)$.
-   (a) If $|f| = 9$, then $ch_f(c) = \frac{7}{3}$ and $fr_f(c) = \frac{7}{12}$.
-   (b) If $|f| \ge 10$, then $ch_f(c) = \frac{8}{3}$ and $fr_f(c) = \frac{2}{3}$.
-8. Suppose $t(c) = (6,3,6)$.
-   (a) If $|f| = 9$, then $ch_f(c) = \frac{8}{3}$ and $fr_f(c) = \frac{2}{3}$.
-   (b) If $|f| \ge 10$, then $ch_f(c) = \frac{10}{3}$ and $fr_f(c) = \frac{5}{6}$.
-9. If $t(c) = (6,3,6,5)$, then $ch_f(c) = 4$ and $fr_f(c) = \frac{4}{5}$.
-10. Suppose $t(c) = (3,5,6,3)$.
-    (a) If $|f| = 9$, then $ch_f(c) = \frac{10}{3}$ and $fr_f(c) = \frac{2}{3}$.
-    (b) If $|f| \ge 10$, then $ch_f(c) = 4$ and $fr_f(c) = \frac{4}{5}$.
-11. If $t(c) = (6,3,6,6,3)$, then $ch_f(c) = 5$ and $fr_f(c) = \frac{5}{6}$.
-12. If $t(c) = (3,6,6,3,6,6,3)$, then $ch_f(c) = \frac{20}{3}$ and $fr_f(c) = \frac{5}{6}$.
-13. Suppose $t(c) = (3,6,6,3)$.
-    (a) If $|f| = 9$, then $ch_f(c) = 3$ and $fr_f(c) = \frac{3}{5}$.
-    (b) If $|f| \ge 10$, then $ch_f(c) = \frac{11}{3}$ and $fr_f(c) = \frac{11}{15}$.
-14. If $t(c) = (6,3,6,5,3)$, then $ch_f(c) = \frac{16}{3}$ and $fr_f(c) = \frac{8}{9}$.
-15. If $c = (6^{\underline{3}}6)$, then $ch_f(c) = 2$ and $fr_f(c) = \frac{2}{3}$.
-16. If $t(c) = (6^{\frac{9}{3}}6)$, then $ch_f(c) = \frac{5}{3}$ and $fr_f(c) = \frac{5}{9}$.
-17. If $t(c) = (6^{\underline{3}}6,5)$, then $ch_f(c) = \frac{8}{3}$ and $fr_f(c) = \frac{2}{3}$.
-18. If $t(c) = (6^{\underline{3}}6,5,3)$, then $ch_f(c) = 4$ and $fr_f(c) = \frac{4}{5}$.
-19. If $t(c) = (6^{\begin{matrix}6\\ 3\end{matrix}}6)$, then $ch_f(c) = \frac{11}{3}$ and $fr_f(c) = \frac{11}{15}$.
-20. If $t(c) = (6^{656}6)$, then $ch_f(c) = \frac{7}{6}$ and $fr_f(c) = \frac{7}{18}$.
-21. If $t(c) = (6^65^66)$, then $ch_f(c) = 2$ and $fr_f(c) = \frac{1}{2}$.
-22. If $t(c) = (9,3,5,3)$, then $ch_f(c) = \frac{11}{3}$ and $fr_f(c) = \frac{11}{15}$.
-23. If $t(c) = (3,9,3,5,3)$, then $ch_f(c) = \frac{29}{6}$ and $fr_f(c) = \frac{29}{36}$.
-24. If $t(c) = (3,9,3,5)$, then $ch_f(c) = \frac{25}{6}$ and $fr_f(c) = \frac{5}{6}$.
-25. If $t(c) = (5,3,9,3,5)$, then $ch_f(c) = \frac{16}{3}$ and $fr_f(c) = \frac{8}{9}$.
-26. If $t(c) = (9,3,5^3)$, then $ch_f(c) = \frac{19}{6}$ and $fr_f(c) = \frac{19}{24}$.
-27. If $t(c) = (3,9,3,5^3)$, then $ch_f(c) = \frac{13}{3}$ and $fr_f(c) = \frac{13}{15}$.
-28. If $t(c) = (5,9,3,5^3)$, then $ch_f(c) = \frac{23}{6}$ and $fr_f(c) = \frac{23}{30}$.
-29. If $t(c) = (5,3,9,3,5^3)$, then $ch_f(c) = \frac{11}{2}$ and $fr_f(c) = \frac{11}{12}$.
-30. If $t(c) = (5^3,3,9,3,5^3)$, then $ch_f(c) = \frac{17}{3}$ and $fr_f(c) = \frac{17}{18}$.
-31. If $t(c) = (9,5^3,3)$, then $ch_f(c) = 3$ and $fr_f(c) = \frac{3}{4}$.
-32. If $t(c) = (3,9,5^3,3)$, then $ch_f(c) = \frac{25}{6}$ and $fr_f(c) = \frac{5}{6}$.
-33. If $t(c) = (9,3,6)$, then $ch_f(c) = \frac{8}{3}$ and $fr_f(c) = \frac{2}{3}$.
-34. If $t(c) = (3,9,3,6)$, then $ch_f(c) = \frac{23}{6}$ and $fr_f(c) = \frac{23}{30}$.
-35. If $t(c) = (3,6,5,6,3)$, then $ch_f(c) = \frac{13}{3}$ and $fr_f(c) = \frac{13}{18}$.
-36. If $t(c) = (5^3,3,9,5,9,3,5^3)$, then $ch_f(c) = \frac{20}{3}$ and $fr_f(c) = \frac{5}{6}$.
+   * **(a)** If $|f| = 9$, then $\operatorname{ch}_f(c) = 1$ and $\operatorname{fr}_f(c) = \frac{1}{2}$.
+   * **(b)** Suppose $|f| \ge 11$.
+     * **i.** If $f_1$ is adjacent to a $9$-face, then $\operatorname{ch}_f(c) = \frac{3}{2}$ and $\operatorname{fr}_f(c) = \frac{3}{4}$.
+     * **ii.** If $f_1$ is adjacent to exactly one $10$-face, then $\operatorname{ch}_f(c) = \frac{7}{5}$ and $\operatorname{fr}_f(c) = \frac{7}{10}$.
+     * **iii.** If $f_1$ is adjacent to two $10$-faces, then $\operatorname{ch}_f(c) = \frac{4}{3}$ and $\operatorname{fr}_f(c) = \frac{2}{3}$.
+   * **(c)** If $|f| = 10$, then $\operatorname{ch}_f(c) = \frac{6}{5}$ and $\operatorname{fr}_f(c) = \frac{3}{5}$, unless $f_1$ is adjacent to at least two $10$-faces, and then $\operatorname{ch}_f(c) = \frac{4}{3}$ and $\operatorname{fr}_f(c) = \frac{2}{3}$.
+2. If $t(c) = (5)$, then $\operatorname{ch}_f(c) = 1$ and $\operatorname{fr}_f(c) = \frac{1}{2}$.
+3. Suppose $t(c) = (3, 5)$. Let $F(c) = \{f_1, f_2\}$ such that $|f_1| = 3$ and $|f_2| = 5$.
+   * **(a)** If $|f| = 9$, then $\operatorname{ch}_f(c) = 2$ and $\operatorname{fr}_f(c) = \frac{2}{3}$.
+   * **(b)** If $|f| \ge 10$, then $\operatorname{ch}_f(c) = \frac{7}{3}$ and $\operatorname{fr}_f(c) = \frac{7}{9}$, unless $f_1$ is adjacent to a $9$-face, and then $\operatorname{ch}_f(c) = \frac{8}{3}$ and $\operatorname{fr}_f(c) = \frac{8}{9}$.
+4. Suppose $t(c) = (3, 5, 3)$.
+   * **(a)** If $|f| = 9$, then $\operatorname{ch}_f(c) = \frac{7}{3}$ and $\operatorname{fr}_f(c) = \frac{7}{12}$.
+   * **(b)** If $|f| \ge 10$, then $\operatorname{ch}_f(c) = \frac{8}{3}$ and $\operatorname{fr}_f(c) = \frac{2}{3}$.
+5. Suppose $t(c) = (3, 5^3)$.
+   * **(a)** If $|f| = 9$, then $\operatorname{ch}_f(c) = 2$ and $\operatorname{fr}_f(c) = \frac{2}{3}$.
+   * **(b)** If $|f| \ge 10$, then $\operatorname{ch}_f(c) = \frac{8}{3}$ and $\operatorname{fr}_f(c) = \frac{8}{9}$.
+6. Suppose $t(c) = (3, 6)$.
+   * **(a)** If $|f| = 9$, then $\operatorname{ch}_f(c) = \frac{5}{3}$ and $\operatorname{fr}_f(c) = \frac{5}{9}$.
+   * **(b)** If $|f| \ge 10$, then $\operatorname{ch}_f(c) = 2$ and $\operatorname{fr}_f(c) = \frac{2}{3}$.
+7. Suppose $t(c) = (3, 6, 5)$.
+   * **(a)** If $|f| = 9$, then $\operatorname{ch}_f(c) = \frac{7}{3}$ and $\operatorname{fr}_f(c) = \frac{7}{12}$.
+   * **(b)** If $|f| \ge 10$, then $\operatorname{ch}_f(c) = \frac{8}{3}$ and $\operatorname{fr}_f(c) = \frac{2}{3}$.
+8. Suppose $t(c) = (6, 3, 6)$.
+   * **(a)** If $|f| = 9$, then $\operatorname{ch}_f(c) = \frac{8}{3}$ and $\operatorname{fr}_f(c) = \frac{2}{3}$.
+   * **(b)** If $|f| \ge 10$, then $\operatorname{ch}_f(c) = \frac{10}{3}$ and $\operatorname{fr}_f(c) = \frac{5}{6}$.
+9. If $t(c) = (6, 3, 6, 5)$, then $\operatorname{ch}_f(c) = 4$ and $\operatorname{fr}_f(c) = \frac{4}{5}$.
+10. Suppose $t(c) = (3, 5, 6, 3)$.
+    * **(a)** If $|f| = 9$, then $\operatorname{ch}_f(c) = \frac{10}{3}$ and $\operatorname{fr}_f(c) = \frac{2}{3}$.
+    * **(b)** If $|f| \ge 10$, then $\operatorname{ch}_f(c) = 4$ and $\operatorname{fr}_f(c) = \frac{4}{5}$.
+11. If $t(c) = (6, 3, 6, 6, 3)$, then $\operatorname{ch}_f(c) = 5$ and $\operatorname{fr}_f(c) = \frac{5}{6}$.
+12. If $t(c) = (3, 6, 6, 3, 6, 6, 3)$, then $\operatorname{ch}_f(c) = \frac{20}{3}$ and $\operatorname{fr}_f(c) = \frac{5}{6}$.
+13. Suppose $t(c) = (3, 6, 6, 3)$.
+    * **(a)** If $|f| = 9$, then $\operatorname{ch}_f(c) = 3$ and $\operatorname{fr}_f(c) = \frac{3}{5}$.
+    * **(b)** If $|f| \ge 10$, then $\operatorname{ch}_f(c) = \frac{11}{3}$ and $\operatorname{fr}_f(c) = \frac{11}{15}$.
+14. If $t(c) = (6, 3, 6, 5, 3)$, then $\operatorname{ch}_f(c) = \frac{16}{3}$ and $\operatorname{fr}_f(c) = \frac{8}{9}$.
+15. If $t(c) = (6^{\underline{3}}6)$, then $\operatorname{ch}_f(c) = 2$ and $\operatorname{fr}_f(c) = \frac{2}{3}$.
+16. If $t(c) = (6^{\underline{9}}6)$, then $\operatorname{ch}_f(c) = \frac{5}{3}$ and $\operatorname{fr}_f(c) = \frac{5}{9}$.
+17. If $t(c) = (6^{\underline{3}}6, 5)$, then $\operatorname{ch}_f(c) = \frac{8}{3}$ and $\operatorname{fr}_f(c) = \frac{2}{3}$.
+18. If $t(c) = (6^{\underline{3}}6, 5, 3)$, then $\operatorname{ch}_f(c) = 4$ and $\operatorname{fr}_f(c) = \frac{4}{5}$.
+19. If $t(c) = (6^{\underline{3}}6, 6, 3)$, then $\operatorname{ch}_f(c) = \frac{11}{3}$ and $\operatorname{fr}_f(c) = \frac{11}{15}$.
+20. If $t(c) = (6^{656}6)$, then $\operatorname{ch}_f(c) = \frac{7}{6}$ and $\operatorname{fr}_f(c) = \frac{7}{18}$.
+21. If $t(c) = (6^6 5^6 6)$, then $\operatorname{ch}_f(c) = 2$ and $\operatorname{fr}_f(c) = \frac{1}{2}$.
+22. If $t(c) = (9, 3, 5, 3)$, then $\operatorname{ch}_f(c) = \frac{11}{3}$ and $\operatorname{fr}_f(c) = \frac{11}{15}$.
+23. If $t(c) = (3, 9, 3, 5, 3)$, then $\operatorname{ch}_f(c) = \frac{29}{6}$ and $\operatorname{fr}_f(c) = \frac{29}{36}$.
+24. If $t(c) = (3, 9, 3, 5)$, then $\operatorname{ch}_f(c) = \frac{25}{6}$ and $\operatorname{fr}_f(c) = \frac{5}{6}$.
+25. If $t(c) = (5, 3, 9, 3, 5)$, then $\operatorname{ch}_f(c) = \frac{16}{3}$ and $\operatorname{fr}_f(c) = \frac{8}{9}$.
+26. If $t(c) = (9, 3, 5^3)$, then $\operatorname{ch}_f(c) = \frac{19}{6}$ and $\operatorname{fr}_f(c) = \frac{19}{24}$.
+27. If $t(c) = (3, 9, 3, 5^3)$, then $\operatorname{ch}_f(c) = \frac{13}{3}$ and $\operatorname{fr}_f(c) = \frac{13}{15}$.
+28. If $t(c) = (5, 9, 3, 5^3)$, then $\operatorname{ch}_f(c) = \frac{23}{6}$ and $\operatorname{fr}_f(c) = \frac{23}{30}$.
+29. If $t(c) = (5, 3, 9, 3, 5^3)$, then $\operatorname{ch}_f(c) = \frac{11}{2}$ and $\operatorname{fr}_f(c) = \frac{11}{12}$.
+30. If $t(c) = (5^3, 3, 9, 3, 5^3)$, then $\operatorname{ch}_f(c) = \frac{17}{3}$ and $\operatorname{fr}_f(c) = \frac{17}{18}$.
+31. If $t(c) = (9, 5^3, 3)$, then $\operatorname{ch}_f(c) = 3$ and $\operatorname{fr}_f(c) = \frac{3}{4}$.
+32. If $t(c) = (3, 9, 5^3, 3)$, then $\operatorname{ch}_f(c) = \frac{25}{6}$ and $\operatorname{fr}_f(c) = \frac{5}{6}$.
+33. If $t(c) = (9, 3, 6)$, then $\operatorname{ch}_f(c) = \frac{8}{3}$ and $\operatorname{fr}_f(c) = \frac{2}{3}$.
+34. If $t(c) = (3, 9, 3, 6)$, then $\operatorname{ch}_f(c) = \frac{23}{6}$ and $\operatorname{fr}_f(c) = \frac{23}{30}$.
+35. If $t(c) = (3, 6, 5, 6, 3)$, then $\operatorname{ch}_f(c) = \frac{13}{3}$ and $\operatorname{fr}_f(c) = \frac{13}{18}$.
+36. If $t(c) = (5^3, 3, 9, 5, 9, 3, 5^3)$, then $\operatorname{ch}_f(c) = \frac{20}{3}$ and $\operatorname{fr}_f(c) = \frac{5}{6}$.
+
 *Proof.* As the proof is merely a routine checking, we only prove item (1). Items (2)–(36) are proved in a similar way.
  
 **(1)** is proved as follows. First note that by the definition of $\Pi_f$, every face adjacent to $f_1$ is of length at least 9. If $|f| = 9$, then by 2.2, any face adjacent to $f_1$, other than $f$, is of length $\ge 11$, and (a) follows by Rules (3,12). Suppose $|f| \ge 11$ (the proof when $|f| = 10$ follows by the same arguments). If $f_1$ is adjacent to a 9-face, then by 2.2, the third face adjacent to $f_1$ is of $\text{size} \ge 11$, and the claim follows by Rules (3,12). If $f_1$ is adjacent to exactly one 10-face, then by 2.2, $f_1$ is not adjacent to a 9-face. Thus the third face adjacent to $f_1$ is of length $\ge 11$ and the claim follows by Rules (2,12). If $f_1$ is adjacent to two 10-faces, then the claim follows by Rules (2,12).
- 
+
+**Lemma 5.4a (External neighbor bounds for $c \in \Pi_f$).** Under Hypothesis A, let $c \in \Pi_f$ and let $g \in \operatorname{Chain}(c)$ share an endpoint $v$ of $P(c)$ with an external face $h \in \Gamma_G(f) \setminus F(c)$ (so $v \in V(g) \cap V(h) \cap V(f)$).
+1. **If $|g| \ge 6$:** $|h| \ge 6$, and $v$ sends $\frac{1}{3}$ to $f$ by Lemma 5.3(3).
+2. **If $|g| = 5$:** $|h| \ge 6$ (else $h \cup c$ contradicts $\Pi_f$-maximality or Corollary 2.3(2)), so $v$ sends $\frac{1}{3}$ to $f$ by Rule 15. Moreover, if $g$ is not adjacent to a $3$-face in $F(c)$, then $g$ is not adjacent to any $3$-face in $G$ (else $c$ enlarges in $\Upsilon_f$); and if $t(c) \ne (6^6 5^6 6)$, $g$ is adjacent to at least two $\ge 7$-faces (else $g$ is a $(\ge 10, 6, 6, 6, 6)$-face by Lemma 2.14, forming $(6^6 5^6 6)$ or contradicting Corollary 3.3), so $g$ sends $\frac{1}{3}$ to $f$ by Rule 9.
+3. **If $|g| = 3$:** $|h| \ge 9$ (Corollary 2.3(1), Lemma 2.2(1) for $7$, and $\Pi_f$-maximality for $5, 6$). Furthermore:
+   * If $|f| = 9$, then $|h| \ge 11$ (Lemma 2.2(1,2) and Corollary 2.3(5)).
+   * If $t(c) \notin \{(3), (3,5)\}$, then $|h| \ge 10$ (otherwise $|h| = 9$ and $h \cup c$ contains a larger cluster in $\mathfrak{S}_{\text{all}}$ — e.g. $(9,3,5,3), (9,3,5^3), (9,3,6)$ — or violates Lemma 2.2(1) / Corollary 2.3(0), contradicting $c \in \Pi_f$).
+
+*Proof.* Immediate from Lemma 5.3(3), Lemmas 2.2–2.3, Lemma 2.14, and the maximality of $c \in \Pi_f$ against $\mathfrak{S}_{\text{all}}$. $\square$
+---
+```python
+#!/usr/bin/env python3
+"""
+File: verify_lemma_5_4.py
+Exact verification of Heckman-Krakovski Lemma 5.4 (items 1-36)
+directly from Discharging Rules (1)-(15) and Lemma 5.4a.
+Output: ALL 50 Lemma 5.4 cases verified exactly.
+"""
+from fractions import Fraction
+
+
+def vertex_charge_to_f(s1, s2, f_size, five_has_two_3=False, all_nbrs_touch_3=False):
+    """Rules (12)-(15): charge sent to f by a vertex incident to (f, s1, s2)."""
+    a, b = sorted((s1, s2))
+    if a == 3:
+        if b >= 9:
+            return Fraction(1, 2)  # Rule 12
+        if b == 6:
+            return Fraction(2, 3)  # Rule 13
+        if b == 5:
+            return Fraction(2, 3) if (five_has_two_3 and all_nbrs_touch_3) else Fraction(1, 1)  # Rule 14
+    return Fraction(1, 3)  # Rule 15
+
+
+def tri_charge_to_f(f_size, s1, s2, five_two_3=False, other_3_touches_f=False, other_3_touches_9=False):
+    """Rules (1)-(7): charge sent to f by an adjacent 3-face with other neighbors (s1, s2)."""
+    a, b = sorted((s1, s2))
+    if a >= 10 and b >= 10:
+        n10 = sum(x == 10 for x in (f_size, a, b))
+        if f_size >= 11:
+            return Fraction(2, 5) if n10 == 1 else Fraction(1, 3)  # Rules 1, 2
+        if f_size == 10:
+            return Fraction(1, 5) if n10 == 1 else Fraction(1, 3)  # Rules 1, 2
+        return Fraction(0, 1)  # Rule 3 (f_size == 9)
+    if a == 9 and b >= 11:
+        return Fraction(1, 2) if f_size >= 11 else Fraction(0, 1)  # Rule 3
+    if a == 5:
+        if f_size == 9:
+            return Fraction(0, 1) if (five_two_3 and other_3_touches_f) else Fraction(1, 6)  # Rule 5
+        if b == 9:
+            return Fraction(1, 1) if (five_two_3 and other_3_touches_9) else Fraction(5, 6)  # Rule 5
+        # (5, >=10, >=10)
+        if not five_two_3:
+            return Fraction(1, 2)  # Rule 4a
+        return Fraction(1, 6) if other_3_touches_f else Fraction(5, 6)  # Rule 4b
+    if a == 6 and b == 6:
+        return Fraction(4, 3) if f_size >= 10 else Fraction(2, 3)  # Rule 7a, 7b(i)
+    if a == 6 and b >= 9:
+        if f_size == 9:
+            return Fraction(1, 6)  # Rule 6a
+        return Fraction(5, 6) if b == 9 else Fraction(1, 2)  # Rule 6a, 6b
+    raise ValueError(f"Unhandled 3-face neighbors: {(f_size, a, b)}")
+
+
+def eval_cluster(chain, f_size, ext_left=11, ext_right=11, ears=(), bridge=None):
+    """
+    chain: list of face sizes along P(c), e.g. [9, 3, 5]
+    ears:  indices i in chain where chain[i]==5 has a 5^3 ear (3-face off f)
+    bridge: None, '3_6' (Rule 8), '3_9' (Rule 7b.ii), '5_6' (Rule 11), or '5_10' (Rule 10 on chain 5)
+    """
+    n = len(chain)
+    ear_set = set(ears)
+    total = Fraction(0, 1)
+
+    # Helper: does chain[i] (a 5-face) have 2 adjacent 3-faces?
+    def five_two_3(i):
+        cnt = (i in ear_set) + (i > 0 and chain[i - 1] == 3) + (i + 1 < n and chain[i + 1] == 3)
+        return cnt >= 2
+
+    # 1. Vertex charges along P(c): n+1 vertices
+    for k in range(n + 1):
+        left = ext_left if k == 0 else chain[k - 1]
+        right = ext_right if k == n else chain[k]
+        two3 = all3 = False
+        if (left == 3 and right == 5) or (left == 5 and right == 3):
+            fi = k if right == 5 else k - 1
+            two3 = five_two_3(fi)
+            # In a (3,5,3) chain, both neighbors of v on f touch a 3-face; with a 5^3 ear, the outer vertex does not.
+            all3 = (fi > 0 and chain[fi - 1] == 3) and (fi + 1 < n and chain[fi + 1] == 3)
+        total += vertex_charge_to_f(left, right, f_size, two3, all3)
+
+    # 2. Adjacent face charges along P(c)
+    for i, s in enumerate(chain):
+        left = ext_left if i == 0 else chain[i - 1]
+        right = ext_right if i == n - 1 else chain[i + 1]
+        if s == 3:
+            two3 = o_f = o_9 = False
+            if left == 5 or right == 5:
+                fi = i - 1 if left == 5 else i + 1
+                two3 = five_two_3(fi)
+                if two3:
+                    if fi in ear_set:
+                        # Ear is disjoint from f; it touches a 9-face iff the 3-face is between 9 and 5^3
+                        o_f = False
+                        o_9 = (left == 9 or right == 9)
+                    else:
+                        # Other 3-face is on f
+                        o_f = True
+                        o_9 = False
+            total += tri_charge_to_f(f_size, left, right, two3, o_f, o_9)
+        elif s == 5:
+            has3 = (i in ear_set) or (left == 3) or (right == 3)
+            if not has3:
+                total += Fraction(2, 3) if bridge == "5_10" else Fraction(1, 3)  # Rules 10, 9
+
+    # 3. Semi-adjacent bridge charges
+    if bridge == "3_6":
+        total += Fraction(1, 1)      # Rule 8
+    elif bridge == "3_9":
+        total += Fraction(2, 3)      # Rule 7b(ii)
+    elif bridge == "5_6":
+        total += Fraction(1, 6)      # Rule 11
+
+    return total, total / (n + 1)
+
+
+# (label, kwargs, expected ch_f, expected fr_f)
+CASES = [
+    ("1a: (3) |f|=9",                dict(chain=[3], f_size=9,  ext_left=11, ext_right=11), Fraction(1, 1),   Fraction(1, 2)),
+    ("1b.i: (3) |f|>=11, 9-nbr",     dict(chain=[3], f_size=11, ext_left=9,  ext_right=11), Fraction(3, 2),   Fraction(3, 4)),
+    ("1b.ii: (3) |f|>=11, one 10",   dict(chain=[3], f_size=11, ext_left=10, ext_right=11), Fraction(7, 5),   Fraction(7, 10)),
+    ("1b.iii: (3) |f|>=11, two 10s", dict(chain=[3], f_size=11, ext_left=10, ext_right=10), Fraction(4, 3),   Fraction(2, 3)),
+    ("1c: (3) |f|=10, no 10-nbr",    dict(chain=[3], f_size=10, ext_left=11, ext_right=11), Fraction(6, 5),   Fraction(3, 5)),
+    ("1c: (3) |f|=10, >=1 10-nbr",   dict(chain=[3], f_size=10, ext_left=10, ext_right=11), Fraction(4, 3),   Fraction(2, 3)),
+    ("2: (5)",                       dict(chain=[5], f_size=11),                            Fraction(1, 1),   Fraction(1, 2)),
+    ("3a: (3,5) |f|=9",              dict(chain=[3,5], f_size=9),                           Fraction(2, 1),   Fraction(2, 3)),
+    ("3b: (3,5) |f|>=10, no 9",      dict(chain=[3,5], f_size=11, ext_left=10),             Fraction(7, 3),   Fraction(7, 9)),
+    ("3b: (3,5) |f|>=11, 9-nbr",     dict(chain=[3,5], f_size=11, ext_left=9),              Fraction(8, 3),   Fraction(8, 9)),
+    ("4a: (3,5,3) |f|=9",            dict(chain=[3,5,3], f_size=9),                         Fraction(7, 3),   Fraction(7, 12)),
+    ("4b: (3,5,3) |f|>=10",          dict(chain=[3,5,3], f_size=11),                        Fraction(8, 3),   Fraction(2, 3)),
+    ("5a: (3,5^3) |f|=9",            dict(chain=[3,5], f_size=9,  ears=(1,)),               Fraction(2, 1),   Fraction(2, 3)),
+    ("5b: (3,5^3) |f|>=10",          dict(chain=[3,5], f_size=11, ears=(1,)),               Fraction(8, 3),   Fraction(8, 9)),
+    ("6a: (3,6) |f|=9",              dict(chain=[3,6], f_size=9),                           Fraction(5, 3),   Fraction(5, 9)),
+    ("6b: (3,6) |f|>=10",            dict(chain=[3,6], f_size=11),                          Fraction(2, 1),   Fraction(2, 3)),
+    ("7a: (3,6,5) |f|=9",            dict(chain=[3,6,5], f_size=9),                         Fraction(7, 3),   Fraction(7, 12)),
+    ("7b: (3,6,5) |f|>=10",          dict(chain=[3,6,5], f_size=11),                        Fraction(8, 3),   Fraction(2, 3)),
+    ("8a: (6,3,6) |f|=9",            dict(chain=[6,3,6], f_size=9),                         Fraction(8, 3),   Fraction(2, 3)),
+    ("8b: (6,3,6) |f|>=10",          dict(chain=[6,3,6], f_size=11),                        Fraction(10, 3),  Fraction(5, 6)),
+    ("9: (6,3,6,5)",                 dict(chain=[6,3,6,5], f_size=11),                      Fraction(4, 1),   Fraction(4, 5)),
+    ("10a: (3,5,6,3) |f|=9",         dict(chain=[3,5,6,3], f_size=9),                       Fraction(10, 3),  Fraction(2, 3)),
+    ("10b: (3,5,6,3) |f|>=10",       dict(chain=[3,5,6,3], f_size=11),                      Fraction(4, 1),   Fraction(4, 5)),
+    ("11: (6,3,6,6,3)",              dict(chain=[6,3,6,6,3], f_size=11),                    Fraction(5, 1),   Fraction(5, 6)),
+    ("12: (3,6,6,3,6,6,3)",          dict(chain=[3,6,6,3,6,6,3], f_size=11),                Fraction(20, 3),  Fraction(5, 6)),
+    ("13a: (3,6,6,3) |f|=9",         dict(chain=[3,6,6,3], f_size=9),                       Fraction(3, 1),   Fraction(3, 5)),
+    ("13b: (3,6,6,3) |f|>=10",       dict(chain=[3,6,6,3], f_size=11),                      Fraction(11, 3),  Fraction(11, 15)),
+    ("14: (6,3,6,5,3)",              dict(chain=[6,3,6,5,3], f_size=11),                    Fraction(16, 3),  Fraction(8, 9)),
+    ("15: (6^_3_6)",                 dict(chain=[6,6], f_size=11, bridge="3_6"),            Fraction(2, 1),   Fraction(2, 3)),
+    ("16: (6^_9_6)",                 dict(chain=[6,6], f_size=11, bridge="3_9"),            Fraction(5, 3),   Fraction(5, 9)),
+    ("17: (6^_3_6,5)",               dict(chain=[6,6,5], f_size=11, bridge="3_6"),          Fraction(8, 3),   Fraction(2, 3)),
+    ("18: (6^_3_6,5,3)",             dict(chain=[6,6,5,3], f_size=11, bridge="3_6"),        Fraction(4, 1),   Fraction(4, 5)),
+    ("19: (6^_3_6,6,3)",             dict(chain=[6,6,6,3], f_size=11, bridge="3_6"),        Fraction(11, 3),  Fraction(11, 15)),
+    ("20: (6^{656}6)",               dict(chain=[6,6], f_size=11, bridge="5_6"),            Fraction(7, 6),   Fraction(7, 18)),
+    ("21: (6^6 5^6 6)",              dict(chain=[6,5,6], f_size=11, bridge="5_10"),         Fraction(2, 1),   Fraction(1, 2)),
+    ("22: (9,3,5,3)",                dict(chain=[9,3,5,3], f_size=11),                      Fraction(11, 3),  Fraction(11, 15)),
+    ("23: (3,9,3,5,3)",              dict(chain=[3,9,3,5,3], f_size=11),                    Fraction(29, 6),  Fraction(29, 36)),
+    ("24: (3,9,3,5)",                dict(chain=[3,9,3,5], f_size=11),                      Fraction(25, 6),  Fraction(5, 6)),
+    ("25: (5,3,9,3,5)",              dict(chain=[5,3,9,3,5], f_size=11),                    Fraction(16, 3),  Fraction(8, 9)),
+    ("26: (9,3,5^3)",                dict(chain=[9,3,5], f_size=11, ears=(2,)),             Fraction(19, 6),  Fraction(19, 24)),
+    ("27: (3,9,3,5^3)",              dict(chain=[3,9,3,5], f_size=11, ears=(3,)),           Fraction(13, 3),  Fraction(13, 15)),
+    ("28: (5,9,3,5^3)",              dict(chain=[5,9,3,5], f_size=11, ears=(3,)),           Fraction(23, 6),  Fraction(23, 30)),
+    ("29: (5,3,9,3,5^3)",            dict(chain=[5,3,9,3,5], f_size=11, ears=(4,)),         Fraction(11, 2),  Fraction(11, 12)),
+    ("30: (5^3,3,9,3,5^3)",          dict(chain=[5,3,9,3,5], f_size=11, ears=(0, 4)),       Fraction(17, 3),  Fraction(17, 18)),
+    ("31: (9,5^3,3)",                dict(chain=[9,5,3], f_size=11, ears=(1,)),             Fraction(3, 1),   Fraction(3, 4)),
+    ("32: (3,9,5^3,3)",              dict(chain=[3,9,5,3], f_size=11, ears=(2,)),           Fraction(25, 6),  Fraction(5, 6)),
+    ("33: (9,3,6)",                  dict(chain=[9,3,6], f_size=11),                        Fraction(8, 3),   Fraction(2, 3)),
+    ("34: (3,9,3,6)",                dict(chain=[3,9,3,6], f_size=11),                      Fraction(23, 6),  Fraction(23, 30)),
+    ("35: (3,6,5,6,3)",              dict(chain=[3,6,5,6,3], f_size=11),                    Fraction(13, 3),  Fraction(13, 18)),
+    ("36: (5^3,3,9,5,9,3,5^3)",      dict(chain=[5,3,9,5,9,3,5], f_size=11, ears=(0, 6)),   Fraction(20, 3),  Fraction(5, 6)),
+]
+
+if __name__ == "__main__":
+    for label, kw, exp_ch, exp_fr in CASES:
+        ch, fr = eval_cluster(**kw)
+        assert ch == exp_ch and fr == exp_fr, f"FAIL {label}: got ({ch}, {fr}), expected ({exp_ch}, {exp_fr})"
+    print(f"ALL {len(CASES)} Lemma 5.4 cases verified exactly.")
+```     
 ---
  
 **5.5.** If $|f| \ge 72$, then $ch^*(f) \le 0$.
@@ -842,7 +1220,7 @@ Suppose $|f|=7$. $ch(f)=-3$. Let $\delta$ be the number of 5-faces adjacent to $
 **5.6.** If $9 \le |f| \le 15$, then $ch^*(f) \le 0$.
  
 *Proof.* Suppose $|f| = 15$. By 2.2(1), if $c \in \Pi_f$ and $|S_{t(c)}| > 0$, then $F(c)$ contains no 3-face adjacent to $f$. Hence by inspection of $\mathfrak{S}_{all}$,
-$$t(c) \in \{(5), (6^{\underline{3}}6), (6^{\underline{3}}6,5), (6^{656}6), (6^65^66), (6^65^66), (6^{\frac{9}{3}}6)\}$$
+$$t(c) \in \{(5), (6^{\underline{3}}6), (6^{\underline{3}}6,5), \left(6^{\overset{6}{656}}6\right), (6^65^66), (6^{\frac{9}{3}}6)\}$$
 By 5.4, $fr_f(c) \le \frac{2}{3}$. By (9), $ch^*(f) \le 4 - |f| + \frac{2}{3} \cdot |f| = 4 - 15 + \frac{2}{3} \cdot 15 < 0$.
  
 Suppose $|f| = 14$. If $c \in \Pi_f$, then $c$ does not extend $f$ by two. By 4.1,

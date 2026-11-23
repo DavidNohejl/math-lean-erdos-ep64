@@ -1,4 +1,7 @@
-import sys; sys.path.insert(0,'.')
+import os, sys
+_HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, _HERE)
+sys.path.insert(0, os.path.abspath(os.path.join(_HERE, "..", "ilp")))
 import hk_exact as H, ilps, geom
 
 def make_extra(k, use_F, report=None):

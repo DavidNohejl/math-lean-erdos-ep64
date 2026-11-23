@@ -26,8 +26,9 @@ import argparse, datetime as dt, hashlib, json, os, re, sys, time, difflib
 import urllib.parse, urllib.request, urllib.error
 import xml.etree.ElementTree as ET
 
-STATE_FILE = "scoop_state.json"
-REPORT_FILE = "scoop_report.md"
+_HERE = os.path.dirname(os.path.abspath(__file__))
+STATE_FILE = os.path.join(_HERE, "scoop_state.json")
+REPORT_FILE = os.path.join(_HERE, "scoop_report.md")
 MAILTO = os.environ.get("MAILTO", "")
 GH_TOKEN = os.environ.get("GITHUB_TOKEN", "")
 UA = "scoop-check/1.0 (+EP64 research; %s)" % (MAILTO or "no-contact")

@@ -8,7 +8,10 @@ Pair omega = chain_omega(merged chain) | Omega_X(Lemma 4.1) | chain_omega(pseudo
 under-approximates the true reachable set and can only RAISE the max (sound direction).
 NOT modelled: types with 5^3 / underlined superscripts, (3)^4/3, non-consecutive touching (see notes in chat).
 """
-import re
+import os, re, sys
+_HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, _HERE)
+sys.path.insert(0, os.path.abspath(os.path.join(_HERE, "..", "ilp")))
 import hk_exact as H
 import ilps
  

@@ -9,7 +9,7 @@
 # Discord: ONE message that is edited in place, plus separate (pinging) messages only for events:
 #   edge finished, progress stalled, errors appeared, runner stopped updating, phase change, done.
 param(
-    [string]$StatusFile = (Join-Path $PSScriptRoot "..\calculations\cache\status.json"),
+    [string]$StatusFile = (Join-Path $PSScriptRoot "..\calculations\rooted\cache\status.json"),
     [string]$WebhookUrl = $env:DISCORD_WEBHOOK,
     [int]$IntervalSec   = 10,
     [int]$WindowMinutes = 15,    # rolling window for short-term worker throughput

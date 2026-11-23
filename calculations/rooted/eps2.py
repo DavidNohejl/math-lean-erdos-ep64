@@ -1,9 +1,9 @@
 """eps2.py - degraded excess eps for (a) the main large face L given the position of e0 in its cluster, (b) an extra large
 face L2 given the chain of faces adjacent to it in the leaf. Data: eps_loc.json (model Omega, see eps_table.py / eps_loc.py).
 Every entry: k, cluster sizes along f, variant name, eps (max over exact survivors), locs = face-index tuples where e0 can sit."""
-import json
+import json, os
 from fractions import Fraction as Fr
-DATA=json.load(open("eps_loc.json"))
+DATA=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "eps_loc.json")))
 for d in DATA: d["epsF"]=Fr(d["eps"]).limit_denominator(60)
 KS=sorted({d["k"] for d in DATA})
  

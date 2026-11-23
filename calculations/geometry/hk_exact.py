@@ -62,9 +62,12 @@ NOT MODELLED
   `ilps.lemma_5_7_bound`), the caller takes the max.
 """
  
-import itertools
+import itertools, os, sys
 from fractions import Fraction
- 
+
+_HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, _HERE)
+sys.path.insert(0, os.path.abspath(os.path.join(_HERE, "..", "ilp")))
 import ilps
  
 TARGET_POWERS = (4, 8, 16, 32, 64, 128)

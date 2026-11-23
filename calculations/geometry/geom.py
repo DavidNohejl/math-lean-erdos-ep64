@@ -119,7 +119,10 @@ def omega(spec, attside=None, ext_len=40):
     return out
 
 if __name__ == "__main__":
-    sys.path.insert(0, ".")
+    import os
+    _here = os.path.dirname(os.path.abspath(__file__))
+    sys.path.insert(0, _here)
+    sys.path.insert(0, os.path.abspath(os.path.join(_here, "..", "ilp")))
     import ilps, hk_exact as H
     bad = 0
     print(f"{'type':<22}{'Lemma 4.1 Omega':<26}{'geometry Omega':<30}status")

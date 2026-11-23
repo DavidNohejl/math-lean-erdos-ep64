@@ -5,9 +5,8 @@ from collections import deque
 from fractions import Fraction as Fr
 import concurrent.futures as cf
 
-sys.path.insert(0, '.')
-sys.path.insert(0, './claude')
-sys.path.insert(0, './claude/claude')
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
 
 PRESETS = {
     19: ["6,3,6,5,3", "5,3,9,3,5"],
@@ -19,7 +18,7 @@ MAXL_G = 2
 
 
 def find_bin():
-    for b in ("./grow_root.exe", "./grow_root", "./claude/grow_root.exe", "./claude/grow_root"):
+    for b in (os.path.join(HERE, "grow_root.exe"), os.path.join(HERE, "grow_root"), "./grow_root.exe", "./grow_root"):
         if os.path.exists(b):
             return os.path.abspath(b)
     sys.exit("grow_root binary not found (compile: g++ -O2 -std=c++17 -o grow_root grow_root.cpp)")

@@ -8,6 +8,7 @@ param(
 # Anchor calculations base folder relative to /tools
 $projectRoot = Resolve-Path (Join-Path $PSScriptRoot "..")
 $calcBase    = Join-Path $projectRoot "calculations"
+$rootedCache = Join-Path $calcBase "rooted\cache"
 $cacheBase   = Join-Path $calcBase "cache"
 
 # Strip .d if user included it, so we can test cleanly
@@ -17,6 +18,8 @@ $cleanName = $TargetDir -replace '\.d$', ''
 $candidatePaths = @(
     $TargetDir,
     "$TargetDir.d",
+    (Join-Path $rootedCache $cleanName),
+    (Join-Path $rootedCache "$cleanName.d"),
     (Join-Path $cacheBase $cleanName),
     (Join-Path $cacheBase "$cleanName.d"),
     (Join-Path $calcBase $cleanName),

@@ -50,17 +50,12 @@ blueprint/src/web.bbl
 __pycache__/
 .venv/
 
-# old search runs
-calculations/old_runs/
-
+# Build binaries, logs, and computation caches
 *.exe
 *.txt
-calculations/wip/HK/hk_rooted_v2/cache/
-calculations/wip/HK/claude/leaves*
-calculations/wip/HK/claude/logs/
-calculations/wip/HK/claude/spec*
-calculations/wip/HK/claude/out_*
-calculations/wip/old_runs/
-
+calculations/old_runs/
+calculations/wip/
 calculations/cache/
-calculations/claude/r3/out
+calculations/rooted/cache/
+calculations/r3_closure/out/
+audits/specs/

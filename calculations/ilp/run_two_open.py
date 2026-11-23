@@ -15,8 +15,10 @@ import subprocess
 import sys
 from collections import deque
 
-sys.path.insert(0, ".")
-sys.path.insert(0, "./claude")
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOTED = os.path.abspath(os.path.join(HERE, "..", "rooted"))
+sys.path.insert(0, HERE)
+sys.path.insert(0, ROOTED)
 
 from score_leaf import parse
 
@@ -59,9 +61,9 @@ CASES = [
 
 def find_grow_root():
     for c in (
+        os.path.join(ROOTED, "grow_root.exe"), os.path.join(ROOTED, "grow_root"),
         "grow_root.exe", "grow_root",
         "./grow_root.exe", "./grow_root",
-        "claude/grow_root.exe", "claude/grow_root",
         "../grow_root.exe", "../grow_root",
     ):
         if os.path.exists(c):

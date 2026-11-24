@@ -144,23 +144,31 @@ def main():
         for idx, k in enumerate(ks, 1):
             gtable = geom_le18 if k <= 18 else geom_ge19
             if zero_pseudo and k in (17, 18):
-                # Interior-only variants (every edge producing om is shared by 2 faces of e) cannot lie
-                # on any external 9-face g9 \notin F(e), so g9_exempt=False is exact for them.
-                g9_flags = {
-                    (e, j): (g9_exempt and has_outer)
-                    for e in range(E.N)
-                    for j, (_, _, _, has_outer) in enumerate(gtable[e][1])
-                }
-                std_v, _, per_var = T.solve_k_variants(k, D_shift[k], g9_exempt=g9_exempt, g9_flags=g9_flags, workers=args.jobs)
+                # Exact per-edge G - e0 solver: each non-base edge ed of e gets its own tight
+                # (g9_modes, disj_t), then surviving edges are grouped by (om_e, eps_fr) into compact entries.
+                std_v, _, chain_sizes_by_e, edge_recs = T.solve_k_edges(k, D_shift[k], g9_exempt=g9_exempt, workers=args.jobs)
                 assert 4 - k + std_v <= 1e-6, f"STD failed at k={k}: {4 - k + std_v}"
-                for e in range(E.N):
+                by_e = {}
+                for e, ed, om_e, eff_g9, disj_t, inc_chain, ear_only, v, _ in edge_recs:
+                    ch = 4 - k + v
+                    if ch <= 1e-6:
+                        continue
+                    eps_fr = Fr(ch).limit_denominator(60)
+                    by_e.setdefault(e, {}).setdefault((om_e, eps_fr), {"locs": set(), "ear_only": False})
+                    rec = by_e[e][(om_e, eps_fr)]
+                    if ear_only:
+                        rec["ear_only"] = True
+                    else:
+                        rec["locs"].add(inc_chain)
+                for e in sorted(by_e):
                     name = E.NAMES[e]
-                    chain_sizes, vlist = gtable[e]
-                    for j, (_, locs, ear_only, _) in enumerate(vlist):
-                        v, _ = per_var[(e, j)]
-                        ch = 4 - k + v
-                        if ch > 1e-6:
-                            entries.append(_fmt_entry(k, name, j, chain_sizes, locs, ear_only, ch))
+                    chain_sizes = chain_sizes_by_e[e]
+                    # Index variants stably by (om_e, -eps_fr)
+                    keys = sorted(by_e[e].keys(), key=lambda x: (max(x[0]), sorted(x[0]), -x[1]))
+                    for j, (om_e, eps_fr) in enumerate(keys):
+                        rec = by_e[e][(om_e, eps_fr)]
+                        locs = [list(t) for t in sorted(rec["locs"])]
+                        entries.append(_fmt_entry(k, name, j, chain_sizes, locs, rec["ear_only"], float(eps_fr)))
             else:
                 for e in range(E.N):
                     name = E.NAMES[e]

@@ -20,9 +20,14 @@ def eps_main(k, sizes, e0_faces):
     return best
  
 def _compat_regular(S, d):
-    """S = list of (size, has_e0) along the run. True if chain S can contain an e0 face of variant d."""
+    """S = list of (size, has_e0) along the run (with (14, False) sentinels at ends bordering another >=14 face).
+    True if chain S can contain the e0 face(s) of variant d.
+    Every L in eps_loc.json has len(L) <= 2 and span <= 2 (if span==2, mid face is a depth-1 3-face),
+    so in any R >= 2 complete leaf all faces of L (and any intervening 3-face) are fully expanded and
+    must appear together on the same run: hence E == set(L)."""
     T=d["sizes"]; n=len(T); r=len(S)
     for L in d["locs"]:
+        Lset=set(L)
         for seq in (S, S[::-1]):
             for w in range(-r, n+1):
                 ok=True; E=set()
@@ -31,10 +36,7 @@ def _compat_regular(S, d):
                     if 0<=idx<n:
                         if T[idx]!=s: ok=False; break
                     if e: E.add(idx)
-                if not ok or not E: continue
-                if not E <= set(L): continue
-                # every face of L that falls on the visible window must be an e0 face of S
-                if any((0<=i-w<r) and not seq[i-w][1] for i in L): continue
+                if not ok or E!=Lset: continue
                 if not _merged_ok(seq, T, w): continue
                 return True
     return False

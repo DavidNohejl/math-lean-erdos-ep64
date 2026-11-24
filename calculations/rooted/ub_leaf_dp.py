@@ -143,16 +143,39 @@ def analyse(lf, epsL=Fr(2,3), epsL2=Fr(0), epsL2_d1=None, epsL2_deep=Fr(0)):
             (f1,s1,d1),(f2,s2,d2)=owners
             if d2==0: d0_nbr_sz[f1].add(s2)
             if d1==0: d0_nbr_sz[f2].add(s1)
+    # Map boundary vertices to preceding/following boundary edge flags along B:
+    # at a degree-2 endpoint of an L2 run, if the neighboring boundary edge has flag >= 1
+    # (main large face L [1] or another frozen extra large face L2' [>=10]), then by degree-3
+    # cubicity that >=14-face directly borders L2 adjacent to the run's end face -> sentinel (14, False).
+    mB = len(B)
+    b_idx_by_v = {B[ti][0]: ti for ti in range(mB)}
+    def _end_large_flags(run):
+        seg = run[2]
+        v0, v1 = seg[0][0], seg[-1][0]
+        if v0 == v1:
+            return False, False
+        i0 = b_idx_by_v.get(v0)
+        i1 = b_idx_by_v.get(v1)
+        left_big = (i0 is not None and len(g.rot[v0]) == 2 and B[(i0 - 1) % mB][1] >= 1)
+        right_big = (i1 is not None and len(g.rot[v1]) == 2 and B[i1][1] >= 1)
+        return left_big, right_big
+
     e2=Fr(0); epsmax=max(d["epsF"] for d in eps2.DATA if (EPS_KS is None or d["k"] in EPS_KS))
     for r in runs:
         if r[0]==11:
             if EPS_MODE=="chain":
                 S=[(o[1],o[2]==0) for o in owner_seq(lf,r) if o]
+                lb, rb = _end_large_flags(r)
+                if lb: S = [(14, False)] + S
+                if rb: S = S + [(14, False)]
                 e2+=eps2.eps_run(S, EPS_KS)
             else: e2+=epsL2_d1
         elif r[0]==12:
             if EPS_MODE=="chain":
                 S_ear=[(o[1], d0_nbr_sz[o[0]] if o[2]==1 else set()) for o in owner_seq(lf,r) if o]
+                lb, rb = _end_large_flags(r)
+                if lb: S_ear = [(14, set())] + S_ear
+                if rb: S_ear = S_ear + [(14, set())]
                 e2+=eps2.eps_run_d2(S_ear, EPS_KS)
             else: e2+=epsL2_deep
         elif r[0]<11: pass

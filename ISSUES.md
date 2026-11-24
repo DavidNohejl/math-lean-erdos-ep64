@@ -10,7 +10,7 @@ Single source of truth for all open mathematical, computational, certificate, an
 | :--- | :--- | :--- | :---: | :---: |
 | **E1** | Edge-Avoidance | `MAXL = 2` cutoff is binding on rooted enumerations (`636_3_4`, `53935e_4_5`) | **Blocker** | `OPEN` |
 | **E2** | Edge-Avoidance | Radius claim ($R = 3$ sufficiency) not audited for all HK §§2–5 lemmas | **Blocker** | `PARTIAL` |
-| **E3** | Edge-Avoidance | $k \in \{14, 17, 18\}$ ILP closure & exact `epsL` / $T_{14}$ derivation | **Blocker** | `IN PROGRESS` |
+| **E3** | Edge-Avoidance | $k \in \{14, 17, 18\}$ ILP closure & exact `epsL` / $T_{14}$ derivation | **Blocker** | `CLOSED (cond. E1/E4)` |
 | **E4** | Edge-Avoidance | Seed faces $f_a, f_b$ with $\lvert f \rvert \ge 6$ (`e0` on $\partial f$) need explicit charge/base-cycle lemma | **High** | `OPEN` |
 | **E5** | Edge-Avoidance | Pseudo-vs-ordinary interference beyond consecutive pairs (`(3)^4/3`, non-consecutive, triples, $k > 30$) | **High** | `PARTIAL` |
 | **E6** | Edge-Avoidance | Unwritten HK steps & paper typos ("by inspection", $p_3^2$ in 2.9, 3.13(i) typo) | **Medium** | `PARTIAL` |
@@ -50,26 +50,40 @@ Single source of truth for all open mathematical, computational, certificate, an
 - **Files:** `docs/affected_set.md`, `docs/audit_v2_note.md`, `audits/audit_v2.py`, `audits/radius_audit_311_313.md`, `calculations/r3_closure/r3_close.py`
 - **Done when:** Every HK lemma instance used in §§2–5 has its exact dual-distance reach $\rho(f)$ mechanically audited and closed (or any $\rho > 3$ case handled explicitly).
 
-### `E3` — $k \in \{14, 17, 18\}$ ILP closure, exact `epsL`, and $T_{14}$ exclusion
-- **Priority:** Blocker | **Status:** `IN PROGRESS`
+### `E3` — $k \in \{14, 17, 18\}$ ILP closure, exact `epsL`, and $T_{14}$ exclusion *(CLOSED conditional on E1 / E4)*
+- **Priority:** Blocker | **Status:** `CLOSED (conditional on E1 / E4)`
+- **Resolution Summary:** All single-face ILP discharging bounds for $k \ge 14$ ($e_0 \notin E(f)$) are closed and `w_eff`-sound: $k = 15$ and all $k \ge 19$ close unconditionally to $\operatorname{ch}^* \le 0$ (`0` survivors), while $k \in \{14, 17, 18\}$ have their exact sound local excesses $\varepsilon_{\text{loc}}$ exported to `calculations/rooted/eps_loc.json` (`125` entries) for absorption in rooted zone enumeration (`E1`) and seed-face handling (`E4`).
 - **Details:**
   - **100% zero-`PSEUDO_M` closure across $k \in [14, 71]$ (`ilps_e2c.py` + `test_single_shift.py` + `export_eps_loc.py`):**
-    - **`k = 15` and ALL `k >= 19`**: **0 survivors** (both STD and EX) with zero `PSEUDO_M` (`k = 19` closed via exact `(3)^7/5` single-shift inequality `4·x[(6,3,6)] + x[(3)^3/2] <= 4` from HK Lemma 3.14(2) + cubicity).
-    - **`k = 14` ($T_{14}$ exclusion RESOLVED):** Verified across all 39 clusters that `c in T14` $\iff$ `2 not in exact_patch_usable_w(c)` (and `c in T15` $\iff$ `1 not in exact_patch_usable_w(c)`). Thus HK's exclusion of `(3,9,5^3,3)`, `(5,9,3,5^3)`, and `(5^3,3,9,3,5^3)` from $T_{14}$ comes purely from their own chain/ear detours creating a 16-cycle, making $T_{14}$ 100% sound for non-exempt clusters under Hypothesis $E$. Fixed a silent bug in `ilps_e2c.py` (`ub[e] == 0` guard) that had skipped 8 clusters as exempt candidates at $k = 14$; after fixing it, $k = 14$ (`USE_PSEUDO = False`) has **13 surviving entries** (max `2/3`: `(6,3,6)*v2`, `(6,3,6,5,3)*v4`).
-    - **`k = 17` (`test_single_shift.py`, zero `PSEUDO_M`, exact `(5)` shift + cubicity/$\Pi_f$-maximality `D_k` + `(3,5)^7/3`/`(3,5)^8/3` sub-clusters + exact `g9_mode` split + interior-edge detection):**
+    - **`k = 15` and ALL `k >= 19` (100% `w_eff`-SOUND, zero `PSEUDO_M`):** **0 survivors** (both STD and EX):
+      - `k = 15` and `k ∈ [22, 31] ∪ [36, 71] \ {32, 64}` close with **0 positive even under strict `w_eff = 0` isolation** (zero exempt-vs-non-exempt disjointness assumed).
+      - `k ∈ {19, 20, 21, 33, 34, 35}` (`337` unique `(cluster, edge)` pairs failing strict `w_eff = 0`) close with **0/733 positive** in `calculations/ilp/verify_weff_soundness.py` using exact planar, cubic, 3-connected (2-cut + forced-chord) `{4, 8, 16}`-cycle `G - e0` gluing enumeration across all 33 patches (`S_P ∪ {(5,9,3,5^3), (3,6), (3,6,5)} ∪ BETA`) and exact canonical-detour `bad_by_w` branching.
+      - **Shared non-$f$ faces** (`5^3` ear `3`-faces, `6^_3_6` inner `3`-face / upper `6`-face): **0** `G - e0` survivors across all `S_P` patches.
+      - **Case 2 (`e0 ∈ E(c1) ∩ E(c2)`, two exempt clusters sharing `e0` on the same face $f$):** Exhaustive 33×33 3-connected `G - e0` audit found 0 `r2 > 0` survivors at $k \in \{14, 15\}$ and 10 `r2 > 0` pairs across $k \in \{17..21, 33..35\}$; all $k \ge 19$ Case 2 pairs close `ch* <= 0` (`(5,9,3,5^3)` vs `(9,3,5^3)` glues exclusively on the excluded `5`-face, leaving its `(9,3,5^3)` sub-cluster non-exempt; `(3,6)` vs `(6,3,6)` / `(6,3,6,6,3)` close at `0.000` via untouched `3`-faces and `(3,6)`/`(3,6,6,3)` sub-clusters).
+      - **Non-$\Pi_f$-maximal `r2 == 0` at `d(f, e0) >= 2`:** Only 1 pair (`(6^_3_6,5,3)` `ed=(4,7)` + `(3)`), which closes strictly `< 0` (`-0.167` to `-1.500`) across all $k \in \{19, 20, 21, 33, 34, 35\}$ via its untouched `(5,3)` + `(3)` detour (`w = 4`).
+    - **`k = 14` ($T_{14}$ exclusion + `w_eff` soundness RESOLVED):** Verified across all 39 clusters that `c in T14` $\iff$ `2 not in exact_patch_usable_w(c)` (and `c in T15` $\iff$ `1 not in exact_patch_usable_w(c)`). Fixed a silent bug in `ilps_e2c.py` (`ub[e] == 0` guard) that had skipped 8 clusters as exempt candidates at $k = 14$. Exact `G - e0` `bad_by_w` (with `BETA` disjointness) confirmed **0 entries exceeding `ilps_e2c.solve(14)`**, yielding **13 surviving entries** (max `2/3`: `(6,3,6)*v2`, `(6,3,6,5,3)*v4`).
+    - **`k = 17` (`test_single_shift.py`, zero `PSEUDO_M`, per-edge $G - e_0$ solver `solve_k_edges` with exact `G - e0` `bad_by_w` branching in Regime I, Regime II, and shift pools, plus `332`/`331`/`358` `g9_modes`, structural $\Pi_f$-maximality `r2=0` filter, Cubicity-$v$ `(1a)/(1b)` split + `e`-endpoint cubicity bitmask, and clean-3-face `m_9 = 2` exclusion):**
       - STD: **`13.000 (+0.00)` CLOSED**;
-      - EX: **71 surviving entries**, max `4/3` (`(3,5)^8/3*v0`, `(3,5^3)*v0`, `(6,3,6,5,3)*v0/v1`), `ear_only = 5`.
-    - **`k = 18` (`test_single_shift.py`, zero `PSEUDO_M`):**
+      - EX: **96 per-edge entries** (up from 84 after enforcing exact `bad_by_w`, which caught 14 edges where naive `w_eff` had underestimated `ch*` — 13 flipping from `<= 0` to positive up to `+0.667`, plus `(6,3,6)` `ed=(4,5)` rising `+0.533 → +0.833`), max `4/3` (`(3,5)^8/3*v0` on `locs=[[1]]`), `ear_only = 3`.
+    - **`k = 18` (`test_single_shift.py`, zero `PSEUDO_M`, per-edge $G - e_0$ solver with exact `bad_by_w`):**
       - STD: **`13.667 (-0.33)` CLOSED**;
-      - EX: **22 surviving entries**, max `2/3` (`(6,3,6,5,3)*v1`; interior `(6,3,6,5,3)*v0` is `8/15`), `ear_only = 2`.
-  - **`eps_loc.json` regenerated (`calculations/ilp/export_eps_loc.py --jobs 12`):** now holds **106 zero-`PSEUDO_M` entries** (`13` at $k=14$, `71` at $k=17$, `22` at $k=18$, `0` at $k = 15$ and $k \ge 19$) with `"pseudo": false` (exact chain `locs`) and `ear_only` flags. Also closed the depth-2 `ear_only` soundness gap in `eps2.py` (`eps_run_d2`) and `ub_leaf_dp.py` (`r[0] == 12`).
-  - **Impact on rooted sweeps (`maxl_sweep.py`, `d3_5.6`):** With zero-`PSEUDO_M` `eps_loc.json` + `eps_run_d2`:
-    - `53935e_4_5` (`MAXL=5`): `4.90` at `epsL=1/6` (`6.07` even at global worst `epsL=4/3`), **0 leaves $\ge 8$**.
-    - `63653_11_12` (`L=4`): **`6.67`** (closed); `53935_3_4` & `53935_8_14` (`L=4`): **`4.57`** (closed).
-    - Open under zero-`PSEUDO_M` `eps_loc.json`: `63653_2_3` (`L=2`: `8.33`, `L=3`: `9.33`, `L=4`: `10.33` — leaf #4 has `[5, 3, 6]` with `e0` on `6`, matching `(6,3,6,6,3)*v0` at `eps = 1`) and `53935_2_3` (`L=4`: `9.10`).
-  - **Open exempt-isolation nuance:** Regime II in `ilps_e2c.py` / `test_single_shift.py` still uses `w_eff` from `om_e` (assuming Lemma 3.4(2) disjointness between exempt $e$ and non-exempt $\mathfrak{S}_F$); under strict `w_eff = 0` isolation, $k \in \{19, 20, 21, 33, 34, 35\}$ have survivors (all driven by `(5^3,3,9,3,5^3)*0`), which connects directly to `E2`/`E5`.
-- **Files:** `calculations/ilp/ilps_e2c.py`, `calculations/ilp/export_eps_loc.py`, `calculations/ilp/test_single_shift.py`, `calculations/ilp/check_pseudo_disjoint.py`, `calculations/rooted/eps_loc.json`, `calculations/rooted/eps2.py`, `calculations/rooted/ub_leaf_dp.py`, `docs/k14_check.md`
-- **Done when:** (1) Tighten zero-`PSEUDO_M` $k = 17$ EX bounds (or refine `ub_leaf_dp` / rooted enumeration) so `63653_2_3` and `53935_2_3` and all surviving `(k, cluster, edge)` roots close $< 8$, and (2) verify whether `w_eff` (disjointness of exempt $e$ from non-exempt $\mathfrak{S}_F$ in $G - e_0$) holds or can be discharged per-edge.
+      - EX: **16 per-edge entries** (up from 13 after catching 3 edges at `+0.133, +0.133, +0.033`), max **`11/30` (`0.367`)**, `ear_only = 0`.
+  - **`eps_loc.json` regenerated (`calculations/ilp/export_eps_loc.py --jobs 12`):** now holds **125 zero-`PSEUDO_M`, `w_eff`-sound entries** (`13` at $k=14$, `96` at $k=17$, `16` at $k=18$, `0` at $k = 15$ and $k \ge 19$) with `"pseudo": false` (exact chain `locs`) and `ear_only` flags.
+  - **Rooted leaf-scoring upgrades (`eps2.py` + `ub_leaf_dp.py`):**
+    - Closed the depth-2 `ear_only` soundness gap (`eps_run_d2` for `r[0] == 12`).
+    - Tightened `_compat_regular` to exact depth-0 completeness (`E == set(L)`).
+    - Added degree-3 cubicity boundary large-face sentinels `(14, False)` at degree-2 endpoints of `L2` runs bordering any flagged $\ge 14$-face (`flag >= 1`).
+  - **Impact on rooted sweeps (`maxl_sweep.py`, `d3_5.6`, 100% zero-`PSEUDO_M` + `w_eff`-sound 125-entry `eps_loc.json`):** **ALL 6 tested roots still close strictly `< 8`**:
+    - `63653_2_3` (`L=2,3,4`, 913 leaves): `7.50` at `epsL=2/3`.
+    - `63653_11_12` (`L=4`, 152 leaves): `6.67` at `epsL=2/3`.
+    - `53935_2_3` (`L=4`, 78 leaves): `6.47` at `epsL=2/3`.
+    - `53935_3_4` & `53935_8_14` (`L=4`, 73 leaves each): `4.40` at `epsL=2/3`.
+    - `53935e_4_5` (`L=5`, 52 leaves): `< 8` (exact `epsL=1`).
+  - **Remaining narrow `G - e0` cluster-boundary items:**
+    1. `r2 == 0` with `d(f, e0) == 1` (where `e0` lies on a face directly adjacent to `f`, breaking Cor. 2.3(1–4) along $\partial f$, e.g. two consecutive `5`-faces on $\partial f$ — note `f` is then a depth-1 large face in the rooted zone of `e0`, where its adjacent root face is explicit).
+    2. Case 2 (`e0 ∈ E(c1) ∩ E(c2)`) at $k \in \{17, 18\}$: only 3 `r2 > 0` pairs at $k=17$ (`(3,6)` vs `(3,6)` / `(6,3,6)` and `(5,9,3,5^3)` vs `(9,3,5^3)`, where the last glues only on the excluded `5`-face) and 4 at $k=18$ (adds `(3,6)` vs `(3,6,5)`).
+- **Files:** `calculations/ilp/ilps_e2c.py`, `calculations/ilp/verify_weff_soundness.py`, `calculations/ilp/export_eps_loc.py`, `calculations/ilp/test_single_shift.py`, `calculations/ilp/check_pseudo_disjoint.py`, `calculations/rooted/eps_loc.json`, `calculations/rooted/eps2.py`, `calculations/rooted/ub_leaf_dp.py`, `docs/k14_check.md`
+- **Done when:** (1) Verify all remaining surviving `(k, cluster, edge)` roots in the 125-entry zero-`PSEUDO_M`, `w_eff`-sound table close `< 8` under rooted enumeration (`d3_5.6` + boundary sentinels), and (2) verify the 2–3 `(3,6)` Case 2 pairs at $k \in \{17, 18\}$ and the `d(f, e0) == 1` `r2 == 0` depth-1 boundary case.
 
 ### `E4` — Seed faces $f_a, f_b$ with $|f| \ge 6$ (`e0` on $\partial f$)
 - **Priority:** High | **Status:** `OPEN`

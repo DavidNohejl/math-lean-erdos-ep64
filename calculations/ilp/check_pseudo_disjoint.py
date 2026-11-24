@@ -52,6 +52,7 @@ PSEUDOS = {
     "(3,10)": ((0, 1, 2), [(1, 2, 3), (0, 1, 3, 4, 5, 6, 7, 8, 9, 10)], {0}, 1),
     "(9,3,5)": ((0, 1, 2, 3), [(1, 2, 4), (2, 3, 6, 5, 4), (0, 1, 4, 5, 7, 8, 9, 10, 11)], {0, 1}, 2),
     "(5)": ((0, 3), [(0, 3, 4, 2, 1)], set(), 0),
+    "(3,9,3)": ((0, 1, 2, 3), [(0, 1, 10), (1, 2, 11, 9, 8, 7, 6, 5, 10), (2, 3, 11)], {0, 2}, 1),
 }
 
 
@@ -385,6 +386,196 @@ def check_pair(pseudo_name, c2_name, k_list):
                         survivors[k]["r2_0" if is_r2_zero else "r2_pos"].append(tag)
                         break  # one surviving (r1, r2) suffices to mark this matching alive for k
     return survivors
+
+
+def check_pair_minus_e0(pseudo_name, c2_name, k, avoid_edge_in_c2=None, require_glued_edge_in_c2=None, allow_r2_0=True, forbid_r2_0_maximality=False, return_ends=False):
+    """Exact planar gluing verifier in G - e0: forbids `avoid_edge_in_c2` (in raw c2 coords) from
+    participating in any dyadic cycle. If `require_glued_edge_in_c2` is set, restricts to matchings
+    that actually glue that edge of c2 to the g-face of `pseudo_name`.
+    If `forbid_r2_0_maximality` is True, skips r2==0 gluings that violate structural Pi_f-maximality
+    (independent of cycles/e0):
+      - (3,9) meeting a 3-face of c2 adjacent to 5 or 6 -> (3,9,3,5)/(3,9,3,5^3)/(3,9,3,6) in S_all;
+      - (9,3,5) meeting a 3-face of c2 adjacent to 5 -> (5,3,9,3,5)/(5,3,9,3,5^3) in S_all;
+      - (3,9)/(9,3,5) meeting either end of (3,5^3) -> (9,3,5^3)/(9,5^3,3) in S_all.
+    Returns (r2_0_count, r2_pos_count) by default, or (r2_0_count, r2_pos_count, ends_mask) if return_ends=True
+    where ends_mask has bit 0 (1) if r2==0 glues to P2_raw[0] (left end) and bit 1 (2) if to P2_raw[-1] (right end)."""
+    P1, F1, base_fi, g_fi = PSEUDOS[pseudo_name]
+    p1 = parse_patch(P1, F1, reverse=False)
+    g_size = len(F1[g_fi])
+    if pseudo_name == "(3,9,3)":
+        # Both ends of g9 on \partial f are flanked by 3-faces -> free edges are g9's outer edges only, r2 >= 1
+        rev_v = p1["outer_v"][::-1]
+        rev_f = p1["outer_f"][::-1]
+        g_idx = [i for i, fi in enumerate(rev_f) if fi == g_fi]
+        g_free_v = [rev_v[i] for i in g_idx] + [rev_v[g_idx[-1] + 1]]
+        allow_r2_0 = False
+    else:
+        base_verts = set().union(*(F1[fi] for fi in base_fi))
+        rev_o1 = p1["outer_v"][::-1]
+        g_free_v = []
+        for v in rev_o1:
+            if v in base_verts:
+                break
+            g_free_v.append(v)
+    G = len(g_free_v) - 1
+
+    P2_raw, F2_raw = SF_PATCHES[c2_name]
+    # Keep both orientations with their endpoint bit:
+    # rev=False glues t2 = P2_raw[-1] (right end -> bit 1 = 2); rev=True glues t2 = P2_raw[0] (left end -> bit 0 = 1).
+    p2_variants = [
+        (2, parse_patch(P2_raw, F2_raw, reverse=False)),
+        (1, parse_patch(P2_raw, F2_raw, reverse=True)),
+    ]
+
+    r2_0_surv, r2_pos_surv, ends_mask = 0, 0, 0
+    for end_bit, p2 in p2_variants:
+        c2_v, c2_f = p2["outer_v"], p2["outer_f"]
+        q = len(c2_f)
+        off = max(max(cyc) for cyc in F1) + 10
+        e1_list = list(p1["edges"])
+        e2_list = [(u + off, v + off) for (u, v) in p2["edges"]]
+        s1, t1 = P1[0], P1[-1]
+        s2, t2 = p2["P"][0] + off, p2["P"][-1] + off
+        avoid_off = _e(avoid_edge_in_c2[0] + off, avoid_edge_in_c2[1] + off) if avoid_edge_in_c2 else None
+        req_off = _e(require_glued_edge_in_c2[0] + off, require_glued_edge_in_c2[1] + off) if require_glued_edge_in_c2 else None
+
+        valid_j = []
+        for j in range(q - 1):
+            fi = c2_f[j]
+            fsz = p2["face_sizes"][fi]
+            if g_size == 9 and fsz == 9:
+                continue
+            if g_size == 10 and fsz == 3 and any(p2["face_sizes"][nb] == 9 for nb in p2["face_adj"][fi]):
+                continue
+            valid_j.append(j)
+        valid_j_set = set(valid_j)
+        if req_off is not None and not any(_e(c2_v[j] + off, c2_v[j + 1] + off) == req_off for j in valid_j):
+            continue
+
+        matchings = []
+
+        def dfs(i_min, j_min, cur, used_faces, prev_i, prev_j):
+            if cur:
+                matchings.append(list(cur))
+            for i in range(i_min, G):
+                for j in range(j_min, q - 1):
+                    if j not in valid_j_set:
+                        continue
+                    fi = c2_f[j]
+                    if fi in used_faces:
+                        continue
+                    if prev_i is not None and ((i == prev_i + 1) != (j == prev_j + 1)):
+                        continue
+                    if allow_r2_0:
+                        if (i == 0) != (j == 0):
+                            continue
+                    else:
+                        if j == 0:
+                            continue
+                    cur.append((i, j))
+                    used_faces.add(fi)
+                    dfs(i + 1, j + 1, cur, used_faces, i, j)
+                    used_faces.remove(fi)
+                    cur.pop()
+
+        dfs(0, 0, [], set(), None, None)
+        base_p_len = (len(P1) - 1) + (len(p2["P"]) - 1)
+
+        for M in matchings:
+            is_r2_zero = allow_r2_0 and (M[0] == (0, 0))
+            if is_r2_zero and forbid_r2_0_maximality:
+                if c2_name == "(3,5^3)" and pseudo_name in ("(3,9)", "(9,3,5)"):
+                    continue
+                fi0 = c2_f[0]
+                if p2["face_sizes"][fi0] == 3:
+                    nb_sz = {p2["face_sizes"][nb] for nb in p2["face_adj"][fi0]}
+                    if pseudo_name == "(3,9)" and (5 in nb_sz or 6 in nb_sz):
+                        continue
+                    if pseudo_name == "(9,3,5)" and (5 in nb_sz):
+                        continue
+            if req_off is not None:
+                glued_c2 = {_e(c2_v[j] + off, c2_v[j + 1] + off) for _, j in M}
+                if req_off not in glued_c2:
+                    continue
+
+            parent = {}
+            def find(x):
+                while parent.get(x, x) != x:
+                    parent[x] = parent.get(parent[x], parent[x])
+                    x = parent[x]
+                return x
+            def union(a, b):
+                ra, rb = find(a), find(b)
+                if ra != rb:
+                    parent[rb] = ra
+
+            glued_e2 = set()
+            for i, j in M:
+                u1, v1 = g_free_v[i], g_free_v[i + 1]
+                u2, v2 = c2_v[j] + off, c2_v[j + 1] + off
+                union(u1, u2)
+                union(v1, v2)
+                glued_e2.add(_e(u2, v2))
+
+            edge_set = set()
+            bad = False
+            for u, v in e1_list:
+                ru, rv = find(u), find(v)
+                if ru == rv or _e(ru, rv) in edge_set:
+                    bad = True
+                    break
+                edge_set.add(_e(ru, rv))
+            if bad:
+                continue
+            for u, v in e2_list:
+                if _e(u, v) in glued_e2:
+                    continue
+                ru, rv = find(u), find(v)
+                if ru == rv or _e(ru, rv) in edge_set:
+                    bad = True
+                    break
+                edge_set.add(_e(ru, rv))
+            if bad:
+                continue
+
+            deg = defaultdict(int)
+            for u, v in edge_set:
+                deg[u] += 1
+                deg[v] += 1
+            deg[find(t1)] += 1
+            deg[find(s2)] += 1
+            if not is_r2_zero:
+                deg[find(t2)] += 1
+                deg[find(s1)] += 1
+            if any(d > 3 for d in deg.values()):
+                continue
+
+            avoid_mapped = _e(find(avoid_off[0]), find(avoid_off[1])) if avoid_off else None
+            base_w_edges = [(u, v, 1) for (u, v) in edge_set if _e(u, v) != avoid_mapped]
+            if has_dyadic_cycle(base_w_edges) is not None:
+                continue
+
+            rs1, rt1, rs2, rt2 = find(s1), find(t1), find(s2), find(t2)
+            rem = k - base_p_len
+            r2_vals = [0] if (is_r2_zero and rem >= 1) else (list(range(1, rem)) if not is_r2_zero else [])
+            for r2 in r2_vals:
+                r1 = rem - r2
+                w_edges = list(base_w_edges)
+                if r1 == 1 and _e(rt1, rs2) in edge_set:
+                    continue
+                w_edges.append((rt1, rs2, r1))
+                if r2 > 0:
+                    if r2 == 1 and _e(rt2, rs1) in edge_set:
+                        continue
+                    w_edges.append((rt2, rs1, r2))
+                if has_dyadic_cycle(w_edges) is None:
+                    if is_r2_zero:
+                        r2_0_surv += 1
+                        ends_mask |= end_bit
+                    else:
+                        r2_pos_surv += 1
+                    break
+    return (r2_0_surv, r2_pos_surv, ends_mask) if return_ends else (r2_0_surv, r2_pos_surv)
 
 
 def main():

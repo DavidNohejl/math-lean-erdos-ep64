@@ -58,6 +58,7 @@ def solve(s, raw, ex, kre, vrel, kvg, semi_unrel, ksemi, exempt_f):
 CAPSTD={9:Fr(1),10:Fr(4,3),11:Fr(3,2)}
 EPS_MODE='chain'; EPS_KS=None
 STD_DEPTH=None   # if set to d: faces with depth>=d use standard (non-degraded) caps
+UNAFF_D3=False   # if True: depth>=3 faces of size 9,10,11 with no depth<=2 neighbor in {3,5,6,9} get cap 0 (HK Lemma 5.6)
 def analyse(lf, epsL=Fr(2,3), epsL2=Fr(0), epsL2_d1=None, epsL2_deep=Fr(0)):
     if epsL2_d1 is None: epsL2_d1=epsL2
     rot=build(lf); g=G(rot)
@@ -113,13 +114,35 @@ def analyse(lf, epsL=Fr(2,3), epsL2=Fr(0), epsL2_d1=None, epsL2_deep=Fr(0)):
         ksemi=sum(t[3] for t in LOG if t[0]=='f' and t[2]==f and t[1] not in g.nbr[f])
         val=solve(s,raw,ex,kre,vr,kvg,su,ksemi,d==0)
         if val is None: infeasible=True; val=Fr(0)     # no consistent boundary: leaf impossible
+        if UNAFF_D3 and d >= 3 and s in (9, 10, 11):
+            has_d2_cluster_nbr = any(
+                h != o and h in known and known[h][1] <= 2 and known[h][0] in (3, 5, 6, 9)
+                for h, _ in g.across(f)
+            )
+            if not has_d2_cluster_nbr:
+                out[f] = (s, d, min(Fr(0), val), 'd3_5.6')
+                tot += out[f][2]
+                continue
         cp=CAPSTD.get(s) if (STD_DEPTH is not None and d>=STD_DEPTH and s in CAPSTD) else ub_leaf.CAP.get(s,Fr(4))
         ub=min(cp,val); out[f]=(s,d,ub,'dp'); tot+=ub
-    # eps for extra large faces (L2). Only an L2 adjacent to a face containing e0 (flag 11 = frozen at depth 1) can be degraded;
-    # its eps is bounded by the degraded cluster types compatible with the chain of faces along the run (eps2.eps_run).
+    # eps for extra large faces (L2).
+    # - flag 11 (depth 1): L2 touches a depth-0 face (e0 on a chain face) -> eps2.eps_run(S)
+    # - flag 12 (depth 2): L2 touches no depth-0 face, so e0 can only lie on a non-chain ear/cap face
+    #   (ear_only variants in eps_loc.json, e.g. 5^3 ear or upper 6-face of (6^6_5^6_6)) -> eps2.eps_run_d2(S_ear)
     from l2info import l2_runs, owner_seq
     import eps2
     runs,_=l2_runs(lf)
+    # Map each face index in lf['faces'] to the set of sizes of adjacent depth-0 faces
+    edge_owners={}
+    for fi,(s,d,cyc) in enumerate(lf['faces']):
+        for ti in range(len(cyc)):
+            edge_owners.setdefault(frozenset((cyc[ti-1],cyc[ti])), []).append((fi,s,d))
+    d0_nbr_sz=[set() for _ in range(len(lf['faces']))]
+    for owners in edge_owners.values():
+        if len(owners)==2:
+            (f1,s1,d1),(f2,s2,d2)=owners
+            if d2==0: d0_nbr_sz[f1].add(s2)
+            if d1==0: d0_nbr_sz[f2].add(s1)
     e2=Fr(0); epsmax=max(d["epsF"] for d in eps2.DATA if (EPS_KS is None or d["k"] in EPS_KS))
     for r in runs:
         if r[0]==11:
@@ -127,6 +150,11 @@ def analyse(lf, epsL=Fr(2,3), epsL2=Fr(0), epsL2_d1=None, epsL2_deep=Fr(0)):
                 S=[(o[1],o[2]==0) for o in owner_seq(lf,r) if o]
                 e2+=eps2.eps_run(S, EPS_KS)
             else: e2+=epsL2_d1
+        elif r[0]==12:
+            if EPS_MODE=="chain":
+                S_ear=[(o[1], d0_nbr_sz[o[0]] if o[2]==1 else set()) for o in owner_seq(lf,r) if o]
+                e2+=eps2.eps_run_d2(S_ear, EPS_KS)
+            else: e2+=epsL2_deep
         elif r[0]<11: pass
     e2+=(epsmax if EPS_MODE=="chain" else epsL2_d1)*max(0,(lf.get('nL') or len(runs))-len(runs))
     return tot+epsL+e2, out, infeasible

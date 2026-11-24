@@ -269,6 +269,11 @@ SOURCES = {"arxiv": src_arxiv, "openalex": src_openalex, "s2": src_s2, "crossref
 
 def main():
     global ALERT
+    _tools = os.path.abspath(os.path.join(_HERE, ".."))
+    if _tools not in sys.path:
+        sys.path.insert(0, _tools)
+    from discord_progress import DiscordProgress
+
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--only", help="comma list of: arxiv,openalex,s2,crossref,github,erdos")
     ap.add_argument("--all", action="store_true", help="print all hits, not just new ones")
@@ -280,25 +285,32 @@ def main():
     state = json.load(open(a.state, encoding="utf-8")) if os.path.exists(a.state) else {}
     seen = set(state.get("seen", []))
     allhits = []
-    for name in ("arxiv", "openalex", "s2", "crossref", "github"):
-        if name in want:
-            print("== %s ..." % name, flush=True)
-            try: allhits += SOURCES[name]()
-            except Exception as e: print("  %s failed: %s" % (name, e), file=sys.stderr)
-    if "erdos" in want:
-        print("== erdos / snapshots ...", flush=True); allhits += src_erdos(state)
-    new = [h for h in allhits if "%s|%s" % (h.source, h.key) not in seen]
-    show = [h for h in (allhits if a.all else new) if h.score >= a.min or h.source == "snapshot"]
-    show.sort(key=lambda h: (-h.score, h.date), reverse=False)
-    out = ["# Scoop check %s" % dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
-           "%d hits total, %d new since last run, %d shown (min score %d, alert >= %d)\n" % (len(allhits), len(new), len(show), a.min, ALERT)]
-    out += ["- " + h.line() for h in show]
-    rep = "\n".join(out); print("\n" + rep)
-    open(REPORT_FILE, "w", encoding="utf-8").write(rep + "\n")
-    state["seen"] = sorted(seen | {"%s|%s" % (h.source, h.key) for h in allhits}); state["last_run"] = today()
-    json.dump(state, open(a.state, "w", encoding="utf-8"), indent=1)
-    alerts = [h for h in new if h.score >= ALERT]
-    if alerts: print("\n%d NEW high-relevance hit(s) - read these first." % len(alerts)); sys.exit(2)
+    ordered_srcs = [s for s in ("arxiv", "openalex", "s2", "crossref", "github", "erdos") if s in want]
+    with DiscordProgress("scoop_check", total=len(ordered_srcs), detail="Checking literature sources...", unit="sources", ping_on_done=False) as dp:
+        for i, name in enumerate(ordered_srcs, 1):
+            if name == "erdos":
+                print("== erdos / snapshots ...", flush=True); allhits += src_erdos(state)
+            else:
+                print("== %s ..." % name, flush=True)
+                try: allhits += SOURCES[name]()
+                except Exception as e: print("  %s failed: %s" % (name, e), file=sys.stderr)
+            dp.update(i, detail=f"Checked {name} ({len(allhits)} hits so far)")
+        new = [h for h in allhits if "%s|%s" % (h.source, h.key) not in seen]
+        show = [h for h in (allhits if a.all else new) if h.score >= a.min or h.source == "snapshot"]
+        show.sort(key=lambda h: (-h.score, h.date), reverse=False)
+        out = ["# Scoop check %s" % dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
+               "%d hits total, %d new since last run, %d shown (min score %d, alert >= %d)\n" % (len(allhits), len(new), len(show), a.min, ALERT)]
+        out += ["- " + h.line() for h in show]
+        rep = "\n".join(out); print("\n" + rep)
+        open(REPORT_FILE, "w", encoding="utf-8").write(rep + "\n")
+        state["seen"] = sorted(seen | {"%s|%s" % (h.source, h.key) for h in allhits}); state["last_run"] = today()
+        json.dump(state, open(a.state, "w", encoding="utf-8"), indent=1)
+        alerts = [h for h in new if h.score >= ALERT]
+        if alerts:
+            top = "\n".join(f"- [{h.score}] {h.title} {h.url}" for h in alerts[:5])
+            dp.finish(f"{len(alerts)} NEW high-relevance hit(s)!\n{top}", ok=True, ping=True)
+            print("\n%d NEW high-relevance hit(s) - read these first." % len(alerts)); sys.exit(2)
+        dp.finish(f"{len(allhits)} hits total, {len(new)} new, 0 alerts", ok=True, ping=False)
 
 if __name__ == "__main__":
     main()

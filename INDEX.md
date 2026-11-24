@@ -10,6 +10,7 @@ Master navigation map for the **Erdős–Gyárfás Conjecture** research reposit
 erdos-ep-64/
 ├── readme.md                  # Quickstart & overview
 ├── INDEX.md                   # This file (complete project map)
+├── ISSUES.md                  # Single source of truth for all unresolved issues
 ├── status.md                  # Lean 4 3-connectivity proof status & open hypotheses
 ├── DavidNohejl/Erdos/         # Lean 4 formalization (15 tracked modules)
 ├── blueprint/                 # LeanBlueprint LaTeX sources & dependency graph
@@ -40,7 +41,8 @@ Core active verification of Heckman–Krakovski §5 discharging under Hypothesis
 | `calculations/ilp/ilps_e2c.py` | **Canonical HK §5 + Hypothesis $E$ ILP solver** using all 36 verified §8.3 patches (standard vs. per-edge degraded) | `python calculations/ilp/ilps_e2c.py [--pseudo]` |
 | `calculations/ilp/check_pseudo_disjoint.py` | Exhaustive planar gluing verifier for pseudocluster disjointness at $k \in \{17, 18, 19\}$ (Case 1 $r_2=0$ & Case 2 $r_2 \ge 1$) | `python calculations/ilp/check_pseudo_disjoint.py` |
 | `calculations/ilp/test_single_shift.py` | Tests $k \in \{17, 18\}$ (std & exempt) with zero `PSEUDO_M`, combining 9-face counting and single-pseudocluster shift | `python calculations/ilp/test_single_shift.py` |
-| `calculations/ilp/run_two_open.py` | Runs $R=3$ `grow_root` enumeration + leaf scoring for the 2 remaining open exempt edges from `ilps_e2c.py --pseudo` | `python calculations/ilp/run_two_open.py` |
+| `calculations/ilp/run_two_open.py` | Runs $R=3$ `grow_root_fast` parallel enumeration + `ub_leaf_dp` leaf scoring for the 2 worst exempt edges | `python calculations/ilp/run_two_open.py` |
+| `calculations/ilp/export_eps_loc.py` | Regenerates `calculations/rooted/eps_loc.json` directly from `ilps_e2c.py` across all 36 §8.3 patches | `python calculations/ilp/export_eps_loc.py` |
 | `calculations/ilp/open_two/` | Generated `.spec` and `.leaves` files for `(5,3,9,3,5^3)@(4,5)` and `(6,3,6)@(3,4)` | — |
 | `calculations/ilp/ilps.py` | Baseline HK §5 ILP reproduction (`CLUSTER_DATA`, `T14`, `lemma_5_7_bound`; imported by `calculations/geometry/`) | `python calculations/ilp/ilps.py` |
 
@@ -63,6 +65,7 @@ Enumerates planar patches around a degraded cluster or root face up to dual radi
 | `calculations/rooted/l2info.py` | Extracts adjacent face chains along frozen $L_2$ boundary runs |
 | `calculations/rooted/k14_v3.py` | Paper-form $k=14$ degraded-face check (see `docs/k14_check.md`) |
 | `calculations/rooted/runall_v4.py` | Parallel batch runner with prefix-splitting, caching, and `status.json` for `tools/monitor.ps1` |
+| `calculations/rooted/maxl_sweep.py` | Issue `E1` triage runner comparing leaves & `ub_leaf_dp` scores across increasing `MAXL` values |
 | `calculations/rooted/run_cluster.py` | Single-cluster enumeration + scoring wrapper |
 | `calculations/rooted/grow_sim.html` | Interactive browser-based face-growing patch simulator |
 
@@ -120,7 +123,7 @@ Exact sumset and consecutive pseudo-vs-ordinary pair-extension checks (see `docs
 | `audits/audit_v2.py` | Geometry-backed re-audit of HK 3.11(1.i) and 3.13(i) using `geomlite.py` |
 | `audits/classify_audit_v2.py` | Classifies surviving cases from `audit_v2.py` against $\mathfrak{S}_{\text{all}}$ |
 | `audits/drive_v2.py` | Driver building specs via `mkspec_v2.py` and invoking `grow_root` on audit cases |
-| `audits/mkspec_v2.py` | Spec generator for `(cluster, segment, |f'|)` patches |
+| `audits/mkspec_v2.py` | Spec generator for `(cluster, segment,` $\lvert f' \rvert$`)` patches |
 | `audits/geomlite.py` | Verbatim extract of `geom.py` patch builders (`UF`, `parse`, `build`, `build_stack`) |
 | `audits/audit311_313.py` | Original hand-built patch audit script (kept for reference against `audit_v2.py`) |
 
@@ -175,6 +178,7 @@ See `status.md` for detailed proof status and open hypotheses (`hBal`, `TSideRun
 
 | File | Purpose |
 | :--- | :--- |
+| `tools/discord_progress.py` | Shared stdlib-only Discord webhook live progress embed + rolling ETA reporter (used by all long-running Python scripts; reads `DISCORD_WEBHOOK` from env or `.env`) |
 | `tools/monitor.ps1` | Live progress monitor & Discord webhook reporter for `runall_v4.py` (reads `cache\status.json`) |
 | `tools/discord.ps1` | One-shot Discord status ping for a specific cache run directory |
 | `tools/pending.ps1` | Inspects pending split prefixes in `cache\*_L2.d` directories |
@@ -184,13 +188,6 @@ See `status.md` for detailed proof status and open hypotheses (`hBal`, `TSideRun
 
 ---
 
-## 7. Open Proof Weak Links (Computational / Hypothesis $E$ Track)
+## 7. Unresolved Issues
 
-Distilled tracking checklist for closing the computational proof:
-1. **Radius claim ($R=3$ sufficiency):** Complete edge-level certificate audits beyond HK 3.11 and 3.13(i) (3.8, 3.9, 3.13(ii)).
-2. **Large faces ($\ge 14$) inside the audit zone:** Bound degraded large face + zone neighbors jointly via `grow_root` + `ub_leaf_dp` / `r3_closure`.
-3. **$\varepsilon(k)$ / degraded-cluster model & $k \in \{14, 17, 18\}$:** Replace heuristic slacks with exact per-edge degraded $\Omega'$ (`ilps_e2c.py`, `test_single_shift.py`, `run_two_open.py`).
-4. **Pseudo-vs-ordinary interference:** Extend consecutive pair checks to non-consecutive, `(10,3,10)`, and triple interactions (`check_pseudo_disjoint.py`, `hk_pair_ext_missing.py`).
-5. **Unwritten HK steps & paper typos:** Mechanically verify steps proved "by inspection" or "similarly" in HK (2013) against `HK_paper/` verified tables.
-6. **Enumeration completeness (`MAXL` & cap-hit prefixes):** Triage roots reaching `nL=2` with `--maxl 3` and close any cap-hit prefixes via deeper splitting.
-7. **Lean formalization gap:** Keep reduction + certificate checker modular; remove `hBal` via edge contraction (Ducoffe–Dumitru Lemma 2.1, see `status.md`).
+All open mathematical, computational, certificate, and Lean 4 formalization issues are tracked in one place: **[`ISSUES.md`](ISSUES.md)** (`E1`–`E7`, `P1`–`P3`, `L1`–`L3`).

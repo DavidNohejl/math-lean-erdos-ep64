@@ -57,7 +57,7 @@ def _merged_ok(seq, T, w):
 def _compat_pseudo(S, d):
     base=d["base"]; has3=any(s==3 and e for s,e in S); has35=any(s in (3,5) and e for s,e in S)
     return has3 if base.startswith("(3)^") else has35
- 
+
 def eps_run(S, ks=None):
     """S: list of (size, has_e0). Returns max eps over compatible degraded variants (0 if none)."""
     best=Fr(0)
@@ -66,4 +66,39 @@ def eps_run(S, ks=None):
         if d["pseudo"]:
             if _compat_pseudo(S,d): best=max(best,d["epsF"])
         elif _compat_regular(S,d): best=max(best,d["epsF"])
+    return best
+
+def _compat_ear(S_ear, d):
+    """S_ear: list of (size, d0_nbr_sizes_set) for faces along a depth-2 L2 run (flag 12).
+    True if a depth-1 face along the run touches a depth-0 non-chain ear/cap face (3-face for 5^3,
+    or 6-face for (6^6_5^6_6)) and the visible face sequence is compatible with d['sizes']."""
+    if not d.get("ear_only"): return False
+    T=d["sizes"]; n=len(T); r=len(S_ear); base=d["base"]
+    if base=="(6^6_5^6_6)":
+        need_d0=6
+        valid_pos={0,1,2}
+    else:
+        need_d0=3
+        # 5^3 ear sits on a 5-face in T (pos 1 in (3,5^3); pos 4 in (5,3,9,3,5^3); pos 0 or 4 in (5^3,3,9,3,5^3))
+        if base=="(5,3,9,3,5^3)": valid_pos={4}
+        else: valid_pos={i for i,s in enumerate(T) if s==5}
+    for seq in (S_ear, S_ear[::-1]):
+        plain=[(s, False) for s,_ in seq]
+        for w in range(-r, n+1):
+            ok=True; hit=False
+            for j,(s,d0s) in enumerate(seq):
+                idx=w+j
+                if 0<=idx<n:
+                    if T[idx]!=s: ok=False; break
+                    if idx in valid_pos and need_d0 in d0s: hit=True
+            if ok and hit and _merged_ok(plain, T, w):
+                return True
+    return False
+
+def eps_run_d2(S_ear, ks=None):
+    """Max degraded eps for a depth-2 L2 run (flag 12) whose e0 can only lie on a non-chain ear/cap face."""
+    best=Fr(0)
+    for d in DATA:
+        if ks and d["k"] not in ks: continue
+        if _compat_ear(S_ear, d): best=max(best, d["epsF"])
     return best

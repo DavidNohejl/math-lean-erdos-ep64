@@ -6,7 +6,11 @@ from fractions import Fraction as Fr
 import concurrent.futures as cf
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+TOOLS = os.path.abspath(os.path.join(HERE, "..", "..", "tools"))
 sys.path.insert(0, HERE)
+sys.path.insert(0, TOOLS)
+
+from discord_progress import DiscordProgress
 
 PRESETS = {
     19: ["6,3,6,5,3", "5,3,9,3,5"],
@@ -18,7 +22,12 @@ MAXL_G = 2
 
 
 def find_bin():
-    for b in (os.path.join(HERE, "grow_root.exe"), os.path.join(HERE, "grow_root"), "./grow_root.exe", "./grow_root"):
+    for b in (
+        os.path.join(HERE, "grow_root_fast.exe"), os.path.join(HERE, "grow_root_fast"),
+        os.path.join(HERE, "grow_root.exe"), os.path.join(HERE, "grow_root"),
+        "./grow_root_fast.exe", "./grow_root_fast",
+        "./grow_root.exe", "./grow_root",
+    ):
         if os.path.exists(b):
             return os.path.abspath(b)
     sys.exit("grow_root binary not found (compile: g++ -O2 -std=c++17 -o grow_root grow_root.cpp)")
@@ -214,6 +223,9 @@ def main():
               edges_total=len(edges), edges_done=len(edges) - len(todo_edges), current_edge="",
               pending_edge=0, pending_later=sum(init_pending.values()), running=0, queued=0,
               runs_ok=0, splits_ok=0, timeouts_run=0, timeouts_split=0, errors=0)
+    dp = DiscordProgress(f"runall_v4 (L={a.maxl}, {len(edges)} edges)", total=len(edges),
+                         detail=f"{len(todo_edges)} edges to run, {a.jobs} workers", unit="edges")
+    dp.start()
     def write_status(**kw):
         ST.update(kw); ST["ts"] = time.time(); ST["elapsed"] = ST["ts"] - t0
         try:
@@ -223,6 +235,13 @@ def main():
             os.replace(tmp, status_path)
         except OSError:
             pass          # reader may hold the file open; try again next time
+        dp.update(
+            done=ST["edges_done"],
+            total=ST["edges_total"],
+            detail=(f"Phase: `{ST['phase']}` | Edge: `{ST['current_edge'] or '-'}` | "
+                    f"Active: {ST['running']} Queued: {ST['queued']} | "
+                    f"Runs OK: {ST['runs_ok']} Splits: {ST['splits_ok']} Errors: {ST['errors']}"),
+        )
     write_status()
     last_status = 0.0
 
@@ -358,6 +377,11 @@ def main():
 
     json.dump(summary, open("summary.json", "w"), indent=1)
     write_status(phase="done")
+    all_closed = all(r["status"].startswith("CLOSED") for r in summary) and not bad
+    dp.finish(
+        f"{len(summary)} cases scored | " + ", ".join(f"k={r['k']} {r['status']}" for r in summary[:6]),
+        ok=all_closed,
+    )
     print("\nSUMMARY")
     for r in summary:
         print(f"  k={r['k']:<3}{str(tuple(r['cluster'])):<20}{r['status']:<20} strict {r['worst_strict']:.2f}  std3 {r['worst_std3']:.2f}")

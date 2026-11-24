@@ -23,16 +23,24 @@ def cases():
                 out.append((name, i, s, seg, dfp))
     return out
 if __name__ == "__main__":
+    _tools = os.path.abspath(os.path.join(HERE, "..", "tools"))
+    if _tools not in sys.path: sys.path.insert(0, _tools)
+    from discord_progress import DiscordProgress
+
     R = int(sys.argv[1]); maxls = [int(x) for x in sys.argv[2].split(",")]; cap = sys.argv[3]
-    for name, i, s, seg, dfp in cases():
-        spec = f"specs/{re.sub(r'[^0-9a-z]+','_',name)}_{i}_{s}_R{R}.spec"; os.makedirs("specs", exist_ok=True)
-        mkspec.build_spec(name, i, s, R, spec)
-        res = []
-        for ml in maxls:
-            r = subprocess.run([_grow_root_bin(), spec, cap, SIZES, str(ml)], capture_output=True, text=True, timeout=3000).stdout.strip()
-            m = re.search(r"nodes=(\d+)( \(CAP HIT\))? complete_leaves=(\d+)", r)
-            res.append(f"L{ml}:" + ("IMPOSSIBLE" if "impossible" in r else (m.group(3) + ("+CAP" if m.group(2) else "")) ))
-        print(f"{name:22} seg{i} |f'|={s} dfp={dfp} {seg!s:20}", " ".join(res), flush=True)
+    all_cases = cases()
+    with DiscordProgress(f"drive_v2 (R={R}, L={sys.argv[2]})", total=len(all_cases), unit="cases") as dp:
+        for idx, (name, i, s, seg, dfp) in enumerate(all_cases, 1):
+            spec = f"specs/{re.sub(r'[^0-9a-z]+','_',name)}_{i}_{s}_R{R}.spec"; os.makedirs("specs", exist_ok=True)
+            mkspec.build_spec(name, i, s, R, spec)
+            res = []
+            for ml in maxls:
+                r = subprocess.run([_grow_root_bin(), spec, cap, SIZES, str(ml)], capture_output=True, text=True, timeout=3000).stdout.strip()
+                m = re.search(r"nodes=(\d+)( \(CAP HIT\))? complete_leaves=(\d+)", r)
+                res.append(f"L{ml}:" + ("IMPOSSIBLE" if "impossible" in r else (m.group(3) + ("+CAP" if m.group(2) else "")) ))
+            print(f"{name:22} seg{i} |f'|={s} dfp={dfp} {seg!s:20}", " ".join(res), flush=True)
+            dp.update(idx, detail=f"{name} seg{i} |f'|={s}: {' '.join(res)}")
+        dp.finish(f"Finished {len(all_cases)} audit cases (R={R})", ok=True)
  
  
 def adj_cases(R, maxls, cap):

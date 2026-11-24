@@ -51,6 +51,7 @@ PSEUDOS = {
     "(3,9)": ((0, 1, 2), [(1, 2, 3), (0, 1, 3, 4, 5, 6, 7, 8, 9)], {0}, 1),
     "(3,10)": ((0, 1, 2), [(1, 2, 3), (0, 1, 3, 4, 5, 6, 7, 8, 9, 10)], {0}, 1),
     "(9,3,5)": ((0, 1, 2, 3), [(1, 2, 4), (2, 3, 6, 5, 4), (0, 1, 4, 5, 7, 8, 9, 10, 11)], {0, 1}, 2),
+    "(5)": ((0, 3), [(0, 3, 4, 2, 1)], set(), 0),
 }
 
 
@@ -387,40 +388,56 @@ def check_pair(pseudo_name, c2_name, k_list):
 
 
 def main():
-    # 1. Sanity check against HK Lemma 3.14 (k=17, 18)
-    print("=== Sanity Check: HK Lemma 3.14 (k=17, 18) ===")
-    l314_pairs = [
-        ("(3,9)", "(6,3,6)"),
-        ("(3,9)", "(3,5,6,3)"),
-        ("(3,9)", "(3,9,3,5^3)"),
-        ("(3,9)", "(3,5^3)"),
-        ("(3,10)", "(6,3,6)"),
-    ]
-    for p, c2 in l314_pairs:
-        s = check_pair(p, c2, [17, 18])
-        print(f"  {p:<7} vs {c2:<12}: k=17 (r2=0:{len(s[17]['r2_0'])}, r2>0:{len(s[17]['r2_pos'])}) | "
-              f"k=18 (r2=0:{len(s[18]['r2_0'])}, r2>0:{len(s[18]['r2_pos'])})")
+    import os, sys
+    _tools = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
+    if _tools not in sys.path:
+        sys.path.insert(0, _tools)
+    from discord_progress import DiscordProgress
 
-    # 2. Full sweep for k in {17, 18}
     ks = [17, 18]
-    print("\n=== Full Disjointness Sweep: Pseudoclusters vs S_F (k=17, 18) ===")
-    for p in ("(3,9)", "(3,10)", "(9,3,5)"):
-        print(f"\n--- Pseudocluster {p} ---")
-        for k in ks:
-            disj, c1_only, c2_live = [], [], []
-            for c2 in SF_PATCHES:
-                s = check_pair(p, c2, [k])[k]
-                if not s["r2_0"] and not s["r2_pos"]:
-                    disj.append(c2)
-                elif not s["r2_pos"]:
-                    c1_only.append((c2, len(s["r2_0"]), s["r2_0"][0]))
-                else:
-                    c2_live.append((c2, len(s["r2_0"]), len(s["r2_pos"]), s["r2_pos"][0]))
-            print(f"  k={k}: DISJOINT={len(disj)}/{len(SF_PATCHES)}")
-            if c1_only:
-                print(f"    Case 1 only (r2=0): {[(x[0], x[1]) for x in c1_only]}")
-            if c2_live:
-                print(f"    Case 2 LIVE (r2>0): {[(x[0], x[1], x[2]) for x in c2_live]}")
+    pseudos = ("(3,9)", "(3,10)", "(9,3,5)")
+    total_pairs = len(pseudos) * len(ks) * len(SF_PATCHES)
+    done_pairs = 0
+
+    with DiscordProgress("check_pseudo_disjoint (k=17,18)", total=total_pairs, detail="Sanity checks...", unit="pairs") as dp:
+        # 1. Sanity check against HK Lemma 3.14 (k=17, 18)
+        print("=== Sanity Check: HK Lemma 3.14 (k=17, 18) ===")
+        l314_pairs = [
+            ("(3,9)", "(6,3,6)"),
+            ("(3,9)", "(3,5,6,3)"),
+            ("(3,9)", "(3,9,3,5^3)"),
+            ("(3,9)", "(3,5^3)"),
+            ("(3,10)", "(6,3,6)"),
+        ]
+        for p, c2 in l314_pairs:
+            s = check_pair(p, c2, [17, 18])
+            print(f"  {p:<7} vs {c2:<12}: k=17 (r2=0:{len(s[17]['r2_0'])}, r2>0:{len(s[17]['r2_pos'])}) | "
+                  f"k=18 (r2=0:{len(s[18]['r2_0'])}, r2>0:{len(s[18]['r2_pos'])})")
+
+        # 2. Full sweep for k in {17, 18}
+        print("\n=== Full Disjointness Sweep: Pseudoclusters vs S_F (k=17, 18) ===")
+        summary_parts = []
+        for p in pseudos:
+            print(f"\n--- Pseudocluster {p} ---")
+            for k in ks:
+                disj, c1_only, c2_live = [], [], []
+                for c2 in SF_PATCHES:
+                    s = check_pair(p, c2, [k])[k]
+                    if not s["r2_0"] and not s["r2_pos"]:
+                        disj.append(c2)
+                    elif not s["r2_pos"]:
+                        c1_only.append((c2, len(s["r2_0"]), s["r2_0"][0]))
+                    else:
+                        c2_live.append((c2, len(s["r2_0"]), len(s["r2_pos"]), s["r2_pos"][0]))
+                    done_pairs += 1
+                    dp.update(done_pairs, detail=f"{p} k={k} vs {c2} (disjoint={len(disj)})")
+                print(f"  k={k}: DISJOINT={len(disj)}/{len(SF_PATCHES)}")
+                if c1_only:
+                    print(f"    Case 1 only (r2=0): {[(x[0], x[1]) for x in c1_only]}")
+                if c2_live:
+                    print(f"    Case 2 LIVE (r2>0): {[(x[0], x[1], x[2]) for x in c2_live]}")
+                summary_parts.append(f"{p}@{k}:{len(disj)}/{len(SF_PATCHES)}")
+        dp.finish(" | ".join(summary_parts), ok=True)
 
 
 if __name__ == "__main__":

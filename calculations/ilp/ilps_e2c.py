@@ -261,13 +261,17 @@ def subcases():
     return C
 
 def k19_branches(e, om_e):
-    """Exact 3-way split on non-exempt (3,6,5)/(3,6) vs DISJ_365 at k=19."""
+    """Exact 3-way split on non-exempt (3,6,5)/(3,6) vs DISJ_365 at k=19,
+    intersected with the exact (3)^7/5 single-shift bound (Lemma 3.14(2) + cubicity):
+    if a non-exempt (3)^7/5 is present (Omega={0,1,7,8}, w1=8), its disjoint non-exempt
+    subset {(6,3,6) [M=4], (3)^3/2 [M=1]} satisfies 4*x[(6,3,6)] + x[(3)^3/2] <= 4
+    (for |C_rem|<=1 trivially, and for |C_rem|>=2 by Lemma 4.2 since 19+8+[0,5] hits 32)."""
     d_cnt = {m: 1 for m in DISJ_365}
     d_m = {m: M_and_omega(IDX[m], 19)[0] for m in DISJ_365}
     e_in_d = (e is not None and NAMES[e] in DISJ_365_SET)
     w_d = max((w for w in om_e if w <= 13), default=0) if e_in_d else 0
 
-    branches = [
+    base_branches = [
         [({"(3,6,5)": 1}, 0, 0), ({"(3,6)": 1}, 0, 0)],
     ]
     for cname, cm, om_c, extra in (
@@ -277,11 +281,16 @@ def k19_branches(e, om_e):
         base = extra + [({cname: 1}, 1, None)]
         # Sub-branch a: 0 non-exempt DISJ_365 clusters (check single-pair hit with exempt DISJ_365)
         if not (e_in_d and any((19 + w0 + we) in POW for w0 in om_c for we in om_e)):
-            branches.append(base + [(d_cnt, 0, 0)])
+            base_branches.append(base + [(d_cnt, 0, 0)])
         # Sub-branch b: >= 1 non-exempt DISJ_365 cluster -> Lemma 4.2 full interval [0, cm + sum(M_d)]
         cap_d = 12 - cm - w_d
         if cap_d >= 1:
-            branches.append(base + [(d_cnt, 1, None), (d_m, None, cap_d)])
+            base_branches.append(base + [(d_cnt, 1, None), (d_m, None, cap_d)])
+
+    branches = []
+    for sc in base_branches:
+        branches.append(sc + [({"(3)^7/5": 1}, 0, 0)])
+        branches.append(sc + [({"(3)^7/5": 1}, 1, None), ({"(6,3,6)": 4, "(3)^3/2": 1}, None, 4)])
     return branches
 
 def fmt_sol(x):
@@ -311,8 +320,9 @@ def solve(k, sc=None, e=None, om_e=None):
         if hits_om(om_e, k):
             return -np.inf, None
         if ub[e] == 0:
-            if not hits_om(om_list[e], k):
-                return -np.inf, None
+            # At k=14 (resp. 15), allowed(e) is False iff 2 (resp. 1) is in the exact patch usable_w(e),
+            # even when HK's Lemma 4.1 lower bound om_list[e] omits 2; at k>=17, ub[e]==0 iff hits_om(om_list[e], k).
+            # Whenever the degraded variant om_e avoids POW, e is allowed once (ub[e] = 1).
             ub[e] = 1
         lb[e] = 1
 
@@ -448,21 +458,30 @@ def solve_k(k, mode):
     return best, who, best_sol
 
 if __name__ == "__main__":
+    import os
+    _tools = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "tools"))
+    if _tools not in sys.path:
+        sys.path.insert(0, _tools)
+    from discord_progress import DiscordProgress
+
     nvar = sum(len(v) for v in VARIANTS_GE19)
     print(f"Loaded 36 §8.3 patches ({nvar} degraded variants across {N} cluster entries; pseudo={USE_PSEUDO})")
     print(f"{'k':>3} {'k-4':>4} | {'std':>7} {'ch*':>6} | {'exempt':>7} {'ch*':>6} {'worst e0 variant':<28} | witness (if POS)")
+    ks = [k for k in range(14, 72) if k not in POW]
     allok_std, allok_ex = True, True
-    for k in range(14, 72):
-        if k in POW: continue
-        s, _, ssol = solve_k(k, "std")
-        x, w, xsol = solve_k(k, "exempt")
-        ok_s = (4 - k + s <= 1e-6)
-        ok_x = (4 - k + x <= 1e-6)
-        allok_std &= ok_s
-        allok_ex &= ok_x
-        if k <= 24 or not ok_s or not ok_x or k in (33, 34, 35):
-            wit = ""
-            if not ok_s: wit += f"STD={ssol} "
-            if not ok_x: wit += f"EX={xsol}"
-            print(f"{k:3d} {k-4:4d} | {s:7.3f} {4-k+s:+6.2f} | {x:7.3f} {4-k+x:+6.2f} {w:<28} | {wit}", flush=True)
+    with DiscordProgress(f"ilps_e2c (pseudo={USE_PSEUDO})", total=len(ks), detail="k=14..71", unit="k-values") as dp:
+        for idx, k in enumerate(ks, 1):
+            s, _, ssol = solve_k(k, "std")
+            x, w, xsol = solve_k(k, "exempt")
+            ok_s = (4 - k + s <= 1e-6)
+            ok_x = (4 - k + x <= 1e-6)
+            allok_std &= ok_s
+            allok_ex &= ok_x
+            if k <= 24 or not ok_s or not ok_x or k in (33, 34, 35):
+                wit = ""
+                if not ok_s: wit += f"STD={ssol} "
+                if not ok_x: wit += f"EX={xsol}"
+                print(f"{k:3d} {k-4:4d} | {s:7.3f} {4-k+s:+6.2f} | {x:7.3f} {4-k+x:+6.2f} {w:<28} | {wit}", flush=True)
+            dp.update(idx, detail=f"k={k} | std={4-k+s:+.2f} | exempt={4-k+x:+.2f} ({w})")
+        dp.finish(f"std all ch*<=0: {allok_std} | exempt all ch*<=0: {allok_ex}", ok=(allok_std and allok_ex))
     print(f"std all ch*<=0: {allok_std} | exempt all ch*<=0: {allok_ex}")

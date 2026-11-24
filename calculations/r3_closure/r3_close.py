@@ -135,7 +135,20 @@ def refine(lf, Z, KS=(14, 17, 19)):
             if has_cycle(edges, nv, e, closes) is None: surv.append((tuple(sorted(e)), tup))
     return surv
 
+def _grow_idx(item):
+    idx, args = item
+    return idx, grow(args)
+
+def _score_idx(item):
+    idx, lf = item
+    return idx, score(lf)
+
 def main():
+    _tools = os.path.abspath(os.path.join(HERE, "..", "..", "tools"))
+    if _tools not in sys.path:
+        sys.path.insert(0, _tools)
+    from discord_progress import DiscordProgress
+
     ap = argparse.ArgumentParser(); ap.add_argument("row"); ap.add_argument("maxl", nargs="?", type=int, default=4)
     ap.add_argument("--split", type=int, default=0); ap.add_argument("--jobs", type=int, default=os.cpu_count() or 1)
     ap.add_argument("--cap", type=int, default=30000000); ap.add_argument("--timeout", type=int, default=240)
@@ -146,39 +159,58 @@ def main():
     row = ROWS[int(a.row)]; tg = tag(row, a.maxl); os.makedirs("out", exist_ok=True)
     sp = f"out/{tg}.spec"; mkspec.build_spec(row[0], row[1], row[2], 3, sp, fedge=row[3])
     t0 = time.time(); jobs = []; dumps = []
-    if a.split:
-        pf = f"out/{tg}.prefixes"; d0 = f"out/{tg}.root.dump"
-        r = grow((sp, a.cap, a.maxl, a.timeout, d0, {"GR_SPLIT": str(a.split), "GR_SPLITFILE": pf}))
-        if r is None: print("TIMEOUT in split pass"); return
-        dumps.append(d0); pre = [l.strip() for l in open(pf) if l.strip()]
-        for k, p in enumerate(pre): jobs.append((sp, a.cap, a.maxl, a.timeout, f"out/{tg}.p{k}.dump", {"GR_PREFIX": p}))
-        print(f"split depth {a.split}: {len(pre)} prefixes")
-    else:
-        jobs.append((sp, a.cap, a.maxl, a.timeout, f"out/{tg}.dump", {}))
-    for j in jobs:
-        if os.path.exists(j[4]): os.remove(j[4])
-    with Pool(a.jobs) as P: res = P.map(grow, jobs)
-    bad = [i for i, r in enumerate(res) if r is None or r[1]]
-    nl = sum(r[2] for r in res if r) + (0 if not a.split else 0)
-    for j in jobs: dumps.append(j[4])
-    leaves = []
-    for d in dumps:
-        if os.path.exists(d): leaves += parse(d)
-    print(f"row {row} MAXL={a.maxl}: jobs={len(jobs)} timeouts/cap={len(bad)} leaves={len(leaves)} ({time.time()-t0:.0f}s)")
-    if bad: print("UNDECIDED: jobs", bad[:20], "(timeout or node cap)")
-    with Pool(a.jobs) as P: sc = P.map(score, leaves)
-    worst = max(((z + e) for z, e in sc), default=Fr(0))
-    fails = [i for i, (z, e) in enumerate(sc) if z + e >= 8]
-    print(f"leaf scores Z+eps: max={float(worst):.3f}  failing(>=8)={len(fails)}")
-    if fails:
-        real = []
-        for i in fails:
-            sv = refine(leaves[i], sc[i][0])
-            print(f"  leaf {i}: Z={sc[i][0]} eps={sc[i][1]} surviving (e0,sizes) after explicit-size cycle test: {len(sv)}")
-            if sv: real.append(i)
-        fails = real
-    verdict = "CLOSED" if not bad and not fails else ("OPEN(leaf >= 8)" if fails else "UNDECIDED")
-    print(f"VERDICT {verdict} for L<= {a.maxl}")
+    with DiscordProgress(f"r3_close row={a.row} {row[0]} (L<={a.maxl})", detail="Preparing prefixes...", unit="jobs") as dp:
+        if a.split:
+            pf = f"out/{tg}.prefixes"; d0 = f"out/{tg}.root.dump"
+            r = grow((sp, a.cap, a.maxl, a.timeout, d0, {"GR_SPLIT": str(a.split), "GR_SPLITFILE": pf}))
+            if r is None:
+                print("TIMEOUT in split pass")
+                dp.finish("TIMEOUT in split pass", ok=False)
+                return
+            dumps.append(d0); pre = [l.strip() for l in open(pf) if l.strip()]
+            for k, p in enumerate(pre): jobs.append((sp, a.cap, a.maxl, a.timeout, f"out/{tg}.p{k}.dump", {"GR_PREFIX": p}))
+            print(f"split depth {a.split}: {len(pre)} prefixes")
+        else:
+            jobs.append((sp, a.cap, a.maxl, a.timeout, f"out/{tg}.dump", {}))
+        for j in jobs:
+            if os.path.exists(j[4]): os.remove(j[4])
+        dp.update(0, total=len(jobs), detail=f"Enumerating {len(jobs)} jobs...", force=True)
+        res = [None] * len(jobs)
+        done_j = 0
+        with Pool(a.jobs) as P:
+            for idx, r in P.imap_unordered(_grow_idx, enumerate(jobs)):
+                res[idx] = r
+                done_j += 1
+                dp.update(done_j, total=len(jobs), detail=f"Enum: {done_j}/{len(jobs)} jobs")
+        bad = [i for i, r in enumerate(res) if r is None or r[1]]
+        for j in jobs: dumps.append(j[4])
+        leaves = []
+        for d in dumps:
+            if os.path.exists(d): leaves += parse(d)
+        print(f"row {row} MAXL={a.maxl}: jobs={len(jobs)} timeouts/cap={len(bad)} leaves={len(leaves)} ({time.time()-t0:.0f}s)")
+        if bad: print("UNDECIDED: jobs", bad[:20], "(timeout or node cap)")
+        sc = [None] * len(leaves)
+        if leaves:
+            dp.update(0, total=len(leaves), detail=f"Scoring {len(leaves)} leaves...", force=True)
+            done_l = 0
+            with Pool(a.jobs) as P:
+                for idx, s in P.imap_unordered(_score_idx, enumerate(leaves)):
+                    sc[idx] = s
+                    done_l += 1
+                    dp.update(done_l, total=len(leaves), detail=f"Scoring: {done_l}/{len(leaves)} leaves")
+        worst = max(((z + e) for z, e in sc), default=Fr(0))
+        fails = [i for i, (z, e) in enumerate(sc) if z + e >= 8]
+        print(f"leaf scores Z+eps: max={float(worst):.3f}  failing(>=8)={len(fails)}")
+        if fails:
+            real = []
+            for i in fails:
+                sv = refine(leaves[i], sc[i][0])
+                print(f"  leaf {i}: Z={sc[i][0]} eps={sc[i][1]} surviving (e0,sizes) after explicit-size cycle test: {len(sv)}")
+                if sv: real.append(i)
+            fails = real
+        verdict = "CLOSED" if not bad and not fails else ("OPEN(leaf >= 8)" if fails else "UNDECIDED")
+        print(f"VERDICT {verdict} for L<= {a.maxl}")
+        dp.finish(f"VERDICT {verdict} | leaves={len(leaves)} max={float(worst):.3f} bad={len(bad)}", ok=(verdict == "CLOSED"))
 
 if __name__ == "__main__":
     main()

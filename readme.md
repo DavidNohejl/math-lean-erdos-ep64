@@ -7,7 +7,8 @@ This repository combines a **Lean 4 formalization + LeanBlueprint** of structura
 ## Start Here
 
 - **[INDEX.md](INDEX.md)** — Complete map of every Lean module, ILP solver, C++ patch enumerator, HK paper check, audit, and research note.
-- **[status.md](status.md)** — Current status of the Lean 4 3-connectivity formalization and open hypotheses.
+- **[ISSUES.md](ISSUES.md)** — Single tracker for all unresolved issues across the computational proof, certificates, and Lean formalization.
+- **[status.md](status.md)** — Detailed notes on the Lean 4 3-connectivity formalization and open hypotheses.
 - **[docs/notation_dictionary_and_master_cluster_taxonomy.md](docs/notation_dictionary_and_master_cluster_taxonomy.md)** — Notation dictionary and 34-cluster Heckman–Krakovski taxonomy.
 - **[docs/windows_blueprint_setup.md](docs/windows_blueprint_setup.md)** — Local `erdos-basic` junction setup and Windows `doc-gen4` + `leanblueprint` build guide.
 
@@ -16,6 +17,7 @@ This repository combines a **Lean 4 formalization + LeanBlueprint** of structura
 ```text
 .
 ├── INDEX.md                 # Master project index
+├── ISSUES.md                # Unresolved issues tracker
 ├── status.md                # Lean proof status
 ├── DavidNohejl/Erdos/       # Lean 4 formalization
 ├── blueprint/               # LeanBlueprint LaTeX sources
@@ -47,4 +49,7 @@ python calculations/ilp/check_pseudo_disjoint.py
 
 # Compile rooted C++ enumerator (from calculations/rooted/)
 g++ -O3 -std=c++17 -o grow_root.exe grow_root.cpp
+
+# Optional: enable Discord progress + ETA notifications for all long-running scripts
+Copy-Item .env.example .env   # then set DISCORD_WEBHOOK=... inside .env (gitignored)
 ```

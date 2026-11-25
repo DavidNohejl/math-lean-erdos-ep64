@@ -138,3 +138,24 @@ We systematically tried to break the proof on every plausible weak point:
 - [x] **BH5 — Adversarial real-graph test (including graphs with 4/8-cycles ONLY through $e_0$):** **PASSED.**
   - Tested 128 random 3-connected cubic planar graphs (1,914 seed edges, all with $\{4,8,16\}$-cycles through $e_0$) plus truncated tetrahedron, truncated dodecahedron (`4/8-free`), $C_{60}$ (`4/8-free`), and surgical 4-face-at-$e_0$ perturbations of $C_{60}$ and truncated dodecahedron (7 edges where the *only* 4/8-cycles in $G$ pass through $e_0$).
   - Across **2,298 seed edges $e_0$**: **0 conservation errors**, **0 rule anomalies without $G - e_0$ dyadic cycles**, **0 seed bound counterexamples**, and **0 non-seed $\operatorname{ch}^*(f) > 0$ counterexamples** (all 15,982 positive non-seed face instances had a verified dyadic cycle in $G - e_0$).
+
+---
+
+## 7. Simplified Minimal Variant for Lean 4 Formalization (Keeping Both Versions)
+
+For **human readability / matching HK's exact $\frac{17}{18}$ rate** (and proving $\operatorname{ch}^*(f) \le 0$ for non-seed $|f| \ge 72$ directly), the full 9-class / 3,285-state proof in Section 4 ([`verify_e4_virtual11.py`](../calculations/density/verify_e4_virtual11.py)) is ideal.
+
+For **Lean 4 formalization** (where minimizing geometric lemmas and kernel-checked certificate size dominates), [`calculations/density/verify_virtual11_minimal.py`](../calculations/density/verify_virtual11_minimal.py) (stdlib-only, runs in **0.60s**) proves a strictly smaller, 100%-sound conservative variant (`unit_w_min >= unit_charge_v11` verified on all 24,040 valid 9-class transitions):
+
+| Component of Lemma 3 | Full Proof (`verify_e4_virtual11.py`) | Minimal Proof (`verify_virtual11_minimal.py`) |
+| :--- | :--- | :--- |
+| **Face classes** | 9 (`3, 5, 5e, 5b, 6, 7, 9, 10, 11`) | **6** (`3, 5, 5e, 6, 9, X`), merging `{7, 10, ≥11} -> X` and absorbing `5b` into `5` |
+| **Semi-adjacent `sg`** | 4 (`0, 1, 2, 3`) | **3** (`0, 1, 3`), merging `(6^_3_6)` and `(6^_9_6)` into `sg = 1` |
+| **Lemma 2.9(1)** (`(5, 6^_3_6, 5/6)`) | Required (20 gluing checks) | **Eliminated** (0 cases) |
+| **Ear quadruples `(X, 3, 5e, h)`** | 10 forbidden 4-face pairs | **Eliminated** — replaced by 1 triple `(3, 5e, 6)` (Cor. 2.3(4)) |
+| **`(a, 3, 5, 3, e)` 5-tuples** | 3 pairs `(3,3), (5,5), (9,9)` | **Only `(9, 3, 5, 3, 9)`** (1 pattern) |
+| **Cor. 3.3 chains** | 4 chains (`56366, 56365, 63656, 636636`) | **Only 2 chains:** `(5, 6, 3, 6, 5)` and `(6, 3, 6, 6, 3, 6)` (or add `(5,6,3,6,6)` for `scale = 120`, $\rho = \frac{23}{24}$) |
+| **`sg = 3` exclusions (Lemma 3.8 / 2.15)** | `(3,6,[sg=3],6)` + all `|g1| in {3,5,6,7,9}` gluings | **1 rigid 0-gluing triangle lemma:** adjacent `sg = (3, 1)` adds the single edge `(11, 12)` to $S_5$, giving one fixed 16-cycle |
+| **Density bound $\rho$ & seed bound** | $\rho = \frac{17}{18}$, $\operatorname{ch}^*(f_a) \le 4 - \frac{|f_a|}{18}$ | $\rho = \frac{47}{48}$ ($\operatorname{ch}^*(f_a) \le 4 - \frac{|f_a|}{48}$), or $\rho = \frac{23}{24}$ with `(5,6,3,6,6)` |
+| **Compressed automaton size** | 3,285 states, 24,680 edges | **161 states, 838 edges** (`scale = 240`, integer $\phi \in [0, 310]$); or **162 states, 840 edges** (`scale = 120`, $\phi \in [0, 170]$) |
+| **Small seeds `|f_a| in {3, 4, 5, 6}`** | `11/3, 10/3, 10/3, 11/3` | **Exact same:** `11/3, 10/3, 10/3, 11/3` (all strictly $< 4 - |f_a|/48$) |

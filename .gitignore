@@ -45,6 +45,7 @@ blueprint/src/web.bbl
 *.blg
 
 *.pdf
+!paper/erdos_gyarfas_cubic_planar.pdf
 
 # python
 __pycache__/

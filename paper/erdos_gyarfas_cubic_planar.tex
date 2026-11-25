@@ -1,0 +1,439 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage[expansion=false]{microtype}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=green!45!black,urlcolor=blue!60!black]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\ch}{ch}
+\DeclareMathOperator{\fr}{fr}
+\DeclareMathOperator{\Chain}{Chain}
+\newcommand{\st}{\tilde{s}}
+\newcommand{\Sall}{\mathfrak{S}_{\mathrm{all}}}
+\newcommand{\SP}{\mathfrak{S}_{P}}
+\newcommand{\SF}{\mathfrak{S}_{F}}
+\newcommand{\Piv}{\Pi_f^{\mathrm{v11}}}
+\newcommand{\Upsv}{\Upsilon_f^{\mathrm{v11}}}
+
+\title{\textbf{The Erd\H{o}s--Gy\'arf\'as Conjecture for All Cubic Planar Graphs}\\[4pt]
+\large Removing $3$-Connectivity via Universal Virtual-$11$ Discharging}
+
+\author{David Nohejl\\
+\small\texttt{davenohejl@gmail.com}}
+
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+In 1995, Paul Erd\H{o}s and Andr\'as Gy\'arf\'as conjectured that every graph of minimum degree at least $3$ contains a simple cycle whose length is a power of two. Heckman and Krakovski (2013) established the conjecture for $3$-connected cubic planar graphs, proving that every such graph contains a $2^m$-cycle with $2 \le m \le 7$. In this paper, we remove the $3$-connectivity hypothesis and prove that \emph{every} finite simple cubic planar graph contains a simple cycle of length $2^m$ for some $2 \le m \le 7$.
+
+Our proof establishes a stronger edge-avoiding theorem: for every $3$-connected cubic planar graph $G$ and every edge $e_0 \in E(G)$, the graph $G - e_0$ contains a $2^m$-cycle with $2 \le m \le 7$. Rather than re-engineering the entire Heckman--Krakovski discharging analysis around $e_0$, we introduce the \emph{Universal Virtual-$11$ Reduction}: inside Heckman--Krakovski Rules~(1)--(15), we relabel only the two faces $f_a, f_b$ incident to $e_0$ to virtual size $\st(f_a) = \st(f_b) = 11$ while retaining their true Euler initial charges $4 - |f|$. This quarantines $e_0$ completely inside $\{f_a, f_b\}$: every non-seed face $f \notin \{f_a, f_b\}$ satisfies $\ch^*(f) \le 0$ by standard Heckman--Krakovski discharging (supplemented by exact mechanical verification of the unwritten steps and zero-forced-chord cluster disjointness), while an exact rational potential certificate on a finite local-exclusion automaton proves $\ch^*(f) \le 4 - |f|/18 < 4$ for both seed faces $f \in \{f_a, f_b\}$ of \emph{arbitrary} sizes $|f_a|, |f_b| \ge 3$, contradicting Euler's total charge $8$. We also present a compressed $161$-state, $838$-edge minimal variant ($\rho = 47/48$) designed for formal verification in Lean~4.
+\end{abstract}
+
+\tableofcontents
+\bigskip
+
+% ==============================================================================
+\section{Introduction and Main Results}
+% ==============================================================================
+
+In 1995, Erd\H{o}s and Gy\'arf\'as~\cite{erdos1995some} conjectured that every graph with minimum degree at least $3$ contains a simple cycle whose length is a power of two ($2^m$ for some integer $m \ge 2$). Despite substantial progress on restricted graph classes---including $K_{1,m}$-free graphs~\cite{shauger1998results}, planar claw-free graphs~\cite{daniel2001planar}, sparse and dense regimes~\cite{verstraete2005unavoidable,sudakov2008cycle}, and computational searches~\cite{royle1997small,markstrom2004extremal,salehi2011experimental}---the full conjecture remains open.
+
+A landmark milestone was achieved by Heckman and Krakovski~\cite{heckman2013erdos}, who proved the conjecture for $3$-connected cubic planar graphs: every $3$-connected cubic planar graph contains a $2^m$-cycle with $2 \le m \le 7$. Their proof relies critically on $3$-connectivity so that the dual graph is simple (two distinct faces share at most one edge) and every face boundary is a simple cycle.
+
+In this work, we remove the $3$-connectivity requirement for cubic planar graphs.
+
+\begin{theorem}[Main Theorem]\label{thm:main}
+Every finite simple cubic planar graph contains a simple cycle of length $2^m$ for some $m \in \{2, 3, 4, 5, 6, 7\}$.
+\end{theorem}
+
+Theorem~\ref{thm:main} follows from a strictly stronger edge-avoiding theorem for $3$-connected cubic planar graphs (referred to as \emph{Hypothesis~$E$} in our companion Lean~4 formalization).
+
+\begin{theorem}[Edge-Avoiding Theorem / Hypothesis $E$]\label{thm:edge-avoiding}
+Let $G$ be a $3$-connected cubic planar graph and let $e_0 \in E(G)$. Then $G - e_0$ contains a simple cycle of length $2^m$ for some $m \in \{2, 3, 4, 5, 6, 7\}$.
+\end{theorem}
+
+\subsection{Why the Universal Virtual-\texorpdfstring{$11$}{11} Reduction Works}
+
+At first glance, proving Theorem~\ref{thm:edge-avoiding} by discharging appears to require re-doing the entire Heckman--Krakovski (HK) analysis in $G - e_0$, tracking how a distinguished edge $e_0$ degrades nearby clusters, small faces, and integer linear programs. Indeed, an early approach along those lines required massive rooted case enumerations around $e_0$.
+
+The key observation of this paper is that \emph{none of that machinery is necessary}. In a cubic plane graph, Euler's formula supplies a total initial charge of
+\[
+  \sum_{v \in V(G)} (4 - \deg_G(v)) + \sum_{f \in F(G)} (4 - |f|) = 8.
+\]
+A single edge $e_0$ is incident to only \emph{two} faces $f_a, f_b$. To obtain a contradiction against $8$, we do \emph{not} need $\ch^*(f_a) \le 0$ and $\ch^*(f_b) \le 0$; it suffices to prove:
+\begin{enumerate}[label=(\roman*)]
+  \item $\ch^*(f) \le 0$ for every non-seed face $f \notin \{f_a, f_b\}$, and
+  \item $\ch^*(f_a) < 4$ and $\ch^*(f_b) < 4$ (regardless of $|f_a|$ and $|f_b|$, even if $|f_a| \in \{3, 4, 5, 6, 8, 16, 32, 64\}$).
+\end{enumerate}
+By relabeling $\st(f_a) = \st(f_b) = 11$ inside HK Rules~(1)--(15) while keeping true initial charges $4 - |f|$:
+\begin{itemize}
+  \item Every face with virtual size $\st(h) \le 10$ is guaranteed to be \emph{non-seed} ($h \notin \{f_a, f_b\}$). Hence no seed face ever triggers small-face rules, enters a cluster in $\Piv$, or participates in a $(3,9)/(3,10)$ pseudocluster. Moreover, in every HK discharging rule, an external neighbor of size $11$ is the \emph{minimum-charge} neighbor. Thus every non-seed face $f \notin \{f_a, f_b\}$ inherits $\ch^*(f) \le 0$ from standard HK discharging using only cycles strictly inside non-seed faces (hence avoiding $e_0$).
+  \item On each seed face $f \in \{f_a, f_b\}$, because the partner seed has virtual class $11$ and all other neighbors are non-seed, purely local non-seed $\{3, 5, 6, 9\}$ exclusions (which never use any edge of $f_a$ or $f_b$, hence never use $e_0$) already bound the per-edge charge inflow by $\rho = \frac{17}{18} < 1$ (and by $\rho = \frac{47}{48} < 1$ in a minimal $161$-state variant). This gives $\ch^*(f) \le 4 - |f|/18 < 4$ for every $|f| \ge 3$, so $\ch^*(f_a) + \ch^*(f_b) \le 8 - (|f_a| + |f_b|)/18 < 8$, contradicting Euler's $8$.
+\end{itemize}
+
+\begin{remark}[Sanity Litmus Tests]\label{rem:litmus}
+The mechanism relies sharply on the exact match between Euler's constant $8$, the number of faces incident to one edge ($2$), and the strict inequality $\rho < 1$:
+\begin{itemize}
+  \item \emph{Avoiding a vertex $v_0$:} A vertex touches $3$ faces, giving budget $4 + 4 + 4 = 12 > 8$; the method fails immediately (and indeed avoiding a vertex is false on $K_4$).
+  \item \emph{Avoiding two edges $e_0, e_1$:} Two edges touch up to $4$ faces ($16 > 8$); the method fails.
+  \item \emph{If $\rho$ were $1$ instead of $17/18$:} We would obtain $4 + 4 = 8$, with zero contradiction margin.
+  \item \emph{Non-cubic planar graphs ($\delta \ge 3$):} Vertex splitting does not preserve cycle lengths, so Theorem~\ref{thm:main} does not settle general planar graphs of minimum degree at least $3$.
+\end{itemize}
+\end{remark}
+
+% ==============================================================================
+\section{Reduction from General Cubic Planar Graphs to Theorem~\ref{thm:edge-avoiding}}
+% ==============================================================================
+
+All graphs in this paper are finite and simple. For $S \subseteq V(G)$, let $\partial_G(S)$ denote the set of edges of $G$ with exactly one endpoint in $S$, and let $G[S]$ denote the subgraph induced by $S$. Recall that in a cubic graph, $3$-edge-connectivity and $3$-connectivity are equivalent (for $|V(G)| \ge 4$).
+
+\begin{lemma}[Leaf-Cut Reduction]\label{lem:reduction}
+Assume Theorem~\ref{thm:edge-avoiding}. Then Theorem~\ref{thm:main} holds.
+\end{lemma}
+
+\begin{proof}
+Suppose for a contradiction that $G$ is a minimum-order counterexample to Theorem~\ref{thm:main}: a finite simple cubic planar graph with no $2^m$-cycle ($2 \le m \le 7$). By minimality, $G$ is connected. If $G$ is $3$-edge-connected, then $G$ is $3$-connected (as $G$ is cubic and simple, hence $|V(G)| \ge 4$), so Theorem~\ref{thm:edge-avoiding} applied to any edge of $G$ produces a $2^m$-cycle in $G$, a contradiction.
+
+Thus $G$ has an edge cut of size $1$ or $2$. We analyze two cases.
+
+\medskip
+\noindent\textbf{Case 1: $G$ has a bridge (a $1$-edge cut).}
+Choose a nonempty proper subset $S \subsetneq V(G)$ of \emph{minimum cardinality} such that $|\partial_G(S)| = 1$, and write $\partial_G(S) = \{u v\}$ with $u \in S$ and $v \notin S$.
+
+\emph{Subcase 1a: No proper nonempty subset $T \subsetneq S$ satisfies $|\partial_G(T)| = 2$.}
+By minimality of $S$, no proper nonempty $T \subsetneq S$ satisfies $|\partial_G(T)| \le 2$ (noting $|\partial_G(T)| = 0$ is impossible since $G$ is connected). Since $\sum_{x \in S} \deg_{G[S]}(x) = 3|S| - 1$ is even, $|S|$ is odd. If $|S| = 3$, the two vertices in $S \setminus \{u\}$ would have degree $3$ inside a $3$-vertex simple graph, impossible; hence $|S| \ge 5$. Let $w_1, w_2 \in S \setminus \{u\}$ be the two distinct neighbors of $u$ in $G[S]$. We claim $w_1 w_2 \notin E(G)$: otherwise, $T_0 := S \setminus \{u, w_1, w_2\}$ is nonempty (as $|S| \ge 5$) and strictly smaller than $S$, while every edge leaving $T_0$ must be the third edge incident to $w_1$ or $w_2$, giving $|\partial_G(T_0)| \le 2$, contradicting our assumption.
+
+Form the graph $H := G[S \setminus \{u\}] + e_0$ by adding the new edge $e_0 := w_1 w_2$. Then:
+\begin{itemize}
+  \item $H$ is simple (as $w_1 w_2 \notin E(G)$) and cubic ($w_1, w_2$ lose $u$ and gain $e_0$, while every other vertex of $S \setminus \{u\}$ retains all three neighbors in $S \setminus \{u\}$).
+  \item $H$ is planar, as it is obtained from the subgraph $G[S]$ by suppressing the degree-$2$ vertex $u$ (a topological minor of $G$).
+  \item $H$ is $3$-edge-connected: suppose $B \subsetneq S \setminus \{u\}$ is a nonempty proper subset with $|\partial_H(B)| \le 2$. Replacing $B$ by $(S \setminus \{u\}) \setminus B$ if necessary, assume $w_2 \notin B$. If $w_1 \notin B$, then $\partial_G(B) = \partial_H(B)$ has size at most $2$. If $w_1 \in B$, then $e_0 \in \partial_H(B)$, so $\partial_G(B) = (\partial_H(B) \setminus \{e_0\}) \cup \{u w_1\}$ also has size at most $2$. In either case $B \subsetneq S$ satisfies $|\partial_G(B)| \le 2$, a contradiction.
+\end{itemize}
+Hence $H$ is a $3$-connected cubic planar graph. By Theorem~\ref{thm:edge-avoiding}, $H - e_0 = G[S \setminus \{u\}] \subseteq G$ contains a $2^m$-cycle ($2 \le m \le 7$), a contradiction.
+
+\emph{Subcase 1b: Some proper nonempty subset $T \subsetneq S$ satisfies $|\partial_G(T)| = 2$.}
+Choose such a $T \subsetneq S$ of minimum cardinality. Then no proper nonempty subset of $T$ has edge boundary of size $\le 2$ (none of size $1$ by minimality of $S$, none of size $2$ by minimality of $T$). Moreover, $G - T$ is connected: if $G - T$ had a connected component $K$ not containing $V(G) \setminus S$, then $K \subsetneq S$. Since $G$ is connected, $\partial_G(K) \subseteq \partial_G(T)$ cannot contain both edges of $\partial_G(T)$ (otherwise $T \cup K$ would be disconnected from $V(G) \setminus (T \cup K) \supseteq V(G) \setminus S$). Thus $|\partial_G(K)| = 1$ with $|K| < |S|$, contradicting the minimality of $S$. We now finish exactly as in Case~2 below with $T$.
+
+\medskip
+\noindent\textbf{Case 2: $G$ is $2$-edge-connected, and $T \subsetneq V(G)$ is a minimum-cardinality nonempty proper subset with $|\partial_G(T)| = 2$.}
+(This also handles Subcase~1b, where $G - T$ is already known to be connected and no proper nonempty subset of $T$ has $|\partial_G| \le 2$.) Note that when $G$ is $2$-edge-connected, $G - T$ is automatically connected, since two components of $G - T$ would each have edge boundary of size $1$.
+
+Write $\partial_G(T) = \{p u_p, q u_q\}$ with $p, q \in T$ and $u_p, u_q \notin T$.
+\begin{itemize}
+  \item $p \ne q$: If $p = q$, then $\deg_{G[T]}(p) = 1$, so $T \setminus \{p\}$ is nonempty and $|\partial_G(T \setminus \{p\})| = 1$, contradicting minimality of $T$.
+  \item $p q \notin E(G)$: Since $\sum_{x \in T} \deg_{G[T]}(x) = 3|T| - 2$ is even, $|T|$ is even, and $|T| = 2$ would give $\deg_{G[T]}(p) \le 1 < 2$; hence $|T| \ge 4$. If $p q \in E(G)$, then $T \setminus \{p, q\}$ is nonempty and $|\partial_G(T \setminus \{p, q\})| \le 2$, contradicting minimality of $T$.
+\end{itemize}
+Define the \emph{side closure} $H := G[T] + e_0$, where $e_0 := p q$.
+\begin{itemize}
+  \item $H$ is simple (as $p q \notin E(G)$) and cubic ($p, q$ each have degree $2$ in $G[T]$ and gain $e_0$).
+  \item $H$ is planar: since $G - T$ is connected and contains $u_p, u_q$, contracting $G - T$ together with the edges $p u_p, q u_q$ into the single edge $e_0 = p q$ exhibits $H$ as a minor of $G$.
+  \item $H$ is $3$-edge-connected: let $B \subsetneq T$ be nonempty and proper with $|\partial_H(B)| \le 2$. Replacing $B$ by $T \setminus B$ if needed, assume $q \notin B$. If $p \notin B$, then $\partial_G(B) = \partial_H(B)$ has size $\le 2$; if $p \in B$, then $e_0 \in \partial_H(B)$, so $\partial_G(B) = (\partial_H(B) \setminus \{e_0\}) \cup \{p u_p\}$ also has size $\le 2$. Either case contradicts the minimality of $T$.
+\end{itemize}
+Thus $H$ is a $3$-connected cubic planar graph. By Theorem~\ref{thm:edge-avoiding}, $H - e_0 = G[T] \subseteq G$ contains a $2^m$-cycle ($2 \le m \le 7$), a contradiction.
+\end{proof}
+
+% ==============================================================================
+\section{The Universal Virtual-\texorpdfstring{$11$}{11} Discharging Method}
+% ==============================================================================
+
+From now on, let $G$ be a $3$-connected cubic plane graph and let $e_0 = u v \in E(G)$ be a distinguished edge. Let $f_a, f_b \in F(G)$ be the two distinct faces incident to $e_0$, called the \emph{seed faces}; all faces in $F(G) \setminus \{f_a, f_b\}$ are \emph{non-seed faces}. By $3$-connectivity and cubicity (HK Lemma~1.3), every face boundary $\partial f$ is a simple cycle, and any two distinct faces $f_1, f_2$ are either vertex-disjoint or satisfy $V(f_1) \cap V(f_2) = \{x, y\}$ with $x y \in E(G)$ (in particular, $E(f_a) \cap E(f_b) = \{e_0\}$).
+
+Suppose for a contradiction that $G$ violates Theorem~\ref{thm:edge-avoiding}:
+\begin{equation}\label{eq:dag}
+  (\dagger) \qquad G - e_0 \text{ contains no simple cycle of length } 2^m \text{ for } m \in \{2, 3, 4, 5, 6, 7\}.
+\end{equation}
+In particular, every non-seed face $f \notin \{f_a, f_b\}$ satisfies $e_0 \notin E(f)$, so $|f| \notin \{4, 8, 16, 32, 64\}$. Seed faces $f_a, f_b$ may have \emph{any} sizes $|f_a|, |f_b| \ge 3$ (subject only to $|f_a| + |f_b| - 2 \notin \{4, 8, 16, 32, 64, 128\}$, since $\partial f_a \triangle \partial f_b$ is a simple cycle in $G - e_0$).
+
+\begin{definition}[Virtual-$11$ Face-Size Function and Discharging]\label{def:v11}
+Define $\st : F(G) \to \mathbb{N}$ by
+\[
+  \st(f) := \begin{cases}
+    11 & \text{if } f \in \{f_a, f_b\},\\
+    |f| & \text{if } f \notin \{f_a, f_b\}.
+  \end{cases}
+\]
+A face $f$ is called a \emph{virtual $r$-face} if $\st(f) = r$. Crucially,
+\begin{equation}\label{eq:quarantine}
+  \st(f) \le 10 \iff f \notin \{f_a, f_b\} \text{ and } |f| \le 10.
+\end{equation}
+Assign the \emph{true} Euler initial charges
+\[
+  \ch(v) := 4 - \deg_G(v) = 1 \quad (v \in V(G)), \qquad \ch(f) := 4 - |f| \quad (f \in F(G)),
+\]
+and apply Heckman--Krakovski Discharging Rules~(1)--(15)~\cite{heckman2013erdos} (reproduced in Appendix~\ref{app:rules}) using $\st(f)$ in place of $|f|$ in every size predicate, with HK Remark~1's per-spoke convention for semi-adjacent transfers (Rules~7b(ii), 8, 11). Denote the resulting final charges by $\ch^*(v)$ and $\ch^*(f)$.
+\end{definition}
+
+\begin{lemma}[Exact Conservation and Well-Definedness]\label{lem:conservation}
+Under Virtual-$11$ discharging on $G$ satisfying $(\dagger)$, every rule in Rules~(1)--(15) is well-defined, $\ch^*(v) = 0$ for all $v \in V(G)$, and
+\[
+  \sum_{f \in F(G)} \ch^*(f) = 8.
+\]
+\end{lemma}
+
+\begin{proof}
+By Euler's formula and cubicity, $\sum_{v \in V(G)} \ch(v) + \sum_{f \in F(G)} \ch(f) = 8$.
+
+For every vertex $v \in V(G)$, Rules~(12)--(14) partition triples of incident virtual sizes into mutually exclusive cases, each sending total charge $1$ ($\frac{1}{2}+\frac{1}{2}$, $\frac{1}{3}+\frac{2}{3}$, $1$, or $\frac{2}{3}+\frac{1}{3}$), and Rule~(15) sends $\frac{1}{3}+\frac{1}{3}+\frac{1}{3} = 1$ on all remaining triples. Thus $\ch^*(v) = 0$ for every $v \in V(G)$.
+
+Every face-to-face rule (Rules~1--11) subtracts an amount $x$ from the sending virtual $3$- or $5$-face and adds $x$ to the receiving face, preserving the sum. The only potential ambiguity arises in \textbf{Rule~4b}: a virtual $3$-face $t$ adjacent to $(p, f_2, f_3)$ with $\st(p) = 5$ and $\st(f_2), \st(f_3) \ge 10$, where $p$ is adjacent to another virtual $3$-face $g \ne t$.
+\begin{enumerate}[label=(\alph*)]
+  \item \emph{Uniqueness of $g$:} By~\eqref{eq:quarantine}, $t, p$, and every virtual $3$-face adjacent to $p$ are non-seed. If $p$ had three distinct adjacent virtual $3$-faces, two would share a vertex (since $\alpha(C_5) = 2$) and hence an edge, forming a $4$-cycle in $G - e_0$, contradicting $(\dagger)$. Thus $g$ is unique.
+  \item \emph{$g$ touches exactly one of $f_2, f_3$:} Label $\partial p = v_1 v_2 v_3 v_4 v_5$ with $t$ on $v_1 v_2$, $f_2$ on $v_5 v_1$, and $f_3$ on $v_2 v_3$. Then $g$ shares either $v_3 v_4$ or $v_4 v_5$ with $p$; by symmetry assume $v_3 v_4$, so $g$ touches $f_3$ at $v_3$. Let $w$ be the third vertex of $g$, incident to $f_3$ along $v_3 w$ and to some face $h$ along $v_4 w$. If $g$ also intersected $f_2$, then some vertex of $\{v_3, v_4, w\}$ would lie on $f_2$: if $v_3$ or $v_4 \in V(f_2)$, then $f_2$ shares $v_5 v_1$ plus $v_3$ or $v_4$ with $p$, contradicting HK Lemma~1.3; if $w \in V(f_2)$, cubicity at $w$ forces $f_2 = h$, so $v_4 \in V(f_2)$, again contradicting HK Lemma~1.3.
+\end{enumerate}
+Hence Rule~4b unambiguously sends $\frac{5}{6}$ to one of $\{f_2, f_3\}$ and $\frac{1}{6}$ to the other, so $\sum_{f \in F(G)} \ch^*(f) = 8$.
+\end{proof}
+
+% ==============================================================================
+\section{Non-Seed Faces: Quarantine to Standard HK Discharging}
+% ==============================================================================
+
+We now show that every non-seed face behaves identically to a face in the standard Heckman--Krakovski proof. For any non-seed face $f \notin \{f_a, f_b\}$ with $|f| \ge 9$, let $\Upsv$ be the set of all clusters of $f$ of type in $\Sall$ whose constituent faces are \emph{all non-seed} ($F(c) \cap \{f_a, f_b\} = \emptyset$), and let $\Piv \subseteq \Upsv$ be a maximal subset defined exactly as in HK~\S3.1.
+
+\begin{proposition}[Non-Seed Bound]\label{prop:nonseed}
+Under Virtual-$11$ discharging on $G$ satisfying $(\dagger)$, every non-seed face $f \in F(G) \setminus \{f_a, f_b\}$ satisfies
+\[
+  \ch^*(f) \le 0.
+\]
+\end{proposition}
+
+\begin{proof}[Proof structure and quarantine audit]
+The core quarantine mechanism rests on two facts:
+\begin{enumerate}[label=(\arabic*)]
+  \item \emph{Zero $e_0$ participation in small-face structures:} By~\eqref{eq:quarantine}, no seed face $f_a, f_b$ ever sends charge under Rules~(1)--(11), triggers Rules~(12)--(14) as a virtual $3$-, $5$-, $6$-, or $9$-face, enters any cluster in $\Piv$, or forms a $(3,9)$/$(3,10)$ pseudocluster. Consequently, whenever an exclusion argument constructs a dyadic cycle strictly inside $E(f) \cup \bigcup_{h \in W} E(h)$ where $f \notin \{f_a, f_b\}$ and every $h \in W$ has $\st(h) \le 10$, we have $f_a, f_b \notin \{f\} \cup W$, so $e_0 \notin E(C)$ and $C \subseteq G - e_0$ contradicts $(\dagger)$.
+  \item \emph{External-neighbor monotonicity of $\st = 11$:} In HK Rules~(1)--(15) and HK Lemma~5.4a, whenever an external neighbor $h$ of $f$ or of a cluster $c \in \Piv$ belongs to $\{f_a, f_b\}$, its virtual size $\st(h) = 11$ automatically satisfies every lower bound ($\st(h) \ge 6, 7, 9, 10, 11$) and delivers the \emph{minimum} possible charge transfer into $f$ across every rule (e.g., $\frac{1}{3}$ vs.\ $\frac{2}{5}$ or $\frac{1}{2}$ in Rules~1--3; $\frac{1}{5}$ vs.\ $\frac{1}{3}$ on a $10$-face in Rule~2; $\frac{1}{3}$ vs.\ $\frac{2}{3}$ in Rule~9 vs.~10; and $0$ semi-adjacent charge in Rule~7a vs.~7b/8).
+\end{enumerate}
+
+We verify each non-seed face size regime $|f|$ ($f \notin \{f_a, f_b\}$):
+
+\medskip
+\noindent\textbf{Small faces $|f| \in \{3, 5, 6, 7\}$ (HK Lemma~5.2).}
+\begin{itemize}
+  \item $|f| = 3$: Every illegal neighbor $\st$-pattern ($3$, $7$, $(5,5)$, $(5,6)$, $(9,9)$, $(9,10)$) involves only non-seed faces, hence avoids $e_0$. For $(6,6,9)$, if the semi-adjacent face $g$ is a seed face then $\st(g) = 11 \ge 7$ automatically; otherwise $g$ is non-seed and HK Lemma~2.11 uses only edges of $S \cup g \subseteq G - e_0$. For $(6,6,6)$, any seed semi-adjacent face $g_i$ has $\st(g_i) = 11 \ge 9$, while two non-seed semi-adjacent faces $g_1, g_2 \le 7$ are excluded by HK Lemmas~2.4--2.7 strictly inside $S \cup g_1 \cup g_2 \subseteq G - e_0$. (A spoke edge $x_1 y_1$ can equal $e_0$ only if both adjacent faces are $\{f_a, f_b\}$, making $f$ a $(11, 11, \cdot)$-face which closes directly without HK~\S2.1.)
+  \item $|f| = 5$: If $f$ has no virtual $3$-neighbor and $\delta \ge 2$ virtual $\ge 7$-neighbors, Rule~9 gives $\ch^*(f) \le -1 + \frac{5}{3} - \frac{2}{3} = 0$. If $\delta = 1$ with unique $\ge 7$-neighbor $f_1$, either $f_1 \in \{f_a, f_b\}$ (so $\st(f_1) = 11 \ge 10$, closing by Rule~10) or $f_1$ is non-seed (so all six faces $f, f_1, \dots, f_5$ are non-seed and HK Lemmas~2.12--2.14 avoid $e_0$). If $\delta = 0$, every seed semi-adjacent face $g_j$ satisfies $\st(g_j) = 11 \ge 10$, while any non-seed semi-adjacent face with $|g_j| \in \{3, 5, 6, 7, 9\}$ is excluded by \textbf{Lemma~2.15} (unwritten in~\cite{heckman2013erdos}; mechanically verified in Appendix~\ref{app:errata} across all $60$ planar touch patterns strictly inside $S_5 \cup g_j \subseteq G - e_0$). If $f$ has $1$ or $2$ virtual $3$-neighbors, every neighbor of a virtual $3$-face has $\st \ge 9$ (either seed $\st = 11$, or non-seed by HK Cor.~2.3), closing via Rules~14a, 14b, 15.
+  \item $|f| = 6$: Receives $\frac{1}{3}$ from each of its $6$ vertices (Rules~13, 15) and $0$ from faces: $\ch^*(f) = -2 + 6 \cdot \frac{1}{3} = 0$.
+  \item $|f| = 7$: Cannot touch a virtual $3$-face ($3 + 7 - 2 = 8$ in $G - e_0$), receives $\frac{1}{3}$ per vertex, at most $\frac{1}{3}$ per virtual $5$-neighbor (at most $2$, since three non-adjacent $5$-faces give $7 + 3 + 3 + 3 = 16$ in $G - e_0$), and if a semi-adjacent $(6,6,9)$ $3$-face sends $\frac{2}{3}$ via Rule~7b(ii), all other $5$-neighbors and second $(6,6,9)$ patches are excluded strictly inside non-seed faces ($7 + 6 + 3 = 16$ or $7 + 4 + 5 = 16$ or HK Lemma~2.11).
+\end{itemize}
+
+\medskip
+\noindent\textbf{Medium-small faces $|f| \in \{9, 10, 11, 12, 13, 14, 15\}$ (HK Lemma~5.6).}
+HK Lemmas~5.3, 5.4, 5.4a, 3.4, 4.1--4.5, and~5.6 apply to $\Piv$ verbatim. We highlight the sharpest boundary case: when $|f| = 10$ and $|S_{(3)}| = 5$, every non-triangle neighbor $h$ of $f$ sits between two non-seed $3$-faces $t_1, t_2$. If $h \in \{f_a, f_b\}$, then $\st(h) = 11$, so $t_1, t_2$ apply Rule~2 (sending $\frac{1}{5} + \frac{1}{2} + \frac{1}{2} = \frac{6}{5}$ to $f$); if $h \notin \{f_a, f_b\}$ and $|h| = 10$, then $f \triangle h \triangle t_1 \triangle t_2$ is a $16$-cycle ($10 + 10 - 2 - 2 = 16$) strictly inside non-seed faces, contradicting $(\dagger)$. Thus $\ch^*(f) \le 4 - 10 + 5 \cdot \frac{6}{5} = 0$.
+
+\medskip
+\noindent\textbf{Cluster disjointness without external chords (HK Lemma~3.4(1--5) and unwritten \S3 steps).}
+A potential $e_0$-leakage subtlety in HK~\S3 is whether any cluster-pair disjointness argument (including unwritten steps in Lemmas~3.6, 3.8, 3.11, 3.12, 3.13, or the $p_3^2$ typo in Lemma~2.9(1) Case~1) uses a chord or face \emph{outside} $f \cup c_1 \cup c_2$ that might contain $e_0$. We audited every case both analytically and mechanically in Stage~3 of \texttt{verify\_\allowbreak virtual11\_\allowbreak complete.py}, using pure $3$-connectivity ($1$-cut/$2$-cut pruning only, \emph{zero} forced chords outside $f \cup c_1 \cup c_2$):
+\begin{itemize}
+  \item \textbf{Lemma~2.9(1) Case~1:} $j = 1$, $j = 2$ disjoint, and all $6$ gluings yield $4$-, $8$-, or $16$-cycles strictly inside $S \cup f_1^* \cup f_2^* \subseteq G - e_0$.
+  \item \textbf{Lemma~3.4(3) ($\SP \times \SP$, $405$ pairs, excl.\ $(6,3,6)$ vs.\ $(6,3,6)$):} $0$ survivors strictly inside $f \cup c_1 \cup c_2$. (For $(6,3,6)$ vs.\ $(6,3,6)$, HK Lemma~3.4(5) uses only $\partial c_i \triangle \partial c_j$ of length $16$ and dual planarity.)
+  \item \textbf{Lemma~3.4(2) ($(3,6)/(3,6,5) \times \SF$ at $k \in \{9, 10, 17, 18\}$, $57$ pairs):} $0$ survivors strictly inside $f \cup c_1 \cup c_2$.
+  \item \textbf{Lemma~3.4(4) ($\beta$-chains $\{(6^{\underline{3}}6), (6^{\underline{3}}6,5), (6^{\underline{9}}6)\} \times \text{all } 33 \text{ patches}$, $99$ pairs):} $0$ survivors strictly inside $f \cup c_1 \cup c_2$.
+  \item \textbf{Shared non-$f$ faces:} Two $5^3$ ears sharing a $3$-face form a $(5,3,5)$ $8$-cycle; two $(6^{\underline{3}}6)$ clusters sharing the same $(6,6,6)$ $3$-face force one of its three $6$-faces to touch $f$ twice (contradicting HK Lemma~1.3 by pigeonhole $2 + 2 > 3$); and every $6$-face in all $29$ $\SF$-patches is already adjacent to a $3$-face, preventing identity with an upper $6$-face of $(6^{\underline{3}}6)$ by Cor.~2.3(3).
+\end{itemize}
+
+\medskip
+\noindent\textbf{Medium faces $|f| \in [14, 71] \setminus \{16, 32, 64\}$ (HK~\S5 Integer Linear Programs).}
+In standard (non-exempt) mode, all $55$ values $k \in [14, 71] \setminus \{16, 32, 64\}$ close to $\ch^*(f) \le 0$ without any multi-pseudocluster assumptions (Stage~4 of \texttt{verify\_virtual11\_complete.py}): $k = 14$ ($\max \ch^* = -\frac{1}{3}$), $k = 15$ ($-1$), $k \in [19, 71] \setminus \{32, 64\}$ ($\le -\frac{3}{5}$), and $k \in \{17, 18\}$ ($\max \ch^* = 0$ and $-\frac{1}{3}$ respectively, using solely the $9$-face counting bound $m_9 \le 1$ at $k = 18$, $m_9 \le 2$ at $k = 17$, and the single-pseudocluster shift whose disjointness sets $D_k(T)$ are verified by \texttt{check\_pseudo\_disjoint.py} with zero forced chords outside $f \cup c_1 \cup c_2$).
+
+\medskip
+\noindent\textbf{Large faces $|f| \ge 72$.}
+By HK Lemma~5.5 (or directly by Proposition~\ref{prop:seed} below, which uses no clusters at all), $\ch^*(f) \le 4 - |f|/18 \le 0$.
+\end{proof}
+
+% ==============================================================================
+\section{Seed Faces: Exact Potential Bound}
+% ==============================================================================
+
+We now prove the upper bound on both seed faces $f_a, f_b$ without ever constructing a cycle that touches $f_a$, $f_b$, or $e_0$.
+
+\begin{proposition}[Seed Face Bound]\label{prop:seed}
+Under Virtual-$11$ discharging on $G$ satisfying $(\dagger)$, for every $f \in \{f_a, f_b\}$ (of \emph{any} size $|f| \ge 3$),
+\[
+  \ch^*(f) \le 4 - \frac{|f|}{18}.
+\]
+\end{proposition}
+
+\begin{proof}
+By symmetry let $f = f_a$ have true size $k = |f_a| \ge 3$. By HK Lemma~1.3, the $k$ faces adjacent to $f_a$ in cyclic order are $(f_b, h_1, \dots, h_{k-1})$, where $f_b$ has virtual size $\st(f_b) = 11$ and $h_1, \dots, h_{k-1} \notin \{f_a, f_b\}$ are pairwise distinct non-seed faces.
+
+Classify each face around $f_a$ into the $9$-element alphabet
+\[
+  \Sigma := \{\texttt{3},\ \texttt{5},\ \texttt{5e},\ \texttt{5b},\ \texttt{6},\ \texttt{7},\ \texttt{9},\ \texttt{10},\ \texttt{11}\},
+\]
+where $f_b$ receives class $\texttt{11}$, any non-seed face of size $\ge 11$ receives class $\texttt{11}$, a non-seed $5$-face receives $\texttt{5e}$ if it is adjacent to a virtual $3$-face off $f_a$, $\texttt{5b}$ if its four other neighbors are virtual $6$-faces (Rule~10), and $\texttt{5}$ otherwise. At each vertex $v_i$ between $h_{i-1}$ and $h_i$, record the semi-adjacent transfer type $sg_i \in \{0, 1, 2, 3\}$:
+\[
+  sg_i = \begin{cases}
+    1 & \text{if } \st(h_{i-1}) = \st(h_i) = 6 \text{ and spoke hits a } (6,6,6) \text{ } 3\text{-face (Rule~8: }+1\text{)},\\
+    2 & \text{if } \st(h_{i-1}) = \st(h_i) = 6 \text{ and spoke hits a } (6,6,9) \text{ } 3\text{-face (Rule~7b(ii): }+\tfrac{2}{3}\text{)},\\
+    3 & \text{if } \st(h_{i-1}) = \st(h_i) = 6 \text{ and spoke hits a } (6,6,6,6,6) \text{ } 5\text{-face (Rule~11: }+\tfrac{1}{6}\text{)},\\
+    0 & \text{otherwise.}
+  \end{cases}
+\]
+Partitioning the total inflow into $f_a$ into $k$ cyclic unit contributions $w(h_{i-2}, h_{i-1}, h_i, h_{i+1}, h_{i+2}, sg_i)$ (comprising the vertex transfer at $v_i$, the semi-adjacent spoke transfer at $v_i$, and the adjacent face transfer from $h_i$), exact inspection of Rules~(1)--(15) yields
+\[
+  \ch^*(f_a) \le 4 - k + \sum_{i=0}^{k-1} w(h_{i-2}, h_{i-1}, h_i, h_{i+1}, h_{i+2}, sg_i).
+\]
+(Note: for Rule~5b on $(9, 3, \texttt{5e})$, the unit weight conservatively grants $+1$ whenever the $5$-face has class $\texttt{5e}$; for Rule~14b on $(3, 5, f_a)$, it grants $\frac{2}{3}$ only when the adjacent $5$-face is flanked by two $3$-faces on $f_a$, and $1$ otherwise.)
+
+Every local pattern exclusion listed below uses \emph{only non-seed faces} of virtual sizes in $\{3, 5, 6, 9\}$ (never using $f_a, f_b$, or $e_0$, since $f_b$ has class $\texttt{11}$), so every forbidding $4$-, $8$-, or $16$-cycle lies in $G - e_0$:
+\begin{enumerate}[label=(\arabic*)]
+  \item \textbf{Adjacent pairs (HK Cor.~2.3(1,2,5)):} no $(\texttt{3},\texttt{3})$, $(\texttt{5},\texttt{5})$, $(\texttt{9},\texttt{9})$ (where $\texttt{5}$ stands for any of $\{\texttt{5}, \texttt{5e}, \texttt{5b}\}$); and $\texttt{5b}$ requires $\texttt{6}$ on both sides.
+  \item \textbf{Consecutive triples (HK Cor.~2.3(2--5) and $\alpha(C_5) = 2$):} no $(\texttt{5},\texttt{3},\texttt{5})$, $(\texttt{5},\texttt{3},\texttt{6})$, $(\texttt{6},\texttt{3},\texttt{5})$, $(\texttt{9},\texttt{3},\texttt{9})$, $(\texttt{3},\texttt{6},\texttt{3})$, $(\texttt{3},\texttt{5e},\texttt{3})$.
+  \item \textbf{Ear quadruples $(X, \texttt{3}, \texttt{5e}, h)$:} The ear virtual $3$-face sits on the unique free roof edge of $\texttt{5e}$, forcing a $(3, 5, h)$-vertex and an $(X, 3, h)$-vertex; hence $h \notin \{3, 5, 6\}$ and $(X, h) \notin \{(3,3), (5,5), (9,9), (5,6), (6,5)\}$.
+  \item \textbf{$(a, \texttt{3}, \texttt{5}, \texttt{3}, e)$ $5$-tuples:} The five edges of the middle $5$-face force $a$ and $e$ to share an edge across the roof, forbidding $(a, e) \in \{(3,3), (5,5), (9,9)\}$.
+  \item \textbf{HK Corollary~3.3 chains (HK Lemma~3.2(4,5)):} No consecutive non-seed chains of types $(5, 6, 3, 6, 6)$, $(5, 6, 3, 6, 5)$, $(6, 3, 6, 5, 6)$, or $(6, 3, 6, 6, 3, 6)$ (and reversals). Since $f_b$ has class $\texttt{11}$, every such chain on $f_a$ consists of $\ell \le k - 1$ distinct non-seed faces; both disjoint realizations and all $40$ non-consecutive pair gluings produce $4$-, $8$-, or $16$-cycles strictly inside the chain.
+  \item \textbf{HK Lemma~2.9(1) ($sg = 1$):} No $(\texttt{5}, 6^{\underline{3}}6, \texttt{5})$, $(\texttt{5}, 6^{\underline{3}}6, \texttt{6})$, or $(\texttt{6}, 6^{\underline{3}}6, \texttt{5})$ (disjoint and all $20$ gluings yield $4$-, $8$-, or $16$-cycles strictly inside the non-seed patch).
+  \item \textbf{Semi-adjacent exclusions ($sg \in \{1, 2, 3\}$):} No $\texttt{3}$ adjacent to $sg \in \{1, 2, 3\}$ (HK Cor.~2.3(3) for $sg \in \{1,2\}$; $S_5 \cup t$ yields a $16$-cycle for $sg = 3$ across disjoint and all $7$ vertex identifications), and no two adjacent vertices both with $sg \in \{1, 2, 3\}$ (Cor.~2.3(3) for $\{1,2\} \times \{1,2\}$; forces a semi-adjacent $3$- or $5$-face $g_1$ on $S_5$ for $sg = 3$, reducing directly to Lemma~2.15).
+\end{enumerate}
+
+\noindent\textbf{Case $k \ge 7$ (Potential Certificate).}
+Every valid cyclic boundary sequence of length $k \ge 7$ maps to a closed walk of length $k$ in a finite directed automaton $D$ with $3{,}285$ states and $24{,}680$ weighted edges. Computing the exact maximum cycle mean via policy iteration and verifying the exact rational potential $\phi : V(D) \to [0, \frac{3}{2}] \cap \mathbb{Q}$ on every edge (\texttt{verify\_e4\_virtual11.py}) confirms
+\[
+  \phi(u) + w(u \to v) - \frac{17}{18} \le \phi(v) \qquad \text{for every edge } (u \to v) \in E(D).
+\]
+Summing around the closed walk cancels $\sum \phi(u_i)$ and yields $\sum_{i=0}^{k-1} w_i \le \frac{17}{18} k$, hence
+\[
+  \ch^*(f_a) \le 4 - k + \frac{17}{18} k = 4 - \frac{k}{18}.
+\]
+(Moreover, even if exclusion~(6)---Lemma~2.9(1)---is omitted completely, an exact rational potential on the resulting $3{,}300$-state automaton certifies $\rho = \frac{20}{21} < 1$.)
+
+\medskip
+\noindent\textbf{Case $k \in \{3, 4, 5, 6\}$ (Exact Brute Force).}
+Enumerating all valid cyclic tuples $(f_b = \texttt{11}, h_1, \dots, h_{k-1})$ and all valid $sg \in \{0, 1, 2, 3\}^k$ gives the exact maxima in Table~\ref{tab:small-seeds}, all satisfying $\ch^*(f_a) \le 4 - k/18$.
+\end{proof}
+
+\begin{table}[htbp]
+\centering
+\caption{Exact worst-case seed face final charges for $|f_a| \in \{3, 4, 5, 6\}$ under Virtual-$11$ discharging.}
+\label{tab:small-seeds}
+\begin{tabular}{cccc}
+\toprule
+$|f_a|$ & Worst valid cyclic sequence ($f_b = \texttt{11}$) & Exact $\max \ch^*(f_a)$ & Bound $4 - |f_a|/18$ \\
+\midrule
+$3$ & $(\texttt{11}, \texttt{3}, \texttt{5e})$ & $11/3 \approx 3.667$ & $23/6 \approx 3.833$ \\
+$4$ & $(\texttt{11}, \texttt{6}, \texttt{3}, \texttt{6})$ & $10/3 \approx 3.333$ & $34/9 \approx 3.778$ \\
+$5$ & $(\texttt{11}, \texttt{3}, \texttt{9}, \texttt{3}, \texttt{5e})$ & $10/3 \approx 3.333$ & $67/18 \approx 3.722$ \\
+$6$ & $(\texttt{11}, \texttt{5e}, \texttt{3}, \texttt{9}, \texttt{3}, \texttt{5e})$ & $11/3 \approx 3.667$ & $11/3 \approx 3.667$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{A Minimal \texorpdfstring{$161$}{161}-State Variant for Formal Verification}
+
+While $\rho = \frac{17}{18}$ matches Heckman--Krakovski's exact asymptotic rate (and simultaneously proves $\ch^*(f) \le 0$ for non-seed $|f| \ge 72$), Theorem~\ref{thm:edge-avoiding} requires only $\rho < 1$. For formal verification in Lean~4, minimizing both the number of geometric exclusions and the kernel-checked automaton size is highly advantageous.
+
+Projecting $\Sigma$ onto $6$ classes $\Sigma_{\min} := \{\texttt{3}, \texttt{5}, \texttt{5e}, \texttt{6}, \texttt{9}, \texttt{X}\}$ (merging $\{\texttt{7}, \texttt{10}, \texttt{11}\} \to \texttt{X}$ and absorbing $\texttt{5b}$ into $\texttt{5}$, conservatively taking the maximum rule weight on every transition) and merging $sg \in \{1, 2\} \to 1$ gives a conservative upper bound verified on all $24{,}040$ valid $9$-class transitions (\texttt{verify\_virtual11\_minimal.py}). Compressing the prefix memory into a $3$-face state $(b, c, d, sg, \mathrm{mem})$ yields Table~\ref{tab:minimal-compare}: an exact integer potential $\phi_{\mathbb{Z}} \in [0, 310]$ scaled by $240$ on only \textbf{$161$ states and $838$ edges} certifies $\rho = \frac{47}{48} < 1$ ($\ch^*(f_a) \le 4 - |f_a|/48$), using \emph{no} Lemma~2.9(1), \emph{no} ear quadruples (only the triple $(\texttt{3}, \texttt{5e}, \texttt{6})$), \emph{no} Lemma~3.8, only \emph{two} Cor.~3.3 chains ($(5,6,3,6,5)$ and $(6,3,6,6,3,6)$), and a \emph{single} zero-gluing rigid triangle lemma on $S_5$ (forbidding adjacent $sg = (3,1)$ via the single fixed edge $(11, 12)$ closing a $16$-cycle in $S_5$).
+
+\begin{table}[htbp]
+\centering
+\footnotesize
+\caption{Comparison of the full ($\rho = 17/18$) and minimal Lean-ready ($\rho = 47/48$ and $\rho = 23/24$) seed proofs.}
+\label{tab:minimal-compare}
+\begin{tabular}{@{}l>{\centering\arraybackslash}p{4.8cm}>{\centering\arraybackslash}p{5.5cm}@{}}
+\toprule
+Feature & Full Proof (\texttt{verify\_e4\_virtual11.py}) & Minimal Proof (\texttt{verify\_virtual11\_minimal.py}) \\
+\midrule
+Face classes / $sg$ values & $9$ classes / $4$ $sg$-values & $6$ classes / $3$ $sg$-values \\
+Lemma~2.9(1) & Required ($20$ gluings) & Eliminated ($0$ cases) \\
+Ear quadruples & $10$ forbidden $4$-face pairs & Replaced by $1$ triple $(\texttt{3}, \texttt{5e}, \texttt{6})$ \\
+$(a, 3, 5, 3, e)$ $5$-tuples & $3$ pairs & Only $(\texttt{9}, \texttt{3}, \texttt{5}, \texttt{3}, \texttt{9})$ \\
+Cor.~3.3 chains & $4$ chains & $2$ chains: $(5,6,3,6,5)$, $(6,3,6,6,3,6)$ \\
+$sg = 3$ exclusions & $(3,6,[sg=3],6)$ + Lemma~2.15 & $1$ rigid $0$-gluing $S_5 + \text{edge}$ $16$-cycle \\
+Certified density $\rho$ & $17/18 \approx 0.9444$ & $47/48 \approx 0.9792$ ($23/24$ with $(5,6,3,6,6)$) \\
+Automaton size & $3{,}285$ states, $24{,}680$ edges & $161$ states, $838$ edges ($162$ / $840$, scale $120$) \\
+Small seeds $|f_a| \in \{3..6\}$ & $11/3, 10/3, 10/3, 11/3$ & $11/3, 10/3, 10/3, 11/3$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ==============================================================================
+\section{Proof of Theorem~\ref{thm:edge-avoiding} and Verification Audit}
+% ==============================================================================
+
+\begin{proof}[Proof of Theorem~\ref{thm:edge-avoiding}]
+Suppose for a contradiction that $G$ is a $3$-connected cubic plane graph and $e_0 \in E(G)$ satisfies $(\dagger)$, with incident seed faces $f_a \ne f_b$. Applying Virtual-$11$ discharging (Definition~\ref{def:v11}) and combining Lemma~\ref{lem:conservation}, Proposition~\ref{prop:nonseed}, and Proposition~\ref{prop:seed}:
+\[
+  8 \;=\; \sum_{f \in F(G)} \ch^*(f)
+    \;\le\; \ch^*(f_a) + \ch^*(f_b)
+    \;\le\; \left(4 - \frac{|f_a|}{18}\right) + \left(4 - \frac{|f_b|}{18}\right)
+    \;=\; 8 - \frac{|f_a| + |f_b|}{18}.
+\]
+Since $|f_a| \ge 3$, $|f_b| \ge 3$, and $|f_a| + |f_b| - 2 \ne 4$ (so $|f_a| + |f_b| \ge 7$), we obtain $8 \le \frac{137}{18} < 8$, a contradiction. (Using the minimal $161$-state variant gives $8 \le 8 - \frac{|f_a| + |f_b|}{48} \le \frac{377}{48} < 8$, the same contradiction.)
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+Immediate from Theorem~\ref{thm:edge-avoiding} and Lemma~\ref{lem:reduction}.
+\end{proof}
+
+\subsection{Reproducibility and Adversarial Stress Testing}
+
+Every computational component of our proof is reproducible in a single command via the repository's master verifier:
+\begin{center}
+  \texttt{uv --directory calculations run python density/verify\_virtual11\_complete.py}
+\end{center}
+(runtime $\approx 23\text{ s}$, exit code $0$), together with the standalone stdlib-only verifiers \texttt{verify\_e4\_\allowbreak virtual11.py} ($\approx 3.8\text{ s}$) and \texttt{verify\_\allowbreak virtual11\_\allowbreak minimal.py} ($\approx 0.6\text{ s}$). Beyond verifying the mathematical certificates, we executed a five-stage adversarial audit:
+\begin{enumerate}[label=\textbf{BH\arabic*.}]
+  \item \emph{Exact discharging vs.\ automaton parity:} Cross-checked exact Virtual-$11$ discharging against the automaton unit charge on $5{,}916$ seed evaluations across $138$ $3$-connected cubic planar graphs ($4{,}403$ exact matches, $1{,}513$ conservative, $0$ discrepancies, $0$ Rule~4b anomalies).
+  \item \emph{Non-consecutive gluings and unwritten Lemma~2.15:} Verified all $40$ non-consecutive pair gluings in Cor.~3.3 chains, all $60$ planar touch patterns of Lemma~2.15 ($|g_1| \in \{3, 5, 6, 7, 9\}$), and all $sg = 3$ adjacency exclusions.
+  \item \emph{Zero-forced-chord cluster disjointness:} Verified all $561$ cluster pairs in HK Lemma~3.4(2--4) and Lemma~2.9(1) Case~1 strictly inside $f \cup c_1 \cup c_2$ with zero external chords ($0$ survivors).
+  \item \emph{Standard \S5 ILP closure:} Verified all $55/55$ face sizes $k \in [14, 71] \setminus \{16, 32, 64\}$ close with $\ch^* \le 0$ and zero multi-pseudocluster assumptions.
+  \item \emph{Adversarial graphs with dyadic cycles through $e_0$:} Tested $2{,}298$ seed edges across random $3$-connected cubic planar graphs, the truncated dodecahedron ($4/8$-free), $C_{60}$ ($4/8$-free), and surgical $4$-face-at-$e_0$ perturbations of $C_{60}$ and the truncated dodecahedron (where the \emph{only} $4$- and $8$-cycles pass through $e_0$): $0$ conservation errors, $0$ seed-bound counterexamples, and $0$ non-seed $\ch^*(f) > 0$ instances lacking a verified dyadic cycle in $G - e_0$.
+\end{enumerate}
+
+% ==============================================================================
+\appendix
+\section{Virtual-\texorpdfstring{$11$}{11} Discharging Rules (1)--(15)}\label{app:rules}
+% ==============================================================================
+
+For completeness, we summarize Heckman--Krakovski Rules~(1)--(15)~\cite{heckman2013erdos} evaluated under the virtual face-size function $\st(f)$ of Definition~\ref{def:v11}. Initial charges use true sizes: $\ch(v) = 1$, $\ch(f) = 4 - |f|$.
+
+\begin{enumerate}[label=\textbf{Rule~(\arabic*).},leftmargin=*,itemsep=2pt]
+  \item A virtual $(\ge 11, \ge 11, \ge 11)$ or $(10, 10, \ge 10)$ $3$-face sends $\frac{1}{3}$ to each adjacent face.
+  \item A virtual $(10, \ge 11, \ge 11)$ $3$-face sends $\frac{1}{5}$ to the virtual $10$-face and $\frac{2}{5}$ to each virtual $\ge 11$-face.
+  \item A virtual $(9, \ge 11, \ge 11)$ $3$-face sends $\frac{1}{2}$ to each adjacent virtual $\ge 11$-face.
+  \item Let $t$ be a virtual $(5, \ge 10, \ge 10)$ $3$-face with neighbors $\{f_1, f_2, f_3\}$, $\st(f_1) = 5$: (a) if $t$ is the only virtual $3$-face adjacent to $f_1$, $t$ sends $\frac{1}{2}$ to each of $f_2, f_3$; (b) otherwise let $g \ne t$ be the unique other virtual $3$-face adjacent to $f_1$; if $f_2 \cap g = \emptyset$ then $t$ sends $\frac{5}{6}$ to $f_2$ and $\frac{1}{6}$ to $f_3$, and symmetrically if $f_3 \cap g = \emptyset$.
+  \item Let $t$ be a virtual $(5, 9, \ge 11)$ $3$-face with neighbors $\{f_1, f_2, f_3\}$, $\st(f_1) = 5$, $\st(f_2) = 9$: (a) $t$ sends $\frac{1}{6}$ to $f_2$ and $\frac{5}{6}$ to $f_3$, unless (b) there exists a virtual $3$-face $g \ne t$ adjacent to both $f_1$ and $f_2$, in which case $t$ sends $1$ to $f_3$.
+  \item A virtual $(6, 9, \ge 11)$ $3$-face sends $\frac{1}{6}$ to the virtual $9$-face and $\frac{5}{6}$ to the virtual $\ge 11$-face; a virtual $(6, \ge 10, \ge 10)$ $3$-face sends $\frac{1}{2}$ to each adjacent virtual $\ge 10$-face.
+  \item Let $t$ be a virtual $(6, 6, k)$ $3$-face with $k \ge 9$: (a) if $k \ge 10$, $t$ sends $\frac{4}{3}$ to the virtual $k$-face; (b) if $k = 9$, $t$ sends $\frac{2}{3}$ to the virtual $9$-face and, if the face $g$ semi-adjacent via the $(3,6,6)$-vertex satisfies $\st(g) \ge 7$, sends $\frac{2}{3}$ to $g$.
+  \item A virtual $(6, 6, 6)$ $3$-face sends $1$ along each spoke to a semi-adjacent virtual $\ge 9$-face.
+  \item A virtual $5$-face adjacent to no virtual $3$-face and to at least two virtual $\ge 7$-faces sends $\frac{1}{3}$ to each adjacent virtual $\ge 7$-face.
+  \item A virtual $(\ge 10, 6, 6, 6, 6)$ $5$-face sends $\frac{2}{3}$ to its adjacent virtual $\ge 10$-face.
+  \item A virtual $(6, 6, 6, 6, 6)$ $5$-face sends $\frac{1}{6}$ along each spoke to a semi-adjacent virtual $\ge 10$-face.
+  \item A virtual $(3, \ge 9, \ge 9)$-vertex sends $\frac{1}{2}$ to each incident virtual $\ge 9$-face.
+  \item A virtual $(3, 6, \ge 9)$-vertex sends $\frac{1}{3}$ to the virtual $6$-face and $\frac{2}{3}$ to the virtual $\ge 9$-face.
+  \item A virtual $(3, 5, \ge 9)$-vertex $v$ sends $1$ to the virtual $\ge 9$-face, unless (b) the incident virtual $5$-face is adjacent to two virtual $3$-faces and every neighbor of $v$ is incident to a virtual $3$-face, in which case $v$ sends $\frac{2}{3}$ to the virtual $\ge 9$-face and $\frac{1}{3}$ to the virtual $5$-face.
+  \item Every vertex $v$ not covered by Rules~(12)--(14) sends $\frac{1}{3}$ to each incident face.
+\end{enumerate}
+
+\section{Audit of Unwritten Steps and Errata in Heckman--Krakovski (2013)}\label{app:errata}
+
+During our audit of Proposition~\ref{prop:nonseed}, we mechanically verified the following unwritten steps and documented minor typographical errors in~\cite{heckman2013erdos}:
+\begin{itemize}
+  \item \textbf{Lemma~2.15 (unwritten):} Let $S_5$ consist of a non-seed $5$-face surrounded by five non-seed $6$-faces, and let $g_1$ be a semi-adjacent non-seed face. Exhaustive enumeration over all $60$ planar touch patterns ($0$ to $3$ shared edges between $g_1$ and the three non-adjacent $6$-faces of $S_5$) confirms that every realization with $|g_1| \in \{3, 5, 6, 7, 9\}$ contains a $4$-, $8$-, or $16$-cycle strictly inside $S_5 \cup g_1$ (hence avoiding $e_0$).
+  \item \textbf{Lemma~2.9(1), Case~1 (typo):} The text writes $p_3^2$ where the $6$-face $f_2$ only has outer vertices $p_1^2, p_2^2$. Mechanical verification confirms that $j = 1$, $j = 2$ disjoint, and all $6$ gluings of $f_1^*$ and $f_2^*$ produce a $4$-, $8$-, or $16$-cycle strictly inside $S \cup f_1^* \cup f_2^*$.
+  \item \textbf{Lemma~3.4(2--4) and Lemmas~3.6, 3.8, 3.11--3.13 (partially unwritten):} All $561$ cluster pairs were verified directly in Stage~3 of \texttt{verify\_virtual11\_complete.py} strictly inside $f \cup c_1 \cup c_2$ with zero external chords ($0$ survivors).
+  \item \textbf{Lemma~5.2 ($|f| = 7$, Case~1, typo):} The text writes $(6^{\underline{3}}6)$ where Rule~7b(ii) produces a $(6^{\underline{9}}6)$ cluster; two disjoint $(6^{\underline{9}}6)$ patches on a $7$-face yield a $16$-cycle ($7 + 4 + 5 = 16$) strictly inside non-seed faces.
+\end{itemize}
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

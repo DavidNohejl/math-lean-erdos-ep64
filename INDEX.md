@@ -14,6 +14,7 @@ erdos-ep-64/
 ├── status.md                  # Lean 4 3-connectivity proof status & open hypotheses
 ├── DavidNohejl/Erdos/         # Lean 4 formalization (15 tracked modules)
 ├── blueprint/                 # LeanBlueprint LaTeX sources & dependency graph
+├── paper/                     # Standalone LaTeX manuscript & compiled PDF (Universal Virtual-11)
 ├── home_page/                 # Jekyll site for GitHub Pages
 ├── HK_paper/                  # Transcribed HK (2013) paper, Fig. 2/3 tables, Lemma 5.4 check
 ├── calculations/              # Unified Python (uv) & C++ computational workspace
@@ -88,6 +89,7 @@ Lemma-free / local-cycle per-unit charge density bounds $\rho(s)$ (see `docs/c0_
 | `calculations/density/c0_cyc.py` | $\rho(s)$ refined with local pair/triple cycle exclusions |
 | `calculations/density/c0_cyc2.py` | $\rho_C(s)$ max cycle mean with structural + local cycle exclusions |
 | `calculations/density/verify_e4_virtual11.py` | Standalone stdlib verifier for E4 Virtual-11 Lemma 3 ($\rho = 17/18$ rational potential certificate, small seeds $k \in \{3..6\}$, exact $\Delta(|f_a|)$ penalties) |
+| `calculations/density/verify_virtual11_minimal.py` | Minimal Lean-ready stdlib verifier for Lemma 3 (**161 states, 838 edges**, 6 face classes, $\rho = 47/48$ / $\rho = 23/24$, dropping Lemma 2.9(1), Lemma 3.8, ear quads, and 2 Cor. 3.3 chains) |
 | `calculations/density/verify_virtual11_complete.py` | **Master 5-stage Universal Virtual-11 verifier** (Lemma 3 potential + BH2 Lemma 2.15/Cor. 3.3/`sg=3` + BH3 561 zero-chord pairs + BH4 55/55 STD §5 ILPs + BH1/BH5 graph suite) |
 
 ### 1.5 Exact Geometry & Pair Extensions (`calculations/geometry/`)

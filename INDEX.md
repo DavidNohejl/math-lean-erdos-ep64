@@ -87,6 +87,8 @@ Lemma-free / local-cycle per-unit charge density bounds $\rho(s)$ (see `docs/c0_
 | `calculations/density/c0_unit.py` | Lemma-free per-unit charge density bound $\rho_F(s)$ entering a face $f$ of size $s$ |
 | `calculations/density/c0_cyc.py` | $\rho(s)$ refined with local pair/triple cycle exclusions |
 | `calculations/density/c0_cyc2.py` | $\rho_C(s)$ max cycle mean with structural + local cycle exclusions |
+| `calculations/density/verify_e4_virtual11.py` | Standalone stdlib verifier for E4 Virtual-11 Lemma 3 ($\rho = 17/18$ rational potential certificate, small seeds $k \in \{3..6\}$, exact $\Delta(|f_a|)$ penalties) |
+| `calculations/density/verify_virtual11_complete.py` | **Master 5-stage Universal Virtual-11 verifier** (Lemma 3 potential + BH2 Lemma 2.15/Cor. 3.3/`sg=3` + BH3 561 zero-chord pairs + BH4 55/55 STD §5 ILPs + BH1/BH5 graph suite) |
 
 ### 1.5 Exact Geometry & Pair Extensions (`calculations/geometry/`)
 Exact sumset and consecutive pseudo-vs-ordinary pair-extension checks (see `docs/item2_pseudo_vs_ordinary.md`):
@@ -167,7 +169,8 @@ See `status.md` for detailed proof status and open hypotheses (`hBal`, `TSideRun
 | `docs/notation_dictionary_and_master_cluster_taxonomy.md` | Complete symbol dictionary and 34-cluster HK $\mathfrak{S}_{\text{all}}$ taxonomy table |
 | `docs/affected_set.md` | Audit zone analysis: which faces $e_0$ can affect across HK Sections 2–5 |
 | `docs/audit_v2_note.md` | Summary of `audit_v2` re-audit on `geom.py` geometry |
-| `docs/c0_density_note.md` | Claim F: $f$-free per-unit density bound $\rho(s)$ |
+| `docs/c0_density_note.md` | Claim F: $f$-free per-unit density bound $\rho(s) = 17/18$ & Virtual-11 summary |
+| `docs/virtual11_proof_and_audit.md` | Complete draft of Universal Virtual-11 Reduction (Hypothesis $E \leftarrow$ standard HK) & adversarial bug-hunt checklist (`BH1`–`BH5`) |
 | `docs/item2_pseudo_vs_ordinary.md` | Interference analysis for pseudo `(3,9)`/`(3,10)` vs. ordinary clusters |
 | `docs/k14_check.md` | Check and correction of the $k=14$ degraded-face model |
 | `docs/windows_blueprint_setup.md` | Windows 11 / MSYS2 / `doc-gen4` + `leanblueprint` build & troubleshooting guide |

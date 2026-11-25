@@ -8,16 +8,16 @@ Single source of truth for all open mathematical, computational, certificate, an
 
 | ID | Track | Issue | Priority | Status |
 | :--- | :--- | :--- | :---: | :---: |
-| **E1** | Edge-Avoidance | `MAXL = 2` cutoff is binding on rooted enumerations (`636_3_4`, `53935e_4_5`) | **Blocker** | `OPEN` |
-| **E2** | Edge-Avoidance | Radius claim ($R = 3$ sufficiency) not audited for all HK §§2–5 lemmas | **Blocker** | `PARTIAL` |
-| **E3** | Edge-Avoidance | $k \in \{14, 17, 18\}$ ILP closure & exact `epsL` / $T_{14}$ derivation | **Blocker** | `CLOSED (cond. E1/E4)` |
-| **E4** | Edge-Avoidance | Seed faces $f_a, f_b$ with $\lvert f \rvert \ge 6$ (`e0` on $\partial f$) need explicit charge/base-cycle lemma | **High** | `OPEN` |
-| **E5** | Edge-Avoidance | Pseudo-vs-ordinary interference beyond consecutive pairs (`(3)^4/3`, non-consecutive, triples, $k > 30$) | **High** | `PARTIAL` |
-| **E6** | Edge-Avoidance | Unwritten HK steps & paper typos ("by inspection", $p_3^2$ in 2.9, 3.13(i) typo) | **Medium** | `PARTIAL` |
-| **E7** | Edge-Avoidance | Cap-hit prefixes in `grow_face` ($R = 3$, sizes $\le 13$) & joint large-face zone closure | **High** | `OPEN` |
-| **P1** | Proof Recording | Export verifiable proof certificates (`certificates/` manifest, verifier, witness trees) | **High** | `OPEN` |
-| **P2** | Proof Recording | `run_two_open.py` upgraded to parallel `grow_root_fast` + `ub_leaf_dp` + Discord ETA | **Medium** | `CLOSED` |
-| **P3** | Proof Recording | Independent second implementation cross-check (node/leaf parity against `grow_root_fast.cpp`) | **Medium** | `OPEN` |
+| **E1** | Edge-Avoidance | `MAXL = 2` cutoff is binding on rooted enumerations (`636_3_4`, `53935e_4_5`) | Low | `SUPERSEDED (by E4)` |
+| **E2** | Edge-Avoidance | Radius claim ($R = 3$ sufficiency) not audited for all HK §§2–5 lemmas | Low | `SUPERSEDED (by E4)` |
+| **E3** | Edge-Avoidance | $k \in \{14, 17, 18\}$ ILP closure & exact `epsL` / $T_{14}$ derivation (STD 55/55 closed; EX superseded by `E4`) | Medium | `CLOSED (STD via E4)` |
+| **E4** | Edge-Avoidance | **Universal Virtual-11 Theorem** closes Hypothesis $E$ for ALL $(|f_a|, |f_b|) \ge 3$; BH1–BH5 passed; verified end-to-end by `verify_virtual11_complete.py` | **High** | `CLOSED` |
+| **E5** | Edge-Avoidance | Pseudo-vs-ordinary interference (STD $k \in \{17, 18\}$ uses only single-pseudocluster shift with zero forced chords) | Medium | `CLOSED (STD via E4)` |
+| **E6** | Edge-Avoidance | Unwritten HK steps & paper typos (Lemma 2.15, 2.9 Case 1, 3.4(2–4) 561 pairs verified mechanically; paper errata write-up pending) | Medium | `PARTIAL (mech. verified)` |
+| **E7** | Edge-Avoidance | Cap-hit prefixes in `grow_face` ($R = 3$, sizes $\le 13$) & joint large-face zone closure | Low | `SUPERSEDED (by E4)` |
+| **P1** | Proof Recording | Export verifiable proof certificates (`certificates/` manifest: Virtual-11 rational potential $\phi(u)$, zero-chord logs, STD LP duals) | **High** | `OPEN` |
+| **P2** | Proof Recording | `run_two_open.py` upgraded to parallel `grow_root_fast` + `ub_leaf_dp` + Discord ETA | Medium | `CLOSED` |
+| **P3** | Proof Recording | Independent second implementation cross-check (`grow_root_fast.cpp` superseded; Virtual-11 verifier cross-check optional) | Low | `SUPERSEDED (by E4)` |
 | **L1** | Lean 4 | Remove `NoBalancedBridge` (`hBal`) via edge contraction (Ducoffe–Dumitru Lemma 2.1) | **High** | `OPEN` |
 | **L2** | Lean 4 | Open two-cut hypotheses (`TSideRun`, `small_seed`, `unbalanced_chord`) | **High** | `OPEN` |
 | **L3** | Lean 4 | Planarity & HK discharging formalization gap (currently conditional in Lean) | **Low** | `OPEN` |
@@ -26,8 +26,8 @@ Single source of truth for all open mathematical, computational, certificate, an
 
 ## 1. Edge-Avoidance / Hypothesis $E$ Computational Proof (`E1`–`E7`)
 
-### `E1` — `MAXL = 2` cutoff is binding on rooted enumerations
-- **Priority:** Blocker | **Status:** `OPEN`
+### `E1` — `MAXL = 2` cutoff is binding on rooted enumerations *(SUPERSEDED by `E4` Virtual-11)*
+- **Priority:** Low | **Status:** `SUPERSEDED (by E4)` — Universal Virtual-11 (`E4`) eliminates all exempt-cluster rooted zone enumerations. Historical findings retained below for archival reference.
 - **Details:** `grow_root` only allows freezing up to `MAXL` extra large ($\ge 14$) faces (`L2`); once `nL == MAXL`, `FREEZE` is skipped. Sweeps with `calculations/rooted/maxl_sweep.py` (`ub_leaf_dp`, `epsL = 2/3`) confirmed that **`MAXL = 2` hides significantly higher-scoring leaves on every tested root**:
   - **`53935e_4_5` (`R = 3`):** `L = 2, 3` max `2.00` (1 leaf) → `L = 4` max `3.33` (2 leaves) → `L = 5` max `4.73` (52 leaves, `207,112` nodes in 18.6s).
   - **Top 5 cheapest cached `nL = 2` roots (`L = 2 → 3 → 4`, `strict / std3`):**
@@ -44,15 +44,15 @@ Single source of truth for all open mathematical, computational, certificate, an
 - **Files:** `calculations/rooted/maxl_sweep.py`, `calculations/rooted/ub_leaf_dp.py`, `calculations/rooted/grow_root.cpp`, `calculations/r3_closure/grow_root_fast.cpp`, `calculations/ilp/run_two_open.py`
 - **Done when:** (1) Extend the `MAXL = 3, 4` `d3_5.6` sweep to the remaining cached `nL = 2` roots, (2) verify whether the tighter HK 5.6 rule also drops `53935_2_3` / `63653_2_3` `L = 4` (`7.67`), and (3) prove a general discharging/structural lemma bounding patches with $\ge 3$ extra large faces touching the $R = 3$ zone so no finite `MAXL` cutoff is needed.
 
-### `E2` — Radius claim ($R = 3$ sufficiency) not audited across all HK lemmas
-- **Priority:** Blocker | **Status:** `PARTIAL`
+### `E2` — Radius claim ($R = 3$ sufficiency) not audited across all HK lemmas *(SUPERSEDED by `E4` Virtual-11)*
+- **Priority:** Low | **Status:** `SUPERSEDED (by E4)` — Universal Virtual-11 (`E4`) quarantines $e_0$ to $\{f_a, f_b\}$ so no radius-$R$ audit around $e_0$ is required. Historical notes retained below.
 - **Details:** `docs/affected_set.md` marks rows `7`, `9–15`, `17–71` as `medium (?)`. Only HK 3.11(1.i) and 3.13(i) have been edge-audited (`audits/radius_audit_311_313.md`, `docs/audit_v2_note.md`), leaving 11 open cases where local cycles need $\rho = 3$ (and beyond that rest on HK's large-face/non-local argument). Lemmas 3.8, 3.9, 3.13(ii), 2.8–2.15 remain unaudited.
 - **Files:** `docs/affected_set.md`, `docs/audit_v2_note.md`, `audits/audit_v2.py`, `audits/radius_audit_311_313.md`, `calculations/r3_closure/r3_close.py`
 - **Done when:** Every HK lemma instance used in §§2–5 has its exact dual-distance reach $\rho(f)$ mechanically audited and closed (or any $\rho > 3$ case handled explicitly).
 
-### `E3` — $k \in \{14, 17, 18\}$ ILP closure, exact `epsL`, and $T_{14}$ exclusion *(CLOSED conditional on E1 / E4)*
-- **Priority:** Blocker | **Status:** `CLOSED (conditional on E1 / E4)`
-- **Resolution Summary:** All single-face ILP discharging bounds for $k \ge 14$ ($e_0 \notin E(f)$) are closed and `w_eff`-sound: $k = 15$ and all $k \ge 19$ close unconditionally to $\operatorname{ch}^* \le 0$ (`0` survivors), while $k \in \{14, 17, 18\}$ have their exact sound local excesses $\varepsilon_{\text{loc}}$ exported to `calculations/rooted/eps_loc.json` (`125` entries) for absorption in rooted zone enumeration (`E1`) and seed-face handling (`E4`).
+### `E3` — $k \in \{14, 17, 18\}$ ILP closure, exact `epsL`, and $T_{14}$ exclusion *(CLOSED — STD via `E4`; EX superseded)*
+- **Priority:** Medium | **Status:** `CLOSED (STD via E4; EX superseded)`
+- **Resolution Summary:** All 55/55 **STD** single-face §5 ILPs ($k \in [14, 71] \setminus \{16, 32, 64\}$, zero `PSEUDO_M`) close unconditionally to $\operatorname{ch}^* \le 0$ (verified in Stage 4 of `calculations/density/verify_virtual11_complete.py`), which is all that Universal Virtual-11 (`E4`) needs. The `w_eff`-sound exempt-cluster (`EX`) bounds (`125` entries in `calculations/rooted/eps_loc.json`) are retained below for archival reference and no longer required for Hypothesis $E$.
 - **Details:**
   - **100% zero-`PSEUDO_M` closure across $k \in [14, 71]$ (`ilps_e2c.py` + `test_single_shift.py` + `export_eps_loc.py`):**
     - **`k = 15` and ALL `k >= 19` (100% `w_eff`-SOUND, zero `PSEUDO_M`):** **0 survivors** (both STD and EX):
@@ -85,30 +85,33 @@ Single source of truth for all open mathematical, computational, certificate, an
 - **Files:** `calculations/ilp/ilps_e2c.py`, `calculations/ilp/verify_weff_soundness.py`, `calculations/ilp/export_eps_loc.py`, `calculations/ilp/test_single_shift.py`, `calculations/ilp/check_pseudo_disjoint.py`, `calculations/rooted/eps_loc.json`, `calculations/rooted/eps2.py`, `calculations/rooted/ub_leaf_dp.py`, `docs/k14_check.md`
 - **Done when:** (1) Verify all remaining surviving `(k, cluster, edge)` roots in the 125-entry zero-`PSEUDO_M`, `w_eff`-sound table close `< 8` under rooted enumeration (`d3_5.6` + boundary sentinels), and (2) verify the 2–3 `(3,6)` Case 2 pairs at $k \in \{17, 18\}$ and the `d(f, e0) == 1` `r2 == 0` depth-1 boundary case.
 
-### `E4` — Seed faces $f_a, f_b$ with $|f| \ge 6$ (`e0` on $\partial f$)
-- **Priority:** High | **Status:** `OPEN`
-- **Details:** The ILPs assume $e_0 \notin E(f)$. For seed faces $f_a, f_b$ sharing $e_0$, `docs/c0_density_note.md` (Claim F) showed that an $f$-free density bound cannot beat $1$ for $s \ge 10$ (extremal periodic boundary `(3,5,3,9)...`), so large seed faces cannot be dismissed by pure local density — they need an explicit charge/base-cycle lemma using the merged cycle $\partial(f_a \cup f_b)$ of length $|f_a| + |f_b| - 2$ in $G - e_0$, and 6-face seeds need their charge + inflow cap stated as an explicit lemma rather than an assertion.
-- **Files:** `docs/c0_density_note.md`, `calculations/density/c0_unit.py`, `calculations/density/c0_cyc2.py`, `docs/affected_set.md`
-- **Done when:** Explicit lemma + verification covering all seed face pairs $(|f_a|, |f_b|)$ including $|f_a|, |f_b| \ge 6$ and $10 \le |f_a| \le 33$ helper-neighbor counts.
+### `E4` — Seed faces $f_a, f_b$ (`e0` on $\partial f$) *(CLOSED via Universal Virtual-11 Theorem & BH1–BH5 Audit)*
+- **Priority:** High | **Status:** `CLOSED`
+- **Resolution Summary:** Treating **both** seed faces $f_a, f_b$ (for **any** sizes $|f_a|, |f_b| \ge 3$) as virtual $\ge 11$-faces ($\tilde{s}(f) = 11$ for $f \in \{f_a, f_b\}$, $\tilde{s}(f) = |f|$ otherwise) in HK Rules (1)–(15) while retaining true Euler initial charges $4 - |f|$ quarantines $e_0$ completely to $\{f_a, f_b\}$ and **reduces all of Hypothesis $E$ directly to standard HK §§2–5** — superseding `E1`, `E2`, `E3` EX, `E7`, and `P3`. All five adversarial bug-hunt stages (**`BH1`–`BH5`**) passed with 0 discrepancies / 0 counterexamples, and the entire computational verification runs end-to-end in `calculations/density/verify_virtual11_complete.py`.
+- **Details:**
+  - **Master Verifier (`calculations/density/verify_virtual11_complete.py` + `calculations/density/verify_e4_virtual11.py`):**
+    - *Stage 1 (Lemma 3):* Exact rational potential certificate $\phi(u) \in [0, 3/2]$ on the 3,300-state $\{3,5,6,9\}$-only automaton certifying **$\rho = \frac{17}{18}$** (and **$\rho = \frac{20}{21}$** even without Lemma 2.9(1)), plus exact brute-force verification for $|f_a| \in \{3, 4, 5, 6\}$ (`all sg in {0,1,2,3}`): max charges `11/3, 10/3, 10/3, 11/3`, all $\le 4 - |f_a|/18$.
+    - *Stage 2 (BH2):* All non-consecutive pair gluings in all 4 Cor. 3.3 chains, all **60** planar touch patterns (0..3 touches) of unwritten **Lemma 2.15** (`|g1| in {3,5,6,7,9}`), and `sg = 3` exclusions (`(3,6,[sg=3],6)` and `(3,1)/(3,2)/(3,3)`) strictly inside non-seed faces (zero external edges).
+    - *Stage 3 (BH3 / E6):* **Lemma 2.9(1) Case 1** (`p_3^2` typo: `j=1`, `j=2` disjoint, all 6 gluings) + **zero-forced-chord** cluster-pair disjointness strictly inside $f \cup c_1 \cup c_2$ across all **561** pairs (`405` $S_P \times S_P$, `57` `(3,6)/(3,6,5) x S_F` at $k \in \{9,10,17,18\}$, `99` `BETA chains x ALL_33`): **0 survivors**, plus shared non-$f$ face verification.
+    - *Stage 4 (BH4):* All **55/55** STD-mode §5 ILPs ($k \in [14, 71] \setminus \{16, 32, 64\}$, zero `PSEUDO_M`, zero exemptions) close $\operatorname{ch}^* \le 0$ (`k=14: -1/3`, `k=15: -1`, `k=17: 0`, `k=18: -1/3`, `k >= 19: <= -3/5`).
+    - *Stage 5 (BH1 / BH5):* Exact `discharge_v11` (`hkrules.py`) vs. `unit_charge_v11` parity + adversarial real-graph regression (random 3-connected cubic planar graphs, truncated dodecahedron, $C_{60}$, and 4-face-at-$e_0$ perturbations where the *only* 4/8-cycles pass through $e_0$): 0 conservation errors, 0 parity discrepancies, 0 counterexamples.
+  - **Reference non-virtual telescoping penalties $\Delta(|f_a|)$** (retained in `verify_e4_virtual11.py`): $|f_a| = 3 \Rightarrow \Delta = 2$ ($K_0 = 108$); $|f_a| = 5 \Rightarrow \Delta = 2/3$ ($K_0 = 84$); $|f_a| = 6 \Rightarrow \Delta = 29/18$ ($K_0 = 101$); $|f_a| = 9 \Rightarrow \Delta = 5/6$ ($K_0 = 87$).
+- **Files:** `calculations/density/verify_virtual11_complete.py`, `calculations/density/verify_e4_virtual11.py`, `docs/virtual11_proof_and_audit.md`, `docs/c0_density_note.md`, `calculations/density/c0_unit.py`, `calculations/density/c0_cyc2.py`
 
-### `E5` — Pseudo-vs-ordinary cluster interference beyond consecutive pairs
-- **Priority:** High | **Status:** `PARTIAL`
-- **Details:** `docs/item2_pseudo_vs_ordinary.md` closed consecutive pairs for $k = 17..30$ ($k = 17$ has zero margin: $13 = k - 4$), and `check_pseudo_disjoint.py` + `hk_pair_ext_missing.py` extend to $r_2 \ge 1$ and separating 3-cuts. Still open:
-  - Big face $h$ adjacent to $g$ (9/10-face) but not to $f$, or touching via a separating triangle.
-  - `(3)^4/3` = `(10,3,10)` in the pair model.
-  - Three mutually interfering clusters.
-  - $k > 30$ (where `hk_exact.py` stops at `EXACT_MAX_K = 30`).
-- **Files:** `docs/item2_pseudo_vs_ordinary.md`, `calculations/ilp/check_pseudo_disjoint.py`, `calculations/geometry/hk_pair_ext_missing.py`, `calculations/geometry/ext4.py`
-- **Done when:** All non-consecutive, `(10,3,10)`, triple-interference, and $k > 30$ cases are either excluded or included in the ILP without exceeding $k - 4$.
+### `E5` — Pseudo-vs-ordinary cluster interference beyond consecutive pairs *(CLOSED for STD via `E4`)*
+- **Priority:** Medium | **Status:** `CLOSED (STD via E4)`
+- **Resolution Summary:** Under Universal Virtual-11 (`E4`), only **STD** mode is needed, and `test_single_shift.py` closes STD $k \in \{17, 18\}$ (all other $k \in [14, 71]$ need no pseudoclusters at all) using solely the **single-pseudocluster shift** (`D_k(T)` from `check_pseudo_disjoint.py`, zero forced chords outside $f \cup c_1 \cup c_2$), so non-consecutive / triple / $k > 30$ multi-pseudocluster interference is never invoked. Historical notes retained below.
+- **Details:** `docs/item2_pseudo_vs_ordinary.md` closed consecutive pairs for $k = 17..30$ ($k = 17$ has zero margin: $13 = k - 4$), and `check_pseudo_disjoint.py` + `hk_pair_ext_missing.py` extend to $r_2 \ge 1$ and separating 3-cuts.
+- **Files:** `docs/item2_pseudo_vs_ordinary.md`, `calculations/ilp/check_pseudo_disjoint.py`, `calculations/ilp/test_single_shift.py`, `calculations/density/verify_virtual11_complete.py`
 
-### `E6` — Unwritten HK steps & paper typos
-- **Priority:** Medium | **Status:** `PARTIAL`
-- **Details:** Several steps in Heckman–Krakovski (2013) are unwritten ("same arguments as 2.9, 2.10" in 3.13(i); (1.i) in 3.11; 3.12 "by inspection"; parts of 3.4; 2.15) or contain typos ($p_3^2$ in 2.9 Case 1; 3.13(i) $\underline{6}$ vs $\underline{3}$; missing $f' = f$ in (1.i)). Figure 2/3 tables and Lemma 5.4 have been verified in `HK_paper/`.
-- **Files:** `HK_paper/erd_s_gy_rf_s_conjecture_for_cubic_planar_graphs.md`, `HK_paper/verify_lemma_5_4.py`, `HK_paper/fig2_table.py`, `HK_paper/fig3_table.py`
-- **Done when:** Each unwritten HK step is mechanically verified on its minimal patch, and all paper errata are documented in `HK_paper/`.
+### `E6` — Unwritten HK steps & paper typos *(PARTIAL — mechanically verified)*
+- **Priority:** Medium | **Status:** `PARTIAL (mechanically verified)`
+- **Details:** Several steps in Heckman–Krakovski (2013) are unwritten ("same arguments as 2.9, 2.10" in 3.13(i); (1.i) in 3.11; 3.12 "by inspection"; parts of 3.4; 2.15) or contain typos ($p_3^2$ in 2.9 Case 1; 3.13(i) $\underline{6}$ vs $\underline{3}$; missing $f' = f$ in (1.i)). Figure 2/3 tables and Lemma 5.4 are verified in `HK_paper/`, and **all unwritten Lemma 2.15 (60 touch patterns), Lemma 2.9(1) Case 1, and Lemma 3.4(2–4) (561 zero-forced-chord cluster pairs) steps are now mechanically verified in `calculations/density/verify_virtual11_complete.py`**.
+- **Files:** `calculations/density/verify_virtual11_complete.py`, `HK_paper/erd_s_gy_rf_s_conjecture_for_cubic_planar_graphs.md`, `HK_paper/verify_lemma_5_4.py`, `HK_paper/fig2_table.py`, `HK_paper/fig3_table.py`
+- **Done when:** Write up a clean self-contained errata / supplement section in `HK_paper/` (or blueprint) documenting the verified proofs of the unwritten steps and paper typos.
 
-### `E7` — Cap-hit prefixes in `grow_face` ($R = 3$, sizes $\le 13$) & joint large-face zone closure
-- **Priority:** High | **Status:** `OPEN`
+### `E7` — Cap-hit prefixes in `grow_face` ($R = 3$, sizes $\le 13$) & joint large-face zone closure *(SUPERSEDED by `E4` Virtual-11)*
+- **Priority:** Low | **Status:** `SUPERSEDED (by E4)` — Universal Virtual-11 (`E4`) requires no `grow_face` or joint large-face zone enumeration. Historical notes retained below.
 - **Details:** `grow_face.cpp` stops at face size 13 and had open cap-hit prefixes (noted in `blueprint/src/wip.tex`). Separately, bounding a zone $Z$ containing a large ($\ge 14$) face requires bounding the large face's degraded excess $\varepsilon(k)$ *jointly* with all other faces of $Z$ (the rooted `grow_root` + `ub_leaf_dp` pipeline).
 - **Files:** `calculations/rooted/grow_face.cpp`, `calculations/rooted/runall_v4.py`, `blueprint/src/wip.tex`, `docs/affected_set.md`
 - **Done when:** Zero cap-hit prefixes remain open, and every degraded-cluster root closes with $\text{charge}(Z) < 8$.
@@ -119,18 +122,18 @@ Single source of truth for all open mathematical, computational, certificate, an
 
 ### `P1` — Export verifiable proof certificates (`certificates/`)
 - **Priority:** High | **Status:** `OPEN`
-- **Details:** Completed runs currently live only in gitignored local caches (`calculations/cache/636_1_2_L2.d/` has 17,270 chunk files for `185,297,542` nodes, `0` leaves, `pending = 0`). To record results as a publishable proof:
-  - Export compact compressed split-tree manifests (`MANIFEST.tsv.gz`, ~150 KB) + standalone prefix-completeness & random spot-check verifier.
-  - For small trees (e.g. `53935e_4_5`: 2,074 nodes at `MAXL = 2`, 63,926 at `MAXL = 4`), consider emitting explicit DRAT-style refutation witnesses (explicit dyadic cycles / 2-edge cuts).
-  - For ILPs (`ilps_e2c.py`, `test_single_shift.py`), save exact rational LP dual / branch-and-bound certificates checkable without `scipy`.
-- **Done when:** A self-contained `certificates/` directory + verifier script reproduces/checks every claimed computational closure from pinned code and `.spec` files.
+- **Details:** Under Universal Virtual-11 (`E4`), the computational proof no longer depends on the giant `grow_root_fast` caches (`185M` nodes) — the entire certificate reduces to:
+  - The exact rational potential $\phi(u) \in [0, 3/2]$ on the 3,300-state Virtual-11 automaton (`verify_e4_virtual11.py`),
+  - The zero-chord cluster-pair & Lemma 2.15 cycle witnesses (`verify_virtual11_complete.py`), and
+  - Exact rational LP dual / branch-and-bound certificates for the 55 STD §5 ILPs ($k \in [14, 71] \setminus \{16, 32, 64\}$) checkable without `scipy`.
+- **Done when:** A self-contained `certificates/` directory + stdlib-only verifier reproduces/checks every claimed Virtual-11 and STD §5 bound.
 
 ### `P2` — Upgrade `run_two_open.py` *(CLOSED)*
 - **Priority:** Medium | **Status:** `CLOSED`
 - **Resolution:** Upgraded `calculations/ilp/run_two_open.py` to prefer `grow_root_fast`, run multi-core dynamic prefix splitting (`--jobs`, `--split`, `--tmo`, `--only`), score with `ub_leaf_dp`, and report live chunk progress + ETA via `tools/discord_progress.py`.
 
-### `P3` — Independent cross-check of `grow_root_fast.cpp`
-- **Priority:** Medium | **Status:** `OPEN`
+### `P3` — Independent cross-check of `grow_root_fast.cpp` *(SUPERSEDED by `E4` Virtual-11)*
+- **Priority:** Low | **Status:** `SUPERSEDED (by E4)` — `grow_root_fast.cpp` is no longer on the proof path under Universal Virtual-11 (`E4`). Historical details retained below.
 - **Details:** To eliminate solver-bug risk, validate exact node-count and leaf-count parity between `grow_root_fast.cpp` and an independent implementation (e.g., `grow_sim.html` or a clean ~100-line Python reference) on `53935e_4_5` and a random sample of `636_3_4` prefixes.
 - **Files:** `calculations/r3_closure/grow_root_fast.cpp`, `calculations/rooted/grow_sim.html`
 - **Done when:** Automated differential test passes with 0 mismatches across representative roots and prefixes.

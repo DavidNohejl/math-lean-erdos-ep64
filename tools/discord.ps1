@@ -3,7 +3,7 @@ param(
     [string]$TargetDir,
 
     [Parameter(Mandatory = $false)]
-    [string]$WebhookUrl = "https://discord.com/api/webhooks/1566585838337265668/QoJ2-B_xUCYdWKo3mZXqW0c9WSchfGM6NUJGLlwEqr0HIkDnM1IeULgUvi_xKrOvGf_6"
+    [string]$WebhookUrl = ""
 )
 # Anchor calculations base folder relative to /tools
 $projectRoot = Resolve-Path (Join-Path $PSScriptRoot "..")
